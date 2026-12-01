@@ -1,167 +1,144 @@
 using System.ComponentModel;
+using AionFlex.Core.Interfaces;
 using AionFlex.Linux.App.Services;
 using AionFlex.Linux.App.ViewModels;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Media;
+using Avalonia.Threading;
 
 namespace AionFlex.Linux.App.Views;
 
 /// <summary>
-/// Overlay de DPS. Porta do OverlayWindow.xaml.cs original (WS_EX_LAYERED|TRANSPARENT|NOACTIVATE + TopmostKeeper)
-/// para X11/XWayland: tipo de janela OSD (acima do jogo em tela cheia, sem roubar foco) e click-through
-/// via XShape quando travado, mantendo só o cadeado clicável (como o OverlayUnlockButtonWindow original).
+/// Overlay de DPS do Myrkgard. Porta do OverlayWindow.xaml.cs original (WS_EX_LAYERED|TRANSPARENT|NOACTIVATE +
+/// TopmostKeeper) para X11/XWayland via <see cref="OsdWindowSupport"/>. Posição, tamanho, trava e transparência
+/// são lembrados (OverlaySettingsStore).
 /// </summary>
 public partial class OverlayWindow : Window
 {
-    private readonly X11OverlayInterop? _x11;
-    private readonly IntPtr _xid;
-    private readonly bool _osd;
+    private readonly OsdWindowSupport _osd;
+    private readonly OverlaySettingsStore? _settings;
+    private readonly ISkillIconService? _icons;
+    private readonly Dictionary<int, BreakdownWindow> _breakdowns = new();
+    private readonly DispatcherTimer _saveDebounce = new() { Interval = TimeSpan.FromMilliseconds(800) };
 
-    private enum DragKind { None, Move, Resize }
-    private DragKind _drag;
-    private PixelPoint _dragStartPointer;
-    private PixelPoint _dragStartPosition;
-    private Size _dragStartSize;
+    public OverlayWindow() : this(null, null) { }
 
-    public OverlayWindow()
+    public OverlayWindow(OverlaySettingsStore? settings, ISkillIconService? icons)
     {
+        _settings = settings;
+        _icons = icons;
         InitializeComponent();
+        _osd = new OsdWindowSupport(this);
+        RestoreBounds();
 
-        // A janela nativa já existe aqui (antes do Show/map): é o momento de definir o tipo.
-        var handle = TryGetPlatformHandle();
-        if (handle?.HandleDescriptor == "XID" && AppOptions.Current.OverlayMode == "osd")
+        _saveDebounce.Tick += (_, _) => { _saveDebounce.Stop(); SaveBounds(); };
+        PositionChanged += (_, _) => { _saveDebounce.Stop(); _saveDebounce.Start(); };
+        Opened += (_, _) => { Console.WriteLine("[overlay] " + _osd.Describe()); ApplyInputRegion(); };
+        SizeChanged += (_, _) => { ApplyInputRegion(); _saveDebounce.Stop(); _saveDebounce.Start(); };
+        Closing += (_, _) =>
         {
-            _x11 = X11OverlayInterop.TryOpen();
-            if (_x11 is not null)
-            {
-                _xid = handle.Handle;
-                _x11.SetWindowTypes(_xid, "_KDE_NET_WM_WINDOW_TYPE_ON_SCREEN_DISPLAY", "_NET_WM_WINDOW_TYPE_NOTIFICATION");
-                _osd = true;
-            }
-        }
-
-        Opened += (_, _) => { LogPlatform(); ApplyInputRegion(); };
-        SizeChanged += (_, _) => ApplyInputRegion();
-        Closed += (_, _) => _x11?.Dispose();
-        DataContextChanged += (_, _) =>
-        {
-            if (DataContext is INotifyPropertyChanged npc)
-                npc.PropertyChanged += (_, e) =>
-                {
-                    if (e.PropertyName == nameof(OverlayViewModel.IsLocked))
-                        Avalonia.Threading.Dispatcher.UIThread.Post(ApplyInputRegion, Avalonia.Threading.DispatcherPriority.Render);
-                };
+            SaveBounds();
+            foreach (var w in _breakdowns.Values.ToList()) w.Close();
         };
+        DataContextChanged += (_, _) => AttachViewModel();
     }
 
-    private bool Locked => (DataContext as OverlayViewModel)?.IsLocked ?? false;
+    private OverlayViewModel? Vm => DataContext as OverlayViewModel;
+    private bool Locked => Vm?.IsLocked ?? false;
+
+    private void AttachViewModel()
+    {
+        if (Vm is not { } vm) return;
+        vm.PropertyChanged += OnVmPropertyChanged;
+        vm.BreakdownRequested += (_, row) => OpenBreakdown(vm, row);
+    }
+
+    private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(OverlayViewModel.IsLocked))
+            Dispatcher.UIThread.Post(ApplyInputRegion, DispatcherPriority.Render);
+    }
 
     /// <summary>Travado: só o botão de cadeado recebe mouse; o resto atravessa para o jogo.</summary>
-    private void ApplyInputRegion()
+    private void ApplyInputRegion() =>
+        _osd.SetClickableOnly(Locked ? [this.FindControl<Button>("LockButton")!] : null);
+
+    // ---- detalhamento por skill ------------------------------------------------------------------
+
+    private void OpenBreakdown(OverlayViewModel vm, PlayerRowViewModel row)
     {
-        if (_x11 is null) return;
-        if (!Locked)
+        if (_icons is null) return;
+        if (_breakdowns.TryGetValue(row.PlayerId, out var existing))
         {
-            _x11.ResetInputRegion(_xid);
+            existing.Activate();
             return;
         }
-        var lockButton = this.FindControl<Button>("LockButton");
-        var origin = lockButton?.TranslatePoint(new Point(0, 0), this);
-        if (lockButton is null || origin is null)
+        var window = new BreakdownWindow { DataContext = new BreakdownViewModel(vm, _icons, row) };
+        // Abre ao lado do overlay (à direita; à esquerda se não couber na tela)
+        var screen = Screens.ScreenFromWindow(this)?.WorkingArea;
+        var x = Position.X + (int)(Bounds.Width * RenderScaling) - 6;
+        if (screen is { } area && x + 380 * RenderScaling > area.Right)
+            x = Position.X - (int)(380 * RenderScaling) + 6;
+        window.Position = new PixelPoint(x, Position.Y + 30 * _breakdowns.Count);
+        window.Closed += (_, _) =>
         {
-            _x11.SetInputRegion(_xid, []);
-            return;
-        }
-        var s = RenderScaling;
-        _x11.SetInputRegion(_xid,
-        [
-            ((int)(origin.Value.X * s), (int)(origin.Value.Y * s),
-             (int)Math.Ceiling(lockButton.Bounds.Width * s), (int)Math.Ceiling(lockButton.Bounds.Height * s)),
-        ]);
+            _breakdowns.Remove(row.PlayerId);
+            (window.DataContext as IDisposable)?.Dispose();
+        };
+        _breakdowns[row.PlayerId] = window;
+        window.Show();
     }
 
-    // ---- arrastar / redimensionar -------------------------------------------------------------
-    // Janelas OSD não podem ser movidas pelo gerenciador (KWin: isSpecialWindow → !isMovable),
-    // então movemos nós mesmos. Fora do modo OSD usa o move/resize nativo do WM.
+    private void OnRowPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (Locked || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if ((sender as Control)?.DataContext is PlayerRowViewModel row)
+            Vm?.OpenBreakdownCommand.Execute(row);
+    }
+
+    // ---- posição / tamanho -----------------------------------------------------------------------
+
+    private void RestoreBounds()
+    {
+        if (_settings?.Current is not { } s) return;
+        Width = Math.Max(MinWidth, s.Width);
+        Height = Math.Max(MinHeight, s.Height);
+        if (s.X is { } x && s.Y is { } y) Position = new PixelPoint(x, y);
+    }
+
+    private void SaveBounds()
+    {
+        if (_settings is null) return;
+        var s = _settings.Current;
+        s.X = Position.X;
+        s.Y = Position.Y;
+        s.Width = Width;
+        s.Height = Height;
+        _settings.Save();
+    }
+
+    // ---- arrastar / redimensionar ----------------------------------------------------------------
 
     private void OnHeaderPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (Locked || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        if (!_osd) { BeginMoveDrag(e); return; }
-        StartDrag(DragKind.Move, e);
+        if (!Locked) _osd.BeginMove(e);
     }
 
     private void OnResizePointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (Locked || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        if (!_osd) { BeginResizeDrag(WindowEdge.SouthEast, e); return; }
-        StartDrag(DragKind.Resize, e);
-        e.Handled = true;
+        if (!Locked) _osd.BeginResize(e);
     }
 
-    private void StartDrag(DragKind kind, PointerPressedEventArgs e)
-    {
-        _drag = kind;
-        _dragStartPointer = this.PointToScreen(e.GetPosition(this));
-        _dragStartPosition = Position;
-        _dragStartSize = ClientSize;
-        e.Pointer.Capture(e.Source as IInputElement);
-    }
+    private void OnDragPointerMoved(object? sender, PointerEventArgs e) => _osd.OnPointerMoved(e);
 
-    private void OnDragPointerMoved(object? sender, PointerEventArgs e)
-    {
-        if (_drag != DragKind.Move) return;
-        var p = this.PointToScreen(e.GetPosition(this));
-        Position = new PixelPoint(_dragStartPosition.X + p.X - _dragStartPointer.X, _dragStartPosition.Y + p.Y - _dragStartPointer.Y);
-    }
-
-    private void OnResizePointerMoved(object? sender, PointerEventArgs e)
-    {
-        if (_drag != DragKind.Resize) return;
-        var p = this.PointToScreen(e.GetPosition(this));
-        var s = RenderScaling;
-        Width = Math.Max(MinWidth, _dragStartSize.Width + (p.X - _dragStartPointer.X) / s);
-        Height = Math.Max(MinHeight, _dragStartSize.Height + (p.Y - _dragStartPointer.Y) / s);
-    }
+    private void OnResizePointerMoved(object? sender, PointerEventArgs e) => _osd.OnPointerMoved(e);
 
     private void OnDragPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
-        if (_drag == DragKind.None) return;
-        _drag = DragKind.None;
-        e.Pointer.Capture(null);
+        if (_osd.OnPointerReleased(e)) SaveBounds();
     }
 
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
-
-    // Registro para o spike B-021.
-    private void LogPlatform()
-    {
-        var handle = TryGetPlatformHandle();
-        Console.WriteLine($"[overlay] janela={handle?.HandleDescriptor ?? "?"} xid=0x{handle?.Handle.ToInt64():x} " +
-                          $"modo={(_osd ? "osd" : "normal")} XDG_SESSION_TYPE={Environment.GetEnvironmentVariable("XDG_SESSION_TYPE")} " +
-                          $"transparência={ActualTransparencyLevel} topmost={Topmost} escala={RenderScaling}");
-    }
-}
-
-/// <summary>Conversores pequenos de bool usados pela janela.</summary>
-public static class BoolGlyph
-{
-    private static IBrush B(string hex) => new SolidColorBrush(Color.Parse(hex)).ToImmutable();
-
-    // Selo de modo: verde = ao vivo, azul = demonstração
-    public static readonly IValueConverter ModeDot =
-        new FuncValueConverter<bool, IBrush>(demo => demo ? B("#FF5B9BFF") : B("#FF3DFF8A"));
-    public static readonly IValueConverter ModePill =
-        new FuncValueConverter<bool, IBrush>(demo => demo ? B("#1F5B9BFF") : B("#1F3DFF8A"));
-    public static readonly IValueConverter ModeStroke =
-        new FuncValueConverter<bool, IBrush>(demo => demo ? B("#665B9BFF") : B("#663DFF8A"));
-    public static readonly IValueConverter ModeText =
-        new FuncValueConverter<bool, IBrush>(demo => demo ? B("#FFB9D3FF") : B("#FFB8FFD2"));
-
-    public static readonly IValueConverter StatusBrush =
-        new FuncValueConverter<bool, IBrush>(error => error ? B("#FFE86A78") : B("#66E3C98C"));
 }

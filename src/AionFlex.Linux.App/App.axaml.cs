@@ -25,13 +25,17 @@ public partial class App : Avalonia.Application
             .AddSimpleConsole(o => { o.SingleLine = true; o.TimestampFormat = "HH:mm:ss "; }));
         services.AddAionFlexPipeline();
         services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
+        services.AddSingleton<OverlaySettingsStore>();
         services.AddSingleton<OverlayViewModel>();
         _services = services.BuildServiceProvider();
+        // Dados de jogo (nomes de skills/mobs) — no original: App.OnStartup → ReloadAsync() de cada repositório
+        PipelineStartup.LoadGameDataAsync(_services).GetAwaiter().GetResult();
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var vm = _services.GetRequiredService<OverlayViewModel>();
-            desktop.MainWindow = new OverlayWindow { DataContext = vm };
+            desktop.MainWindow = new OverlayWindow(_services.GetRequiredService<OverlaySettingsStore>(),
+                _services.GetRequiredService<AionFlex.Core.Interfaces.ISkillIconService>()) { DataContext = vm };
             desktop.ShutdownRequested += (_, _) => Shutdown();
             vm.Start(opts.Demo);
         }

@@ -26,6 +26,14 @@ Status: `TODO` · `DOING` · `DONE` · `BLOCKED`. Prioridade: P0 (bloqueia a fas
 | B-019 | P1 | Jogador local quando o app abre com o personagem já logado (hoje exige relog ou troca de mapa); mostrar aviso como o original | TODO |
 | B-013 | P3 | Desligar o `UpdateService` e substituir por aviso + `update <setup.exe>` | TODO |
 
+## Lote 2 — chefes e mecânicas
+| ID | P | Item | Status |
+|---|---|---|---|
+| B-050 | P1 | Banner de guia de chefe + chip de enrage (Pro bloqueado) | DONE 2026-11-30 |
+| B-051 | P1 | Alerta de mecânica + "saia daí" (dano no chão): `MechanicAlertMonitor`, som (speech-dispatcher/arquivo), contexto de instância. Pro (MechanicsAlerts) | TODO |
+| B-052 | P2 | Medidor de stagger (`StaggerTracker`) — aba/painel. Pro (StaggerMeter) | TODO |
+| B-053 | P2 | TTS do guia de chefe via speech-dispatcher (substitui System.Speech). Pro | TODO |
+
 ## Fase 3/4 — UI (Avalonia, .NET 10)
 | ID | P | Item | Status |
 |---|---|---|---|
@@ -36,10 +44,10 @@ Status: `TODO` · `DOING` · `DONE` · `BLOCKED`. Prioridade: P0 (bloqueia a fas
 | B-024 | P0 | OverlayWindow + 1 tema. Núcleo do medidor pronto (demo/ao vivo, arrastar, redimensionar, travar, zerar) | DOING |
 | B-045 | P0 | **Ligar o `IFeatureGate` (entitlement) na UI.** Até lá, o port aplica o comportamento do plano gratuito (ex.: 5 linhas no overlay; com `PartyOverlay`, 10) e não expõe recursos Pro. Depende do ADR-004 | TODO |
 | B-043 | P2 | Temas adicionais do overlay (Asmodian, Legion, Abyss...) a partir das specs do Core original + seletor | TODO |
-| B-044 | P1 | Transparência ajustável (30–100%) e "esconder fora de combate" | TODO |
-| B-016 | P1 | Persistir posição, tamanho e trava do overlay entre execuções | TODO |
+| B-044 | P1 | Transparência ajustável (30–100%) **feita**; "esconder fora de combate" é Pro (aguarda B-045) | DOING |
+| B-016 | P1 | Persistir posição, tamanho e trava do overlay entre execuções | DONE 2026-11-30 (Lote 1) |
 | B-017 | P1 | Click-through do overlay no X11/XWayland (XShape; travado = só o 🔒 clicável). Implementado, falta validação do usuário | DOING |
-| B-018 | P2 | Seleção de alvo (atual / todos / chefe) e detalhamento por skill ao clicar na linha | TODO |
+| B-018 | P2 | Seleção de alvo (atual / todos / chefe) e detalhamento por skill ao clicar na linha | DONE 2026-11-30 (Lote 1) |
 | B-025 | P0 | Startup/Login + Consent + VerificationCode | TODO |
 | B-026 | P1 | Dashboard | TODO |
 | B-027 | P1 | Mapeamento Segoe MDL2 → Fluent UI Icons (140 usos) | TODO |

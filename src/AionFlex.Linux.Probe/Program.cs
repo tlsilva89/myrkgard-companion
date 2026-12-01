@@ -36,6 +36,7 @@ services.AddLogging(b => b.ClearProviders()
 services.AddAionFlexPipeline(new PipelineOptions { UseOriginalCapture = argv.Contains("--capture=original") });
 
 using var sp = services.BuildServiceProvider();
+await PipelineStartup.LoadGameDataAsync(sp);
 var log = sp.GetRequiredService<ILoggerFactory>().CreateLogger("Probe");
 var calc = sp.GetRequiredService<IDpsCalculator>();
 var ingestion = sp.GetRequiredService<CombatIngestionService>();

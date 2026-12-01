@@ -59,9 +59,14 @@ public sealed class DemoCombatSource : IDisposable
         _timer = null;
     }
 
+    // Códigos de cura direta aceitos pelo HealingPolicy original (ProvenDirectHealCodes)
+    private const int ClericHealingLight = 17100000;
+    private const int GladiatorSelfHeal = 11260030;
+
     private void Tick()
     {
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        TickHeals(now);
         for (var i = 0; i < Party.Length; i++)
         {
             var (_, _, prefix, power) = Party[i];
@@ -78,6 +83,47 @@ public sealed class DemoCombatSource : IDisposable
                 SkillCode = skills[_rng.Next(skills.Length)],
             });
         }
+    }
+
+    /// <summary>Curas fictícias: a Clériga cura a party; o Gladiador se cura às vezes (alimenta o medidor de cura).</summary>
+    private void TickHeals(long now)
+    {
+        var clericId = FirstActorId + Array.FindIndex(Party, p => p.Job == JobClass.Cleric);
+        if (_rng.NextDouble() < 0.45)
+            _ingestion.Ingest(new DamageEvent
+            {
+                Timestamp = now, ActorId = clericId, TargetId = FirstActorId + _rng.Next(Party.Length),
+                Damage = _rng.Next(2500, 7000), SkillCode = ClericHealingLight, IsHeal = true,
+            });
+        var gladId = FirstActorId + Array.FindIndex(Party, p => p.Job == JobClass.Gladiator);
+        if (_rng.NextDouble() < 0.08)
+            _ingestion.Ingest(new DamageEvent
+            {
+                Timestamp = now, ActorId = gladId, TargetId = gladId,
+                Damage = _rng.Next(1500, 4000), SkillCode = GladiatorSelfHeal, IsHeal = true,
+            });
+    }
+
+    /// <summary>Encontro de chefe de exemplo para o modo demo (guia livre + enrage bloqueado "Pro").
+    /// Cicla a mecânica atual e as próximas ao longo do tempo, para mostrar o banner sem um chefe real.</summary>
+    private long _encounterStartMs;
+
+    public BossEncounter SampleEncounter(long nowMs)
+    {
+        if (_encounterStartMs == 0) _encounterStartMs = nowMs;
+        var t = ((nowMs - _encounterStartMs) / 1000) % 16; // ciclo de 16 s, começando com a mecânica atual
+        AionFlex.Core.BossGuides.BossGuideMechanic? now = t < 6
+            ? new("demo-now", [0], "Explosão Arcana", "Saia da área marcada no chão — dano fatal.",
+                AionFlex.Core.BossGuides.BossGuideSeverity.Wipe, 6000)
+            : null;
+        var next = new List<AionFlex.Core.BossGuides.BossGuideUpcoming>
+        {
+            new(new("demo-a", [0], "Investida", "Desvie para o lado", AionFlex.Core.BossGuides.BossGuideSeverity.Dodge, 3000), Math.Max(0, 7000 - t * 1000)),
+            new(new("demo-b", [0], "Conjuração de adds", "Foque os invocados", AionFlex.Core.BossGuides.BossGuideSeverity.Dodge, 3000), Math.Max(0, 13000 - t * 1000)),
+        };
+        var guide = new AionFlex.Core.BossGuides.BossGuideView(now, next, null, 0);
+        var enrage = new AionFlex.Core.Combat.EnrageTimerView(true, true, "Enrage timer · Pro", AionFlex.Core.Combat.EnrageTimerTone.Locked);
+        return new BossEncounter(guide, enrage);
     }
 
     private Dictionary<int, int[]> LoadAttackSkills()

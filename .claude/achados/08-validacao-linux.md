@@ -134,3 +134,49 @@ com nickname e classe corretos (Elementalist). NPCs filtrados, invocações soma
 **Limitação observada:** `GetLocalPlayerEntityId() = null` quando o app abre com o personagem já
 logado. O `LocalPlayerDiscovered` só chega no login ou na troca de mapa (o original mostra
 "⚠ Please relog character"). Sem isso, a borda dourada de "seu personagem" fica desligada. Ver B-019.
+
+## T10 — Lote 1 (medidor completo) e dois achados de inicialização (2026-11-30 22:40)
+
+**Achado A — repositórios de dados não eram carregados.** O app original dispara `ReloadAsync()` de cada
+repositório no `App.OnStartup` (`App.xaml.cs:230-538`: skills, detalhes de skill, coeficientes, pets,
+genus, asas, Daevanion, títulos, itens, mecânicas, mobs...). Sem isso, `SkillRepository.GetSkillName`
+devolve o **código numérico** e `MobRepository` não resolve nomes de mob. **Correção:**
+`PipelineStartup.LoadGameDataAsync` (Hosting), chamado por App, Probe e ui-snapshot (7.099 skills em ~80 ms).
+
+**Achado B — caminhos relativos.** Os repositórios usam `Path.Combine("data", "skills.json")`, relativo
+ao **diretório de trabalho**. Pelo menu ou launcher, o cwd é `$HOME`. **Correção:**
+`Environment.CurrentDirectory = AppContext.BaseDirectory` na inicialização (validado rodando de `/tmp`).
+
+**Achado C — snapshot de cura.** `HealingSnapshotBuilder.Build` (Core.Combat) agrega cada cura como
+`SkillRole.Dps`, então o total fica em `PlayerStatistics.TotalDamage` e não em `HealAmount`. Só contam
+curas com código em `HealingPolicy.ProvenDirectHealCodes` (ex.: 17100000 Healing Light).
+
+**Entregue no Lote 1** (snapshots headless em demo + overlay ao vivo iniciado sem erros):
+* `FreeTierFeatureGate` (IFeatureGate = plano gratuito) + linhas limitadas por `PartyOverlay` (5/10).
+* Preferências persistidas em `~/.config/myrkgard/overlay.json` (posição, tamanho, trava, transparência, modo).
+* Barra de alvo: ◀ ▶ (alvos conhecidos + "automático"), chip **TODOS/CHEFE** (`SetBossOnlyMode`), nome do
+  mob via `GetMobName`. Em modo Chefe sem chefe, a lista fica vazia, como no original.
+* Botão ✚ → medidor de cura (HPS, participação por curador).
+* Clique na linha → **detalhamento por skill** (ícone real, nome, hits, crítico, DPS, dano, %, tooltip com
+  faixa, média, costas, perfeito, duplo, multi-hit), ao vivo, em janela OSD ao lado do overlay.
+* Menu do botão direito: modos, transparência 30–100%, zerar, travar.
+
+## T11 — Lote 2 (guia de chefe + enrage) (2026-11-30 22:55)
+
+Entregue (snapshot headless com encontro de exemplo + overlay ao vivo iniciado sem erros):
+* **Banner de guia de chefe** sobre o overlay (livre — no original é só `Settings.BossGuideEnabled`, sem Feature):
+  mecânica atual (título Cinzel + ação, vermelho se Wipe, âmbar se Esquiva) e até 3 próximas com "em Xs".
+  Porta de `BossGuideMonitor` (Core/Application), `boss_guides.json` carregado (3 guias, sem erro).
+* **Timer de enrage** como chip, **bloqueado "Enrage timer · Pro"** sem entitlement (gated por `MechanicsAlerts`,
+  `EnrageTimerPresenter.Present(state, entitled)` — MainViewModel.cs:2345). Com Pro acende sozinho.
+* Arquitetura: `BossEncounterService` (Hosting) replica as assinaturas e o loop do MainViewModel
+  (BossSkillCastEventParsed→OnSkillCast, DamageEventParsed→OnDamage+OnDamageEvent, HpTracker.BossHpReset→OnBackToFull,
+  EntityLifeRebaser.LifeRebased→OnLifeRebased, BossEnrageDetected→OnBossEnrage). `EntityLifeRebaser` virou
+  singleton de DI (compartilhado com a ingestão). Chefe atual = alvo do `DpsCalculator`; o monitor resolve o
+  NpcId e devolve `BossGuideView.Empty` quando não há guia.
+* Modo demo: `DemoCombatSource.SampleEncounter` mostra um encontro de exemplo (o pipeline real fica vazio sem
+  um chefe de verdade).
+
+**Deferido dentro do Lote 2** (ambos Pro, exigem mais infraestrutura): alerta sonoro de mecânica / "saia daí"
+(`MechanicAlertMonitor` + sistema de som + contexto de instância) e medidor de stagger (`StaggerTracker`).
+Registrados no backlog. Precisa de validação do usuário com um chefe que tenha guia.

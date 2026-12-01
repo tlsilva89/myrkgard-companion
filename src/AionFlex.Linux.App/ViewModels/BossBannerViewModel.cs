@@ -1,0 +1,81 @@
+using System.Collections.ObjectModel;
+using AionFlex.Core.BossGuides;
+using AionFlex.Core.Combat;
+using AionFlex.Linux.Hosting;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace AionFlex.Linux.App.ViewModels;
+
+/// <summary>Uma mecânica que está por vir (nome + "em Xs").</summary>
+public sealed partial class UpcomingMechanicViewModel : ObservableObject
+{
+    [ObservableProperty] private string _title = string.Empty;
+    [ObservableProperty] private string _etaText = string.Empty;
+    [ObservableProperty] private bool _isWipe;
+}
+
+/// <summary>
+/// Banner de guia de chefe + timer de enrage sobre o overlay. Porta do BossGuideBannerView/EnrageTimer
+/// originais. O guia é livre; o enrage aparece bloqueado ("Enrage timer · Pro") sem entitlement.
+/// Atualizado a cada tick pelo OverlayViewModel a partir do <see cref="BossEncounterService"/>.
+/// </summary>
+public sealed partial class BossBannerViewModel : ObservableObject
+{
+    private const int MaxUpcoming = 3;
+
+    public ObservableCollection<UpcomingMechanicViewModel> Upcoming { get; } = new();
+
+    [ObservableProperty] private bool _isVisible;
+    [ObservableProperty] private bool _hasNow;
+    [ObservableProperty] private string _nowTitle = string.Empty;
+    [ObservableProperty] private string _nowAction = string.Empty;
+    [ObservableProperty] private bool _nowIsWipe;
+
+    [ObservableProperty] private bool _enrageVisible;
+    [ObservableProperty] private bool _enrageLocked;
+    [ObservableProperty] private string _enrageText = string.Empty;
+    [ObservableProperty] private string _enrageTone = "Neutral";
+
+    public void Apply(BossEncounter encounter)
+    {
+        ApplyGuide(encounter.Guide);
+        ApplyEnrage(encounter.Enrage);
+        IsVisible = HasNow || Upcoming.Count > 0 || EnrageVisible;
+    }
+
+    private void ApplyGuide(BossGuideView guide)
+    {
+        if (guide.Now is { } now)
+        {
+            HasNow = true;
+            NowTitle = now.Title;
+            NowAction = now.Action;
+            NowIsWipe = now.Severity == BossGuideSeverity.Wipe;
+        }
+        else
+        {
+            HasNow = false;
+        }
+
+        var next = guide.Next;
+        var count = Math.Min(MaxUpcoming, next.Count);
+        while (Upcoming.Count < count) Upcoming.Add(new UpcomingMechanicViewModel());
+        while (Upcoming.Count > count) Upcoming.RemoveAt(Upcoming.Count - 1);
+        for (var i = 0; i < count; i++)
+        {
+            var u = next[i];
+            var row = Upcoming[i];
+            row.Title = u.Mechanic.Title;
+            row.EtaText = u.EtaMs <= 0 ? "agora" : $"em {(u.EtaMs + 999) / 1000}s";
+            row.IsWipe = u.Mechanic.Severity == BossGuideSeverity.Wipe;
+        }
+    }
+
+    private void ApplyEnrage(EnrageTimerView enrage)
+    {
+        EnrageVisible = enrage.Visible;
+        EnrageLocked = enrage.IsLocked;
+        EnrageText = enrage.Text;
+        EnrageTone = enrage.Tone.ToString();
+    }
+}

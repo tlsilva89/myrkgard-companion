@@ -46,7 +46,7 @@ public sealed class CombatIngestionService : IDisposable
     private long _payloads;
 
     public CombatIngestionService(IPacketCaptureService capture, IPacketParser parser, IDataRepository repo,
-        IMobRepository mobs, HpTracker hp, ILogger<CombatIngestionService> logger)
+        IMobRepository mobs, HpTracker hp, EntityLifeRebaser lifeRebaser, ILogger<CombatIngestionService> logger)
     {
         _capture = capture;
         _parser = parser;
@@ -54,7 +54,7 @@ public sealed class CombatIngestionService : IDisposable
         _mobs = mobs;
         _hp = hp;
         _logger = logger;
-        _lifeRebaser = new EntityLifeRebaser(logger, repo, hp, parser.ResetEntityLife);
+        _lifeRebaser = lifeRebaser; // compartilhado via DI com o BossEncounterService
 
         _parser.DamageEventParsed += (_, e) => Guard("dano", () => Ingest(e));
         _parser.NicknameDiscovered += (_, d) => Guard("nickname", () => OnNickname(d.PlayerId, d.Nickname, d.IsConfirmedPlayer));

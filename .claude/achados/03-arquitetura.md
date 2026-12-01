@@ -49,6 +49,10 @@ libpcap ──► NpcapCaptureService ──PayloadCaptured──► MainViewMod
 > labels. Sem esse handler, o `DpsCalculator` não vê nada (validado em achados/08 T5). Todo host
 > novo (headless ou Avalonia) precisa portar esse handler (B-014).
 
+> ⚠️ **Dados de jogo exigem carga explícita:** cada repositório (`SkillRepository`, `MobRepository`...)
+> só carrega os JSON em `ReloadAsync()`, chamado pelo `App.OnStartup` original, com caminhos relativos ao
+> cwd. Ver `PipelineStartup` e achados/08 T10.
+
 ## Injeção de dependência (resumo de `ConfigureServices`, `App.xaml.cs:913-1340`)
 
 * **Dados:** `IDataRepository`→`DataRepository`; `ISkillRepository`, `IMobRepository`,

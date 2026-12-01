@@ -5,6 +5,7 @@ namespace AionFlex.Linux.App.ViewModels;
 /// <summary>Uma linha do medidor. Sem tipos Avalonia (ícone/cor resolvidos por conversores na view).</summary>
 public sealed partial class PlayerRowViewModel : ObservableObject
 {
+    [ObservableProperty] private int _playerId;
     [ObservableProperty] private int _rank;
     [ObservableProperty] private string _name = string.Empty;
     [ObservableProperty] private string _job = "Unknown";

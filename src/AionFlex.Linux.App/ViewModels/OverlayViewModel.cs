@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using AionFlex.Core.Combat;
 using AionFlex.Core.Interfaces;
 using AionFlex.Core.Models;
 using AionFlex.Linux.App.Services;
@@ -12,48 +13,89 @@ using Microsoft.Extensions.Logging;
 namespace AionFlex.Linux.App.ViewModels;
 
 /// <summary>
-/// ViewModel do overlay de DPS. Equivale a um recorte do MainViewModel original (snapshot periódico
-/// do DpsCalculator → linhas do medidor). Atualiza a cada 500 ms numa thread de fundo e publica na UI.
+/// ViewModel do overlay. Recorte portado do MainViewModel/OverlayViewModel originais:
+///  * snapshot periódico do DpsCalculator → linhas do medidor (dano ou cura);
+///  * modo Chefe/Todos (SetBossOnlyMode) e troca de alvo em foco (MainViewModel.ApplyTargetCycle, :5311);
+///  * limite de linhas pelo plano (OverlayViewModel.cs:2264: PartyOverlay ? 10 : 5);
+///  * clique na linha → detalhamento por skill (BreakdownWindow).
+/// Atualiza a cada 500 ms numa thread de fundo e publica na UI.
 /// </summary>
 public sealed partial class OverlayViewModel : ObservableObject, IDisposable
 {
-    // Regra 1 (licenciamento intacto): o original mostra 5 linhas no plano gratuito e 10 com a feature
-    // paga PartyOverlay (OverlayViewModel.cs:2264, v2.221.2). Enquanto o entitlement não estiver ligado
-    // (ADR-004 / B-045), o port aplica o limite do plano gratuito.
-    private const int MaxRows = 5;
     private static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(500);
 
     private readonly CombatIngestionService _ingestion;
     private readonly DemoCombatSource _demo;
     private readonly IDpsCalculator _calculator;
     private readonly IDataRepository _repo;
+    private readonly IFeatureGate _features;
+    private readonly OverlaySettingsStore _settings;
     private readonly ILogger<OverlayViewModel> _logger;
     private readonly IUiDispatcher _ui;
     private readonly CancellationTokenSource _cts = new();
     private int _tick;
 
+    // Lidos pela thread de cálculo
+    private volatile bool _healingView;
+    private int _focusIndex = -1; // -1 = automático (todos/maior alvo); >=0 = índice em _knownTargets
+    private IReadOnlyList<int> _knownTargets = [];
+
+    private readonly BossEncounterService _bossEncounter;
+
     public OverlayViewModel(CombatIngestionService ingestion, DemoCombatSource demo, IDpsCalculator calculator,
-        IDataRepository repo, IUiDispatcher ui, ILogger<OverlayViewModel> logger)
+        IDataRepository repo, IFeatureGate features, BossEncounterService bossEncounter, OverlaySettingsStore settings,
+        IUiDispatcher ui, ILogger<OverlayViewModel> logger)
     {
         _ingestion = ingestion;
         _demo = demo;
         _calculator = calculator;
         _repo = repo;
+        _features = features;
+        _bossEncounter = bossEncounter;
+        _settings = settings;
         _ui = ui;
         _logger = logger;
+
+        var s = settings.Load();
+        _isLocked = s.Locked;
+        _overlayOpacity = s.Opacity;
+        _isBossOnly = s.BossOnly;
+        _calculator.SetBossOnlyMode(s.BossOnly);
     }
 
     public ObservableCollection<PlayerRowViewModel> Rows { get; } = new();
 
+    /// <summary>Banner de guia de chefe + enrage (Lote 2).</summary>
+    public BossBannerViewModel Banner { get; } = new();
+
+    /// <summary>Último snapshot de DANO publicado na UI (o detalhamento por skill se alimenta dele).</summary>
+    public DpsSnapshot? LastDamageSnapshot { get; private set; }
+
+    /// <summary>Disparado na thread de UI a cada atualização.</summary>
+    public event EventHandler<DpsSnapshot>? SnapshotUpdated;
+
+    /// <summary>A view abre a janela de detalhamento (abrir janela é responsabilidade da view).</summary>
+    public event EventHandler<PlayerRowViewModel>? BreakdownRequested;
+
+    public int MaxRows => _features.IsEnabled(Feature.PartyOverlay) ? 10 : 5;
+
     [ObservableProperty] private string _targetName = "Aguardando combate…";
     [ObservableProperty] private string _elapsedText = "00:00";
-    [ObservableProperty] private string _totalDpsText = "0";
+    [ObservableProperty] private string _totalText = "0";
+    [ObservableProperty] private string _totalLabel = "DPS";
     [ObservableProperty] private string _modeText = "—";
     [ObservableProperty] private bool _isDemo;
     [ObservableProperty] private string _statusText = string.Empty;
     [ObservableProperty] private bool _statusIsError;
     [ObservableProperty] private bool _isLocked;
     [ObservableProperty] private bool _hasRows;
+    [ObservableProperty] private bool _isBossOnly;
+    [ObservableProperty] private bool _isHealingView;
+    [ObservableProperty] private bool _canCycleTargets;
+    [ObservableProperty] private bool _isTargetFocused;
+    [ObservableProperty] private double _overlayOpacity = 1.0;
+
+    public string TargetModeText => IsBossOnly ? "CHEFE" : "TODOS";
 
     public void Start(bool demo)
     {
@@ -81,20 +123,94 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         _ = Task.Run(() => RefreshLoop(_cts.Token));
     }
 
+    // ---- comandos --------------------------------------------------------------------------------
+
     [RelayCommand]
     private void Reset()
     {
         _ingestion.ResetCombat();
         _calculator.Reset();
+        Interlocked.Exchange(ref _focusIndex, -1);
         Rows.Clear();
         HasRows = false;
         TargetName = "Aguardando combate…";
         ElapsedText = "00:00";
-        TotalDpsText = "0";
+        TotalText = "0";
     }
 
     [RelayCommand]
     private void ToggleLock() => IsLocked = !IsLocked;
+
+    [RelayCommand]
+    private void ToggleBossOnly() => IsBossOnly = !IsBossOnly;
+
+    [RelayCommand]
+    private void ToggleHealing() => IsHealingView = !IsHealingView;
+
+    [RelayCommand]
+    private void NextTarget() => CycleTarget(+1);
+
+    [RelayCommand]
+    private void PreviousTarget() => CycleTarget(-1);
+
+    /// <summary>Volta ao modo automático (sem alvo fixo).</summary>
+    [RelayCommand]
+    private void ClearTargetFocus() => Interlocked.Exchange(ref _focusIndex, -1);
+
+    [RelayCommand]
+    private void SetOpacity(string percent)
+    {
+        if (double.TryParse(percent, NumberStyles.Float, CultureInfo.InvariantCulture, out var p))
+            OverlayOpacity = Math.Clamp(p / 100.0, 0.3, 1.0);
+    }
+
+    [RelayCommand]
+    private void OpenBreakdown(PlayerRowViewModel? row)
+    {
+        if (row is null || IsHealingView) return;
+        BreakdownRequested?.Invoke(this, row);
+    }
+
+    // Índices: -1 (automático) → 0..n-1 → -1 ... (igual ao ApplyTargetCycle, com a posição "automático" extra)
+    private void CycleTarget(int direction)
+    {
+        var count = _knownTargets.Count;
+        if (count == 0) return;
+        var current = Volatile.Read(ref _focusIndex);
+        var next = current + direction;
+        if (next >= count) next = -1;
+        else if (next < -1) next = count - 1;
+        Interlocked.Exchange(ref _focusIndex, next);
+    }
+
+    partial void OnIsBossOnlyChanged(bool value)
+    {
+        _calculator.SetBossOnlyMode(value);
+        Interlocked.Exchange(ref _focusIndex, -1);
+        OnPropertyChanged(nameof(TargetModeText));
+        _settings.Current.BossOnly = value;
+        _settings.Save();
+    }
+
+    partial void OnIsHealingViewChanged(bool value)
+    {
+        _healingView = value;
+        TotalLabel = value ? "HPS" : "DPS";
+    }
+
+    partial void OnIsLockedChanged(bool value)
+    {
+        _settings.Current.Locked = value;
+        _settings.Save();
+    }
+
+    partial void OnOverlayOpacityChanged(double value)
+    {
+        _settings.Current.Opacity = value;
+        _settings.Save();
+    }
+
+    // ---- laço de atualização ---------------------------------------------------------------------
 
     private void StartDemo(string reason)
     {
@@ -111,20 +227,64 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         {
             try
             {
-                var snap = _calculator.CalculateDps();
-                var localId = _repo.GetLocalPlayerEntityId();
-                if (_logger.IsEnabled(LogLevel.Debug) && ++_tick % 10 == 0)
-                    _logger.LogDebug("[linhas] local={Local} alvo='{Target}' {Rows}", localId, snap.TargetName,
-                        string.Join(" | ", snap.PlayerStats.Values.OrderByDescending(p => p.TotalDamage).Take(6)
-                            .Select(p => $"{p.PlayerId}:{(string.IsNullOrEmpty(p.Nickname) ? "?" : p.Nickname)}:{p.Job}:{p.TotalDamage}")));
+                var frame = ComputeFrame();
                 var status = BuildStatus();
-                _ui.Post(() => Apply(snap, localId, status));
+                if (_logger.IsEnabled(LogLevel.Debug) && ++_tick % 10 == 0)
+                    _logger.LogDebug("[linhas] local={Local} alvo='{Target}' {Rows}", frame.LocalId, frame.TargetName,
+                        string.Join(" | ", frame.Damage.PlayerStats.Values.OrderByDescending(p => p.TotalDamage).Take(6)
+                            .Select(p => $"{p.PlayerId}:{(string.IsNullOrEmpty(p.Nickname) ? "?" : p.Nickname)}:{p.Job}:{p.TotalDamage}")));
+                _ui.Post(() => Apply(frame, status));
             }
             catch (Exception ex)
             {
                 _logger.LogDebug(ex, "Falha ao calcular snapshot");
             }
         }
+    }
+
+    private sealed record Frame(DpsSnapshot Damage, DpsSnapshot? Healing, int? LocalId, string TargetName,
+        bool Focused, int TargetCount, BossEncounter Boss);
+
+    private Frame ComputeFrame()
+    {
+        var targets = _calculator.GetKnownTargetIds();
+        _knownTargets = targets;
+        var focus = Volatile.Read(ref _focusIndex);
+        if (focus >= targets.Count)
+        {
+            focus = -1;
+            Interlocked.Exchange(ref _focusIndex, -1);
+        }
+
+        DpsSnapshot damage;
+        string targetName;
+        if (focus >= 0)
+        {
+            var id = targets[focus];
+            damage = _calculator.CalculateDpsForTarget(id);
+            targetName = _repo.GetMobName(id) ?? (string.IsNullOrWhiteSpace(damage.TargetName) ? $"Alvo #{id}" : damage.TargetName);
+        }
+        else
+        {
+            damage = _calculator.CalculateDps();
+            targetName = damage.TargetName is null or "" or "All Targets" ? "Todos os alvos" : damage.TargetName;
+        }
+
+        DpsSnapshot? healing = null;
+        if (_healingView)
+        {
+            var window = HealingFightWindow.Unbounded;
+            if (focus >= 0)
+            {
+                var id = targets[focus];
+                window = HealingFightWindow.For(_calculator.IsBossOnlyMode, id, _calculator.GetTargetFirstDamageTime(id), long.MaxValue);
+            }
+            healing = _calculator.CalculateHealing(window);
+        }
+
+        var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var boss = IsDemo ? _demo.SampleEncounter(nowMs) : _bossEncounter.Evaluate(nowMs);
+        return new Frame(damage, healing, _repo.GetLocalPlayerEntityId(), targetName, focus >= 0, targets.Count, boss);
     }
 
     private string BuildStatus()
@@ -137,39 +297,64 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
             $"{devices} · {_ingestion.PayloadCount:N0} pacotes · {_ingestion.EventCount:N0} eventos");
     }
 
-    private void Apply(DpsSnapshot snap, int? localId, string status)
+    private void Apply(Frame frame, string status)
     {
         if (!IsDemo) StatusText = status;
+        Banner.Apply(frame.Boss);
+        LastDamageSnapshot = frame.Damage;
+        CanCycleTargets = frame.TargetCount > 0;
+        IsTargetFocused = frame.Focused;
+        SnapshotUpdated?.Invoke(this, frame.Damage);
 
-        var players = snap.PlayerStats.Values
-            .Where(p => p.TotalDamage > 0)
-            .OrderByDescending(p => p.TotalDamage)
-            .Take(MaxRows)
-            .ToList();
+        List<(PlayerStatistics P, long Amount, double PerSecond)> players;
+        if (frame.Healing is { } heal)
+        {
+            var healSeconds = Math.Max(1, heal.BattleTimeMs > 0 ? heal.BattleTimeMs : frame.Damage.BattleTimeMs) / 1000.0;
+            // HealingSnapshotBuilder (Core.Combat) agrega cada cura como SkillRole.Dps: o total fica em TotalDamage.
+            players = heal.PlayerStats.Values
+                .Select(p => (p, Amount: Math.Max(p.TotalDamage, p.HealAmount)))
+                .Where(t => t.Amount > 0)
+                .Select(t => (t.p, t.Amount, t.Amount / healSeconds))
+                .OrderByDescending(t => t.Item2).Take(MaxRows).ToList();
+        }
+        else
+        {
+            players = frame.Damage.PlayerStats.Values.Where(p => p.TotalDamage > 0)
+                .Select(p => (p, p.TotalDamage, p.Dps))
+                .OrderByDescending(t => t.Item2).Take(MaxRows).ToList();
+        }
 
+        TargetName = frame.TargetName;
         HasRows = players.Count > 0;
-        if (!HasRows) return;
+        if (!HasRows)
+        {
+            Rows.Clear();
+            TotalText = "0";
+            return;
+        }
 
-        TargetName = string.IsNullOrWhiteSpace(snap.TargetName) || snap.TargetName == "All Targets" ? "Todos os alvos" : snap.TargetName;
-        ElapsedText = NumberFormat.Clock(snap.BattleTimeMs);
-        TotalDpsText = NumberFormat.Compact(players.Sum(p => p.Dps));
+        ElapsedText = NumberFormat.Clock(frame.Damage.BattleTimeMs);
+        TotalText = NumberFormat.Compact(players.Sum(t => t.PerSecond));
 
-        var topDamage = Math.Max(1, players[0].TotalDamage);
+        var total = Math.Max(1, players.Sum(t => t.Amount));
+        var top = Math.Max(1, players[0].Amount);
         while (Rows.Count < players.Count) Rows.Add(new PlayerRowViewModel());
         while (Rows.Count > players.Count) Rows.RemoveAt(Rows.Count - 1);
 
         for (var i = 0; i < players.Count; i++)
         {
-            var p = players[i];
+            var (p, amount, perSecond) = players[i];
             var row = Rows[i];
+            row.PlayerId = p.PlayerId;
             row.Rank = i + 1;
             row.Name = string.IsNullOrWhiteSpace(p.Nickname) ? $"#{p.PlayerId}" : p.Nickname;
             row.Job = p.Job.ToString();
-            row.DpsText = NumberFormat.Compact(p.Dps);
-            row.DamageText = NumberFormat.Compact(p.TotalDamage);
-            row.ShareText = p.DamageContribution.ToString("0.0", CultureInfo.InvariantCulture) + "%";
-            row.BarFraction = (double)p.TotalDamage / topDamage;
-            row.IsLocalPlayer = localId == p.PlayerId;
+            row.DpsText = NumberFormat.Compact(perSecond);
+            row.DamageText = NumberFormat.Compact(amount);
+            var share = frame.Healing is null ? p.DamageContribution : 100.0 * amount / total;
+            row.ShareText = share.ToString("0.0", CultureInfo.InvariantCulture) + "%";
+            row.BarFraction = (double)amount / top;
+            row.IsLocalPlayer = frame.LocalId == p.PlayerId;
         }
     }
 

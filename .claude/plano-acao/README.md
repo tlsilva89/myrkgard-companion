@@ -27,6 +27,8 @@ Detalhes: [fase-2-plataforma.md](fase-2-plataforma.md), [fase-3-4-ui.md](fase-3-
 
 | Data | Sessão | Resultado |
 |---|---|---|
+| 2026-11-30 | #1j | **Lote 2 parcial**: banner de guia de chefe (livre) + chip de enrage bloqueado (Pro), via BossEncounterService espelhando o MainViewModel. EntityLifeRebaser → DI compartilhado. Alerta de mecânica/stagger deferidos (Pro) |
+| 2026-11-30 | #1i | Usuário pediu todas as funcionalidades, por lotes, PvE primeiro. Plano em lotes criado. **Lote 1 entregue** (gate gratuito, persistência, Chefe/Todos, alvos, detalhamento por skill, cura). Achados: repositórios precisam de ReloadAsync + cwd |
 | 2026-11-30 | #1h | Marca própria **Myrkgard**: título do overlay, janela, menu e ícone SVG próprio (substitui o ícone do AionFlex) |
 | 2026-11-30 | #1g | Overlay redesenhado no estilo Elyos (fontes OFL do tema original, placas, barras em gradiente, controles ao passar o mouse). Inventário de recursos do app (achados/10) |
 | 2026-11-30 | #1f | Overlay mostrava IDs em vez de nomes: faltavam os handlers de identidade do MainViewModel (nickname, NPC template, invocações). Portados e validados ao vivo (T9) |

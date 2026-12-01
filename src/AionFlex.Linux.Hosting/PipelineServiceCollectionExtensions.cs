@@ -16,6 +16,7 @@ using AionFlex.Infrastructure.PacketParsing.Features.Pet;
 using AionFlex.Infrastructure.PacketParsing.Features.PlayerStats;
 using AionFlex.Infrastructure.PacketParsing.Features.Titles;
 using AionFlex.Infrastructure.PacketParsing.Features.Wing;
+using AionFlex.Linux.Hosting.Licensing;
 using AionFlex.Linux.Platform.Capture;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -68,8 +69,19 @@ public static class PipelineServiceCollectionExtensions
         services.AddSingleton<IPacketParser, PacketParserFacade>();
         services.AddSingleton<IDpsCalculator, DpsCalculator>();
         services.AddSingleton<HpTracker>();
+        services.AddSingleton<ISkillIconService, SkillIconService>();
+        // Plano gratuito até o entitlement real estar ligado (ADR-004 / B-045)
+        services.AddSingleton<IFeatureGate, FreeTierFeatureGate>();
+
+        // Vida de entidades: compartilhado entre ingestão e encontro de chefe (precisa ser a MESMA instância)
+        services.AddSingleton(sp => new EntityLifeRebaser(
+            sp.GetRequiredService<ILogger<EntityLifeRebaser>>(),
+            sp.GetRequiredService<IDataRepository>(),
+            sp.GetRequiredService<HpTracker>(),
+            sp.GetRequiredService<IPacketParser>().ResetEntityLife));
 
         services.AddSingleton<CombatIngestionService>();
+        services.AddSingleton<BossEncounterService>();
         services.AddSingleton<DemoCombatSource>();
         return services;
     }

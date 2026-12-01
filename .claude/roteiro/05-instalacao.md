@@ -4,7 +4,7 @@
 cd ~/Projetos/aion-flex-linux
 packaging/update.sh            # extrai o instalador mais novo de .claude/Reference e publica dist/app
 packaging/setup-caps.sh        # compila bin/aionflex e aplica a permissão de captura (pede senha 1x via pkexec)
-packaging/install-desktop.sh   # atalho "AionFlex (Linux)" no menu, com ícone original e ação "Modo demonstração"
+packaging/install-desktop.sh   # atalho "Myrkgard" no menu (ícone próprio) com ação "Modo demonstração"
 ```
 
 Depois disso, abra pelo menu ou com `bin/aionflex` (`bin/aionflex --demo` para a demonstração).

@@ -18,8 +18,9 @@ O projeto irmão `~/Projetos/QuestLog-Linux` resolveu isso com um launcher C (AD
   Ambient atravessa o execve sem secure-execution.
 * `packaging/setup-caps.sh`: compila e só substitui o launcher se o binário mudou. Aplica o setcap via
   pkexec (diálogo de senha do KDE) e remove capabilities antigas de `dist/app` e `dist/probe`.
-* `packaging/install-desktop.sh`: `.desktop` (com ação "Modo demonstração") e ícones extraídos do
-  `app.ico` original (16–256 px), copiados localmente e nunca versionados.
+* `packaging/install-desktop.sh`: `.desktop` "Myrkgard" (com ação "Modo demonstração") e ícone próprio
+  `packaging/icons/myrkgard.svg` (SVG + PNGs de 16 a 512 px). Remove o atalho e os ícones antigos
+  "AionFlex (Linux)".
 * `packaging/steam-launch.sh`: wrapper das opções de inicialização da Steam. Abre o AionFlex quando
   `AION2.exe` aparece e fecha quando o jogo sai. Pode ser encadeado com o wrapper do QuestLog.
 

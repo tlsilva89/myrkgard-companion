@@ -4,6 +4,12 @@ Port Linux nativo do **AionFlex** (medidor de DPS e companion do **AION 2**, da 
 engenharia reversa do instalador Windows `AionFlex-v2.221.2-Setup.exe`. O fabricante não publica
 uma versão para Linux.
 
+**Marca do port: Myrkgard** (decisão do usuário em 2026-11-30). A identidade visual é própria:
+nome, ícone (`packaging/icons/myrkgard.svg`) e tema do overlay. Nomes técnicos (`bin/aionflex`,
+`AionFlex.Linux.*`, executável `AionFlexLinux`) continuam como estão, porque descrevem a integração
+com o app original. Em textos para o usuário final, sempre "Myrkgard", com a menção "port Linux do
+AionFlex, não oficial" onde couber.
+
 > **Leia este arquivo inteiro antes de qualquer tarefa.** Ele é o índice e a fonte das regras do projeto.
 > Toda descoberta, decisão ou mudança de plano precisa ser registrada na pasta certa (veja a seção
 > "Onde registrar cada coisa"). O objetivo é que nenhuma informação se perca entre sessões.
@@ -100,7 +106,7 @@ dotnet src/AionFlex.Linux.Probe/bin/Release/net10.0/AionFlex.Linux.Probe.dll --s
 
 # 3. instalação / uso diário (roteiro/05)
 packaging/setup-caps.sh && packaging/install-desktop.sh    # uma vez
-bin/aionflex                                               # ou pelo menu "AionFlex (Linux)"
+bin/aionflex                                               # ou pelo menu "Myrkgard"
 
 # 3b. interface em desenvolvimento
 dotnet run --project src/AionFlex.Linux.App -c Release -- --demo     # sem jogo, sem root

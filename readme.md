@@ -1,7 +1,8 @@
-# aion-flex-linux
+# Myrkgard — aion-flex-linux
 
-Port Linux não oficial do **AionFlex** (medidor de DPS e companion do AION 2), feito por engenharia
-reversa do instalador Windows.
+**Myrkgard** é a marca do port Linux não oficial do **AionFlex** (medidor de DPS e companion do AION 2),
+feito por engenharia reversa do instalador Windows. Não é afiliado ao AionFlex nem à NCSoft. Usa o
+motor de captura e parsing do AionFlex, extraído do instalador oficial e da conta do próprio usuário.
 
 * Não contém nenhum binário ou código do AionFlex. Os assemblies originais são extraídos do
   instalador oficial **do próprio usuário** (`tools/inno67-extract`).
@@ -17,7 +18,7 @@ Coloque o instalador oficial em `.claude/Reference/AionFlex-vX.Y.Z-Setup.exe` e 
 ```bash
 packaging/update.sh            # extrai o instalador e publica o app
 packaging/setup-caps.sh        # permissão de captura no launcher (pede a senha uma vez)
-packaging/install-desktop.sh   # atalho "AionFlex (Linux)" no menu
+packaging/install-desktop.sh   # atalho "Myrkgard" no menu
 ```
 
 Abra pelo menu ou com `bin/aionflex` (`--demo` para a demonstração). Para abrir e fechar junto com

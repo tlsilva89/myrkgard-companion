@@ -57,3 +57,14 @@ Implementação em `src/AionFlex.Linux.App/App.axaml` (tokens) e `Views/OverlayW
 
 Cores por classe (port): Gladiador `#D98C45`, Templário `#6F9BE0`, Assassino `#B06BDB`, Ranger `#5DBE7E`,
 Feiticeiro `#5A86F0`, Elementalista `#C077E8`, Clérigo `#E8C766`, Chanter `#8CCB63`, Lutador `#E0675A`.
+
+## Marca Myrkgard (2026-11-30)
+
+* **Nome:** Myrkgard, escrito "MYRKGARD" no título do overlay (Cinzel Bold, espaçamento 2,2, gradiente
+  dourado), "Myrkgard" no título da janela e no menu.
+* **Ícone:** `packaging/icons/myrkgard.svg` (arte própria). Placa escura com raio 50/256, moldura
+  dourada `#F4DC96 → #8A6420`, losango de fundo a 35%, "M" rúnico de traço 20 em gradiente
+  `#FFF1C4 → #E9C46A → #B38A3A` e gema dourada no topo. PNGs de 16–512 gerados na instalação.
+  Cópia de 256 px em `src/AionFlex.Linux.App/Assets/myrkgard.png` (ícone da janela).
+* **Substitui** o `app.ico` do AionFlex, que não é mais usado em lugar nenhum.
+* Texto de apoio: "Medidor de DPS e companion para AION 2 — port Linux do AionFlex".

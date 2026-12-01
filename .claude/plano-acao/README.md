@@ -27,6 +27,7 @@ Detalhes: [fase-2-plataforma.md](fase-2-plataforma.md), [fase-3-4-ui.md](fase-3-
 
 | Data | Sessão | Resultado |
 |---|---|---|
+| 2026-11-30 | #1h | Marca própria **Myrkgard**: título do overlay, janela, menu e ícone SVG próprio (substitui o ícone do AionFlex) |
 | 2026-11-30 | #1g | Overlay redesenhado no estilo Elyos (fontes OFL do tema original, placas, barras em gradiente, controles ao passar o mouse). Inventário de recursos do app (achados/10) |
 | 2026-11-30 | #1f | Overlay mostrava IDs em vez de nomes: faltavam os handlers de identidade do MainViewModel (nickname, NPC template, invocações). Portados e validados ao vivo (T9) |
 | 2026-11-30 | #1e | Instalado no padrão QuestLog: launcher C com caps ambient (validado CapEff=0x3000 + captura ao vivo), update automático, atalho no menu com ícone original, wrapper da Steam (ADR-005, roteiro/05) |

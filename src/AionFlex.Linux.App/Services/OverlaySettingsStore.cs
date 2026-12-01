@@ -13,6 +13,11 @@ public sealed class OverlaySettings
     /// <summary>0,3 a 1,0 — mesma faixa do original (30% a 100%).</summary>
     public double Opacity { get; set; } = 1.0;
     public bool BossOnly { get; set; }
+    /// <summary>Região do jogo para a agenda de eventos (TW/KR/NA/EU/NAW/LA/AS). Padrão LA (Global · América do Sul).</summary>
+    public string Region { get; set; } = "LA";
+    public bool RiftAlertEnabled { get; set; } = true;
+    /// <summary>Minutos de antecedência do alerta de rift (1–60).</summary>
+    public int RiftAlertMinutes { get; set; } = 10;
 }
 
 /// <summary>Lê/grava ~/.config/myrkgard/overlay.json (XDG_CONFIG_HOME respeitado).</summary>

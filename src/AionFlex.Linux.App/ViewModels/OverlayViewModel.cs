@@ -41,10 +41,11 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     private IReadOnlyList<int> _knownTargets = [];
 
     private readonly BossEncounterService _bossEncounter;
+    private readonly EventsService _events;
 
     public OverlayViewModel(CombatIngestionService ingestion, DemoCombatSource demo, IDpsCalculator calculator,
-        IDataRepository repo, IFeatureGate features, BossEncounterService bossEncounter, OverlaySettingsStore settings,
-        IUiDispatcher ui, ILogger<OverlayViewModel> logger)
+        IDataRepository repo, IFeatureGate features, BossEncounterService bossEncounter, EventsService events,
+        OverlaySettingsStore settings, IUiDispatcher ui, ILogger<OverlayViewModel> logger)
     {
         _ingestion = ingestion;
         _demo = demo;
@@ -52,6 +53,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         _repo = repo;
         _features = features;
         _bossEncounter = bossEncounter;
+        _events = events;
         _settings = settings;
         _ui = ui;
         _logger = logger;
@@ -77,6 +79,13 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     /// <summary>A view abre a janela de detalhamento (abrir janela é responsabilidade da view).</summary>
     public event EventHandler<PlayerRowViewModel>? BreakdownRequested;
 
+    /// <summary>A view abre a janela de eventos.</summary>
+    public event EventHandler? EventsRequested;
+
+    /// <summary>Região da agenda: do relógio ao vivo do jogo quando houver, senão a preferência salva.</summary>
+    public GameRegion Region =>
+        _events.LiveRegion ?? (Enum.TryParse<GameRegion>(_settings.Current.Region, out var r) ? r : GameRegion.LA);
+
     public int MaxRows => _features.IsEnabled(Feature.PartyOverlay) ? 10 : 5;
 
     [ObservableProperty] private string _targetName = "Aguardando combate…";
@@ -101,6 +110,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     {
         if (demo)
         {
+            _events.SeedDemoClock(Region); // agenda de exemplo no demo (sem jogo não há relógio do servidor)
             StartDemo("Modo demonstração (--demo)");
         }
         else
@@ -140,6 +150,9 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private void ToggleLock() => IsLocked = !IsLocked;
+
+    [RelayCommand]
+    private void OpenEvents() => EventsRequested?.Invoke(this, EventArgs.Empty);
 
     [RelayCommand]
     private void ToggleBossOnly() => IsBossOnly = !IsBossOnly;
@@ -243,7 +256,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     }
 
     private sealed record Frame(DpsSnapshot Damage, DpsSnapshot? Healing, int? LocalId, string TargetName,
-        bool Focused, int TargetCount, BossEncounter Boss);
+        bool Focused, int TargetCount, BossEncounter Boss, RiftAlert Rift);
 
     private Frame ComputeFrame()
     {
@@ -284,7 +297,8 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
 
         var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var boss = IsDemo ? _demo.SampleEncounter(nowMs) : _bossEncounter.Evaluate(nowMs);
-        return new Frame(damage, healing, _repo.GetLocalPlayerEntityId(), targetName, focus >= 0, targets.Count, boss);
+        var rift = _events.GetRiftAlertOnly(Region, _settings.Current.RiftAlertEnabled, _settings.Current.RiftAlertMinutes);
+        return new Frame(damage, healing, _repo.GetLocalPlayerEntityId(), targetName, focus >= 0, targets.Count, boss, rift);
     }
 
     private string BuildStatus()
@@ -300,7 +314,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     private void Apply(Frame frame, string status)
     {
         if (!IsDemo) StatusText = status;
-        Banner.Apply(frame.Boss);
+        Banner.Apply(frame.Boss, frame.Rift);
         LastDamageSnapshot = frame.Damage;
         CanCycleTargets = frame.TargetCount > 0;
         IsTargetFocused = frame.Focused;

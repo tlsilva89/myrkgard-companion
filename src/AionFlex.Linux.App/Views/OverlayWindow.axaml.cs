@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using AionFlex.Core.Interfaces;
 using AionFlex.Linux.App.Services;
+using AionFlex.Linux.Hosting;
 using AionFlex.Linux.App.ViewModels;
 using Avalonia;
 using Avalonia.Controls;
@@ -20,15 +21,18 @@ public partial class OverlayWindow : Window
     private readonly OsdWindowSupport _osd;
     private readonly OverlaySettingsStore? _settings;
     private readonly ISkillIconService? _icons;
+    private readonly EventsService? _events;
     private readonly Dictionary<int, BreakdownWindow> _breakdowns = new();
+    private EventsWindow? _eventsWindow;
     private readonly DispatcherTimer _saveDebounce = new() { Interval = TimeSpan.FromMilliseconds(800) };
 
-    public OverlayWindow() : this(null, null) { }
+    public OverlayWindow() : this(null, null, null) { }
 
-    public OverlayWindow(OverlaySettingsStore? settings, ISkillIconService? icons)
+    public OverlayWindow(OverlaySettingsStore? settings, ISkillIconService? icons, EventsService? events)
     {
         _settings = settings;
         _icons = icons;
+        _events = events;
         InitializeComponent();
         _osd = new OsdWindowSupport(this);
         RestoreBounds();
@@ -41,6 +45,7 @@ public partial class OverlayWindow : Window
         {
             SaveBounds();
             foreach (var w in _breakdowns.Values.ToList()) w.Close();
+            _eventsWindow?.Close();
         };
         DataContextChanged += (_, _) => AttachViewModel();
     }
@@ -53,6 +58,21 @@ public partial class OverlayWindow : Window
         if (Vm is not { } vm) return;
         vm.PropertyChanged += OnVmPropertyChanged;
         vm.BreakdownRequested += (_, row) => OpenBreakdown(vm, row);
+        vm.EventsRequested += (_, _) => OpenEvents();
+    }
+
+    private void OpenEvents()
+    {
+        if (_events is null || _settings is null) return;
+        if (_eventsWindow is not null) { _eventsWindow.Activate(); return; }
+        _eventsWindow = new EventsWindow { DataContext = new EventsViewModel(_events, _settings) };
+        var x = Position.X + (int)(Bounds.Width * RenderScaling) - 6;
+        var screen = Screens.ScreenFromWindow(this)?.WorkingArea;
+        if (screen is { } area && x + 340 * RenderScaling > area.Right)
+            x = Position.X - (int)(340 * RenderScaling) + 6;
+        _eventsWindow.Position = new PixelPoint(x, Position.Y);
+        _eventsWindow.Closed += (_, _) => _eventsWindow = null;
+        _eventsWindow.Show();
     }
 
     private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)

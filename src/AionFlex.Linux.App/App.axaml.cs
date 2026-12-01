@@ -35,7 +35,8 @@ public partial class App : Avalonia.Application
         {
             var vm = _services.GetRequiredService<OverlayViewModel>();
             desktop.MainWindow = new OverlayWindow(_services.GetRequiredService<OverlaySettingsStore>(),
-                _services.GetRequiredService<AionFlex.Core.Interfaces.ISkillIconService>()) { DataContext = vm };
+                _services.GetRequiredService<AionFlex.Core.Interfaces.ISkillIconService>(),
+                _services.GetRequiredService<EventsService>()) { DataContext = vm };
             desktop.ShutdownRequested += (_, _) => Shutdown();
             vm.Start(opts.Demo);
         }

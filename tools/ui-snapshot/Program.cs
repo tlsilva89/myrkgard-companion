@@ -39,27 +39,19 @@ var vm = sp.GetRequiredService<OverlayViewModel>();
 if (view == "healing") vm.IsHealingView = true;
 if (view == "boss") vm.IsBossOnly = true;
 vm.Start(demo: true);
-var overlay = new OverlayWindow(sp.GetRequiredService<OverlaySettingsStore>(), sp.GetRequiredService<ISkillIconService>()) { DataContext = vm };
+var overlay = new OverlayWindow(sp.GetRequiredService<OverlaySettingsStore>(), sp.GetRequiredService<ISkillIconService>(), sp.GetRequiredService<EventsService>()) { DataContext = vm };
 overlay.Show();
 Pump(seconds);
 
-if (view == "banner")
-{
-    // Banner sintético (não há chefe real no demo): prova o visual do guia + enrage bloqueado (Pro).
-    var now = new AionFlex.Core.BossGuides.BossGuideMechanic("demo", new[] { 0 },
-        "Explosão Arcana", "Saia da área marcada no chão — dano fatal.", AionFlex.Core.BossGuides.BossGuideSeverity.Wipe, 6000);
-    var next = new List<AionFlex.Core.BossGuides.BossGuideUpcoming>
-    {
-        new(new AionFlex.Core.BossGuides.BossGuideMechanic("a", new[] { 0 }, "Investida", "Desvie para o lado", AionFlex.Core.BossGuides.BossGuideSeverity.Dodge, 3000), 4000),
-        new(new AionFlex.Core.BossGuides.BossGuideMechanic("b", new[] { 0 }, "Conjuração de adds", "Foque os invocados", AionFlex.Core.BossGuides.BossGuideSeverity.Dodge, 3000), 11000),
-    };
-    var guide = new AionFlex.Core.BossGuides.BossGuideView(now, next, null, 0);
-    var enrage = new AionFlex.Core.Combat.EnrageTimerView(true, true, "Enrage timer · Pro", AionFlex.Core.Combat.EnrageTimerTone.Locked);
-    vm.Banner.Apply(new BossEncounter(guide, enrage));
-    Pump(1.0);
-}
 
 Window target = overlay;
+if (view == "events")
+{
+    var ev = new EventsWindow { DataContext = new EventsViewModel(sp.GetRequiredService<EventsService>(), sp.GetRequiredService<OverlaySettingsStore>()) };
+    ev.Show();
+    Pump(1.5);
+    target = ev;
+}
 if (view == "breakdown" && vm.Rows.Count > 0)
 {
     var bd = new BreakdownWindow { DataContext = new BreakdownViewModel(vm, sp.GetRequiredService<ISkillIconService>(), vm.Rows[0]) };

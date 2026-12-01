@@ -2,6 +2,7 @@ using AionFlex.Application.Data;
 using AionFlex.Application.DpsCalculation;
 using AionFlex.Application.HpTracking;
 using AionFlex.Application.Mobs;
+using AionFlex.Application.RiftScheduler;
 using AionFlex.Application.Skills;
 using AionFlex.Core.Interfaces;
 using AionFlex.Core.Network;
@@ -80,8 +81,15 @@ public static class PipelineServiceCollectionExtensions
             sp.GetRequiredService<HpTracker>(),
             sp.GetRequiredService<IPacketParser>().ResetEntityLife));
 
+        // Eventos e timers (Lote 3): agenda de rifts/cerco/Abismo/chefes. knownSpawnTimes = null por ora
+        // (timers dinâmicos de chefe de campo ficam para depois).
+        services.AddSingleton<IEventScheduleRepository, EventScheduleRepository>();
+        services.AddSingleton<IEventSchedulerService>(sp =>
+            new EventSchedulerService(sp.GetRequiredService<IEventScheduleRepository>()));
+
         services.AddSingleton<CombatIngestionService>();
         services.AddSingleton<BossEncounterService>();
+        services.AddSingleton<EventsService>();
         services.AddSingleton<DemoCombatSource>();
         return services;
     }

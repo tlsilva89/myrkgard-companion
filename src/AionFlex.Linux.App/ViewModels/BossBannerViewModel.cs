@@ -31,16 +31,25 @@ public sealed partial class BossBannerViewModel : ObservableObject
     [ObservableProperty] private string _nowAction = string.Empty;
     [ObservableProperty] private bool _nowIsWipe;
 
+    [ObservableProperty] private bool _riftVisible;
+    [ObservableProperty] private bool _riftOpen;
+    [ObservableProperty] private string _riftText = string.Empty;
+    [ObservableProperty] private string _riftCountdown = string.Empty;
+
     [ObservableProperty] private bool _enrageVisible;
     [ObservableProperty] private bool _enrageLocked;
     [ObservableProperty] private string _enrageText = string.Empty;
     [ObservableProperty] private string _enrageTone = "Neutral";
 
-    public void Apply(BossEncounter encounter)
+    public void Apply(BossEncounter encounter, RiftAlert rift)
     {
         ApplyGuide(encounter.Guide);
         ApplyEnrage(encounter.Enrage);
-        IsVisible = HasNow || Upcoming.Count > 0 || EnrageVisible;
+        RiftVisible = rift.Visible;
+        RiftOpen = rift.IsOpen;
+        RiftText = rift.Text;
+        RiftCountdown = rift.Countdown;
+        IsVisible = HasNow || Upcoming.Count > 0 || EnrageVisible || RiftVisible;
     }
 
     private void ApplyGuide(BossGuideView guide)

@@ -64,6 +64,14 @@ public static class BannerBrush
             "Locked" => B("#FF9A8F7A"),
             _ => B("#FFCBBDA0"),
         });
+    /// <summary>Rift: aberta = azul brilhante, contagem = azul suave.</summary>
+    public static readonly IValueConverter RiftText =
+        new FuncValueConverter<bool, IBrush>(open => open ? B("#FF7FC3FF") : B("#FF9FCBFF"));
+    public static readonly IValueConverter RiftFill =
+        new FuncValueConverter<bool, IBrush>(open => open ? B("#2E5B9BFF") : B("#1A5B9BFF"));
+    public static readonly IValueConverter RiftStroke =
+        new FuncValueConverter<bool, IBrush>(open => open ? B("#CC5B9BFF") : B("#665B9BFF"));
+
     public static readonly IValueConverter EnrageFill =
         new FuncValueConverter<string, IBrush>(tone => tone switch
         {
@@ -72,4 +80,25 @@ public static class BannerBrush
             "TooSlow" or "Enraged" => B("#22E23B4E"),
             _ => B("#18FFFFFF"),
         });
+}
+
+/// <summary>Cor por tipo de evento (Rift/Siege/AbyssBoss/FieldBoss/ShugoFesta/Invasion).</summary>
+public sealed class EventKindBrushConverter : IValueConverter
+{
+    private static IBrush B(string hex) => new SolidColorBrush(Color.Parse(hex)).ToImmutable();
+
+    public object? Convert(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) =>
+        (value as string) switch
+        {
+            "Rift" => B("#FF5B9BFF"),
+            "Siege" => B("#FFE23B4E"),
+            "AbyssBoss" => B("#FFB06BDB"),
+            "FieldBoss" => B("#FFE9C46A"),
+            "ShugoFesta" => B("#FF6BD4A4"),
+            "Invasion" => B("#FFE9A23B"),
+            _ => B("#FF8B949E"),
+        };
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) =>
+        throw new NotSupportedException();
 }

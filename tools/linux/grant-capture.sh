@@ -3,12 +3,14 @@
 # APENAS a esse binário. Nunca aplique setcap em /usr/bin/dotnet: daria captura de rede
 # a qualquer programa .NET da máquina.
 #
-# Uso: tools/linux/grant-capture.sh [app|probe]     (padrão: app; pede sudo só para o setcap)
+# ⚠️ LEGADO para o app: o caminho padrão agora é o launcher (packaging/setup-caps.sh + bin/aionflex,
+#    ADR-005), que mantém a permissão entre rebuilds. Use este script só para o probe de diagnóstico.
+# Uso: tools/linux/grant-capture.sh [probe|app]     (padrão: probe; pede sudo só para o setcap)
 # Obs: recompilar/republicar remove as capabilities — rode de novo.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-TARGET="${1:-app}"
+TARGET="${1:-probe}"
 
 case "$TARGET" in
   app)   PROJ="$ROOT/src/AionFlex.Linux.App";   OUT="$ROOT/dist/app";   BIN="$OUT/AionFlexLinux" ;;

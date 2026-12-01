@@ -34,9 +34,10 @@ var until = DateTime.UtcNow.AddSeconds(seconds);
 while (DateTime.UtcNow < until)
 {
     Dispatcher.UIThread.RunJobs();
+    AvaloniaHeadlessPlatform.ForceRenderTimerTick(); // avança o relógio de animações/transições
     Thread.Sleep(50);
 }
-Dispatcher.UIThread.RunJobs();
+for (var i = 0; i < 30; i++) { AvaloniaHeadlessPlatform.ForceRenderTimerTick(); Dispatcher.UIThread.RunJobs(); }
 
 var frame = window.CaptureRenderedFrame() ?? throw new InvalidOperationException("sem frame renderizado");
 frame.Save(output);

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ícone Myrkgard — arte própria do port (paleta em .claude/styles/identidade-visual.md) -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1B2535"/>
+      <stop offset="0.5" stop-color="#0E141E"/>
+      <stop offset="1" stop-color="#070A10"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF1C4"/>
+      <stop offset="0.55" stop-color="#E9C46A"/>
+      <stop offset="1" stop-color="#B38A3A"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F4DC96"/>
+      <stop offset="1" stop-color="#8A6420"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.55">
+      <stop offset="0" stop-color="#E9C46A" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#E9C46A" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- placa -->
+  <rect x="10" y="10" width="236" height="236" rx="50" fill="url(#plate)"/>
+  <rect x="10" y="10" width="236" height="236" rx="50" fill="url(#glow)"/>
+  <rect x="10" y="10" width="236" height="236" rx="50" fill="none" stroke="url(#rim)" stroke-width="5"/>
+
+  <!-- losango de fundo -->
+  <polygon points="128,34 222,128 128,222 34,128" fill="none" stroke="#E9C46A" stroke-opacity="0.35" stroke-width="4"/>
+
+  <!-- M rúnico -->
+  <polyline points="72,180 72,80 128,142 184,80 184,180" fill="none" stroke="url(#gold)"
+            stroke-width="20" stroke-linejoin="miter" stroke-miterlimit="10" stroke-linecap="square"/>
+
+  <!-- gema superior -->
+  <polygon points="128,40 140,52 128,64 116,52" fill="url(#gold)"/>
+</svg>

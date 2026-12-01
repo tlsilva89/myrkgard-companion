@@ -17,7 +17,10 @@ namespace AionFlex.Linux.App.ViewModels;
 /// </summary>
 public sealed partial class OverlayViewModel : ObservableObject, IDisposable
 {
-    private const int MaxRows = 12;
+    // Regra 1 (licenciamento intacto): o original mostra 5 linhas no plano gratuito e 10 com a feature
+    // paga PartyOverlay (OverlayViewModel.cs:2264, v2.221.2). Enquanto o entitlement não estiver ligado
+    // (ADR-004 / B-045), o port aplica o limite do plano gratuito.
+    private const int MaxRows = 5;
     private static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(500);
 
     private readonly CombatIngestionService _ingestion;
@@ -27,6 +30,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     private readonly ILogger<OverlayViewModel> _logger;
     private readonly IUiDispatcher _ui;
     private readonly CancellationTokenSource _cts = new();
+    private int _tick;
 
     public OverlayViewModel(CombatIngestionService ingestion, DemoCombatSource demo, IDpsCalculator calculator,
         IDataRepository repo, IUiDispatcher ui, ILogger<OverlayViewModel> logger)
@@ -109,6 +113,10 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
             {
                 var snap = _calculator.CalculateDps();
                 var localId = _repo.GetLocalPlayerEntityId();
+                if (_logger.IsEnabled(LogLevel.Debug) && ++_tick % 10 == 0)
+                    _logger.LogDebug("[linhas] local={Local} alvo='{Target}' {Rows}", localId, snap.TargetName,
+                        string.Join(" | ", snap.PlayerStats.Values.OrderByDescending(p => p.TotalDamage).Take(6)
+                            .Select(p => $"{p.PlayerId}:{(string.IsNullOrEmpty(p.Nickname) ? "?" : p.Nickname)}:{p.Job}:{p.TotalDamage}")));
                 var status = BuildStatus();
                 _ui.Post(() => Apply(snap, localId, status));
             }
@@ -142,7 +150,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         HasRows = players.Count > 0;
         if (!HasRows) return;
 
-        TargetName = string.IsNullOrWhiteSpace(snap.TargetName) ? "Todos os alvos" : snap.TargetName;
+        TargetName = string.IsNullOrWhiteSpace(snap.TargetName) || snap.TargetName == "All Targets" ? "Todos os alvos" : snap.TargetName;
         ElapsedText = NumberFormat.Clock(snap.BattleTimeMs);
         TotalDpsText = NumberFormat.Compact(players.Sum(p => p.Dps));
 

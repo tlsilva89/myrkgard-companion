@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using Avalonia;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -26,29 +27,60 @@ public sealed class ClassIconConverter : IValueConverter
         throw new NotSupportedException();
 }
 
-/// <summary>Cor da barra por classe (paleta própria do port; tons sobre o fundo #0A0D14).</summary>
-public sealed class ClassBarBrushConverter : IValueConverter
+/// <summary>Cores por classe (paleta do port, harmonizada com o fundo escuro e o dourado do tema).</summary>
+internal static class ClassPalette
 {
-    private static readonly Dictionary<string, IBrush> Brushes = new()
+    private static readonly Dictionary<string, Color> Colors = new()
     {
-        ["Gladiator"] = Brush("#C8823C"),
-        ["Templar"] = Brush("#5A8FD8"),
-        ["Assassin"] = Brush("#A35BD1"),
-        ["Ranger"] = Brush("#4FB06F"),
-        ["Sorcerer"] = Brush("#4C7FE0"),
-        ["Elementalist"] = Brush("#3BB7C4"),
-        ["Cleric"] = Brush("#E0C25A"),
-        ["Chanter"] = Brush("#7DC25A"),
-        ["Fighter"] = Brush("#D0584A"),
+        ["Gladiator"] = Color.Parse("#D98C45"),
+        ["Templar"] = Color.Parse("#6F9BE0"),
+        ["Assassin"] = Color.Parse("#B06BDB"),
+        ["Ranger"] = Color.Parse("#5DBE7E"),
+        ["Sorcerer"] = Color.Parse("#5A86F0"),
+        ["Elementalist"] = Color.Parse("#C077E8"),
+        ["Cleric"] = Color.Parse("#E8C766"),
+        ["Chanter"] = Color.Parse("#8CCB63"),
+        ["Fighter"] = Color.Parse("#E0675A"),
     };
 
-    private static readonly IBrush Fallback = Brush("#CBA135");
+    public static readonly Color Fallback = Color.Parse("#CBA135");
 
-    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is string job && Brushes.TryGetValue(job, out var b) ? b : Fallback;
+    public static Color Of(object? job) => job is string j && Colors.TryGetValue(j, out var c) ? c : Fallback;
+
+    public static Color WithAlpha(Color c, byte a) => Color.FromArgb(a, c.R, c.G, c.B);
+}
+
+/// <summary>Preenchimento da barra: gradiente horizontal da cor da classe (forte → suave).</summary>
+public sealed class ClassBarBrushConverter : IValueConverter
+{
+    private static readonly ConcurrentDictionary<Color, IBrush> Cache = new();
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var c = ClassPalette.Of(value);
+        return Cache.GetOrAdd(c, static k => new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
+            GradientStops =
+            {
+                new GradientStop(ClassPalette.WithAlpha(k, 0xB0), 0),
+                new GradientStop(ClassPalette.WithAlpha(k, 0x70), 0.6),
+                new GradientStop(ClassPalette.WithAlpha(k, 0x38), 1),
+            },
+        }.ToImmutable());
+    }
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();
+}
 
-    private static IBrush Brush(string hex) => new SolidColorBrush(Color.Parse(hex), 0.55).ToImmutable();
+/// <summary>Anel do ícone de classe.</summary>
+public sealed class ClassRingBrushConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        new SolidColorBrush(ClassPalette.WithAlpha(ClassPalette.Of(value), 0xCC)).ToImmutable();
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
 }

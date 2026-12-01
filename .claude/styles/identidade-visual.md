@@ -35,3 +35,25 @@ Fonte: contagem de cores e fontes em `build/decompiled/AionFlex/**/*.xaml`.
 * Fonte 11 SemiBold nos cabeçalhos, 12–12,5 no corpo, 13 Bold no valor de dano.
 * Botões: cursor de mão e opacidade 0,8 no hover (estilo global de `App.xaml`).
 * Janelas flutuantes: `WindowStyle=None` (25), `AllowsTransparency=True` (30), `Topmost=True` (19).
+
+## Overlay do port Linux (v1, 2026-11-30): "Elyos-like"
+
+Pedido do usuário: "mais próximo do AION 2, elegante, moderno, compacto, menos cara de terminal".
+Implementação em `src/AionFlex.Linux.App/App.axaml` (tokens) e `Views/OverlayWindow.axaml`.
+
+| Elemento | Especificação |
+|---|---|
+| Moldura | Raio 10, gradiente vertical `#F2141C29 → #F00D121B → #F0080B11`, borda dourada em gradiente (`#99E3C98C → #33B38A3A`), sombra `0 6 22 #B0000000` (margem de 10 px para a sombra) |
+| Filigrana | Linha de 1 px `transparente → #AAF4DC96 → transparente` no topo e como separador |
+| Título | Losango + "AIONFLEX" em **Cinzel Bold** 12,5, espaçamento 2,2, gradiente `#FFF1C4 → #D9AE52` |
+| Selo de modo | Pílula com ponto: AO VIVO verde `#3DFF8A`, DEMO azul `#5B9BFF` (fundo 12%, borda 40%) |
+| Números | **Saira Condensed** (DPS total 17 Bold `#F4DC96`; DPS da linha 14,5 Bold branco; dano 12 creme; % 11,5 creme fraco) |
+| Textos | **Barlow Semi Condensed** (nome 13,5 SemiBold creme `#FFF6DA`; alvo 12 creme 70%) |
+| Linhas | "Placas" de 25 px, raio 5, gradiente `#16FFFFFF → #06FFFFFF`, brilho sutil na metade de cima, espaçamento 3 |
+| Barras | Gradiente horizontal da cor da classe (alpha B0 → 70 → 38), animação de 350 ms (CubicEaseOut) |
+| Ícone de classe | Textura original 14 px num círculo de 19 px, fundo `#80000000`, anel na cor da classe |
+| Jogador local | Filete dourado de 2 px à esquerda + nome `#F4DC96` |
+| Controles | Ícones vetoriais (Material Design Icons, Apache-2.0): reset, cadeado, fechar. Invisíveis até o mouse passar sobre o overlay; o cadeado fica a 55% quando travado |
+
+Cores por classe (port): Gladiador `#D98C45`, Templário `#6F9BE0`, Assassino `#B06BDB`, Ranger `#5DBE7E`,
+Feiticeiro `#5A86F0`, Elementalista `#C077E8`, Clérigo `#E8C766`, Chanter `#8CCB63`, Lutador `#E0675A`.

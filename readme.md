@@ -10,8 +10,21 @@ reversa do instalador Windows.
 
 Documentação completa, estado e plano: [.claude/claude.md](.claude/claude.md).
 
+## Instalação
+
+Coloque o instalador oficial em `.claude/Reference/AionFlex-vX.Y.Z-Setup.exe` e rode:
+
 ```bash
-python3 -I tools/inno67-extract/inno67_extract.py AionFlex-vX-Setup.exe build/extracted
-dotnet build -c Release
-tools/linux/grant-capture.sh && dist/probe/AionFlex.Linux.Probe --events
+packaging/update.sh            # extrai o instalador e publica o app
+packaging/setup-caps.sh        # permissão de captura no launcher (pede a senha uma vez)
+packaging/install-desktop.sh   # atalho "AionFlex (Linux)" no menu
 ```
+
+Abra pelo menu ou com `bin/aionflex` (`--demo` para a demonstração). Para abrir e fechar junto com
+o jogo, use nas opções de inicialização do AION 2 na Steam:
+
+```
+/caminho/aion-flex-linux/packaging/steam-launch.sh gamemoderun %command%
+```
+
+Detalhes: [.claude/roteiro/05-instalacao.md](.claude/roteiro/05-instalacao.md).

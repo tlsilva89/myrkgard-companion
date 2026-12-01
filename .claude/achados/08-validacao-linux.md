@@ -111,3 +111,26 @@ _NET_CLIENT_LIST_STACKING (topo): ... steam_app_3393110, AionFlexLinux   ← ove
 ```
 ⏳ Validar pelo usuário: overlay visível durante o jogo, arrastar/redimensionar, travar → cliques
 atravessam para o jogo, 🔒 continua clicável, e o modo ao vivo mostrando o personagem.
+
+## T9 — Nomes ausentes no overlay ao vivo (2026-11-30 22:18) ✅ corrigido
+
+**Sintoma (print do usuário):** linhas com IDs numéricos (15389, 37118, 41023...) em vez de nomes,
+todas com o mesmo ícone de classe.
+
+**Causa:** o parser só **emite** eventos de identidade. Quem os grava no `DataRepository` é o
+`MainViewModel` (35 assinaturas, `MainViewModel.cs:2859-2922`). Sem esses handlers:
+* `NicknameDiscovered` não gravava o nome do jogador (`OnNicknameDiscovered`, `:4185`);
+* `NpcTemplateDiscovered` não marcava as entidades como NPC. O original registra NpcId e nome do
+  mob (ou `NPC #id`) **para o `DpsCalculator` filtrar NPCs das linhas**, então os mobs viravam "jogadores";
+* `SummonDetected` não registrava invocações, e o dano delas não somava ao dono.
+
+**Correção:** `CombatIngestionService` agora porta `OnNicknameDiscovered`, `OnMobNameDiscovered`,
+`OnNpcTemplateDiscovered` (identificação), `OnSummonDetected`, `EntityLifeRebaser`
+(`SummonAppeared`/`NpcAppeared`/`EntityRemoved`) e `HpTracker` (`HpUpdateEventParsed`).
+
+**Validação ao vivo (45 s, `--verbose`, log `[linhas]`):** uma linha só, a do personagem do usuário,
+com nickname e classe corretos (Elementalist). NPCs filtrados, invocações somadas ao dono, nenhum erro.
+
+**Limitação observada:** `GetLocalPlayerEntityId() = null` quando o app abre com o personagem já
+logado. O `LocalPlayerDiscovered` só chega no login ou na troca de mapa (o original mostra
+"⚠ Please relog character"). Sem isso, a borda dourada de "seu personagem" fica desligada. Ver B-019.

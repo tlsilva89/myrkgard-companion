@@ -2,6 +2,7 @@
 .claude/Reference/*.exe
 build/
 dist/
+bin/
 
 # --- .NET ---
 bin/

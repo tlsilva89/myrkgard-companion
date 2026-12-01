@@ -22,7 +22,8 @@ Status: `TODO` · `DOING` · `DONE` · `BLOCKED`. Prioridade: P0 (bloqueia a fas
 | B-009 | P2 | Auditar caminhos com `\` literal e `%LOCALAPPDATA%` nos DLLs | TODO |
 | B-011 | P2 | Testes xUnit da plataforma (seleção de interface, dedupe com pcap sintético) | TODO |
 | B-012 | P3 | Extrator: parse sequencial completo do `TSetupHeader` (hoje é por varredura) | TODO |
-| B-014 | P0 | Portar o `OnDamageEventParsed` completo do `MainViewModel` (filtros BossOnly/treino/boss labels, nomes de mob, AppendDamage/Heal) para um serviço de ingestão fora da UI | TODO |
+| B-014 | P0 | Portar os handlers de eventos do `MainViewModel` para o `CombatIngestionService`. **Feito:** dano, nickname, nome de mob, template de NPC, invocações, vida de entidades, HP. **Falta:** filtros BossOnly/instância, treino, boss labels e links, troca de personagem, servidor local, enrage/stagger/buffs/defesa | DOING |
+| B-019 | P1 | Jogador local quando o app abre com o personagem já logado (hoje exige relog ou troca de mapa); mostrar aviso como o original | TODO |
 | B-013 | P3 | Desligar o `UpdateService` e substituir por aviso + `update <setup.exe>` | TODO |
 
 ## Fase 3/4 — UI (Avalonia, .NET 10)
@@ -33,6 +34,9 @@ Status: `TODO` · `DOING` · `DONE` · `BLOCKED`. Prioridade: P0 (bloqueia a fas
 | B-022 | P0 | Projeto `AionFlex.Linux.App` + abstrações de UI (`IUiDispatcher` feito; faltam dialog, clipboard e imagem) | DOING |
 | B-023 | P0 | Port do `MainViewModel` (dividido em serviços) | TODO |
 | B-024 | P0 | OverlayWindow + 1 tema. Núcleo do medidor pronto (demo/ao vivo, arrastar, redimensionar, travar, zerar) | DOING |
+| B-045 | P0 | **Ligar o `IFeatureGate` (entitlement) na UI.** Até lá, o port aplica o comportamento do plano gratuito (ex.: 5 linhas no overlay; com `PartyOverlay`, 10) e não expõe recursos Pro. Depende do ADR-004 | TODO |
+| B-043 | P2 | Temas adicionais do overlay (Asmodian, Legion, Abyss...) a partir das specs do Core original + seletor | TODO |
+| B-044 | P1 | Transparência ajustável (30–100%) e "esconder fora de combate" | TODO |
 | B-016 | P1 | Persistir posição, tamanho e trava do overlay entre execuções | TODO |
 | B-017 | P1 | Click-through do overlay no X11/XWayland (XShape; travado = só o 🔒 clicável). Implementado, falta validação do usuário | DOING |
 | B-018 | P2 | Seleção de alvo (atual / todos / chefe) e detalhamento por skill ao clicar na linha | TODO |
@@ -41,6 +45,13 @@ Status: `TODO` · `DOING` · `DONE` · `BLOCKED`. Prioridade: P0 (bloqueia a fas
 | B-027 | P1 | Mapeamento Segoe MDL2 → Fluent UI Icons (140 usos) | TODO |
 | B-028 | P1 | Atalhos globais (portal GlobalShortcuts) | TODO |
 | B-029 | P2 | Demais janelas, 7 temas, PvP, Pets, BossGuide + TTS | TODO |
+
+## Fase 5 — Empacotamento
+| ID | P | Item | Status |
+|---|---|---|---|
+| B-040 | P0 | Launcher C com caps ambient + update.sh + setup-caps + install-desktop + steam-launch (ADR-005) | DONE 2026-11-30 |
+| B-041 | P1 | Usuário colar a opção de inicialização da Steam (roteiro/05) e validar abrir/fechar junto com o jogo | TODO (usuário) |
+| B-042 | P2 | Limpar capabilities ambient em processos filhos (antes de TTS/spd-say) | TODO |
 
 ## Transversal
 | ID | P | Item | Status |

@@ -17,6 +17,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Fontes OFL do tema original (Cinzel, Barlow Semi Condensed, Saira Condensed) + licenças -->
+    <AvaloniaResource Include="Assets/Fonts/*.ttf" />
+    <AvaloniaResource Include="Assets/myrkgard.png" />
+    <None Include="Assets/Fonts/*-OFL.txt" Link="licenses/fonts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../AionFlex.Linux.Hosting/AionFlex.Linux.Hosting.csproj" />
   </ItemGroup>
 

@@ -150,16 +150,18 @@ public partial class OverlayWindow : Window
 /// <summary>Conversores pequenos de bool usados pela janela.</summary>
 public static class BoolGlyph
 {
-    public static readonly IValueConverter Lock =
-        new FuncValueConverter<bool, string>(locked => locked ? "🔒" : "🔓");
+    private static IBrush B(string hex) => new SolidColorBrush(Color.Parse(hex)).ToImmutable();
 
-    public static readonly IValueConverter ModeBrush =
-        new FuncValueConverter<bool, IBrush>(demo => demo
-            ? new SolidColorBrush(Color.Parse("#FF3D8BFF"))
-            : new SolidColorBrush(Color.Parse("#FF29FF6F")));
+    // Selo de modo: verde = ao vivo, azul = demonstração
+    public static readonly IValueConverter ModeDot =
+        new FuncValueConverter<bool, IBrush>(demo => demo ? B("#FF5B9BFF") : B("#FF3DFF8A"));
+    public static readonly IValueConverter ModePill =
+        new FuncValueConverter<bool, IBrush>(demo => demo ? B("#1F5B9BFF") : B("#1F3DFF8A"));
+    public static readonly IValueConverter ModeStroke =
+        new FuncValueConverter<bool, IBrush>(demo => demo ? B("#665B9BFF") : B("#663DFF8A"));
+    public static readonly IValueConverter ModeText =
+        new FuncValueConverter<bool, IBrush>(demo => demo ? B("#FFB9D3FF") : B("#FFB8FFD2"));
 
     public static readonly IValueConverter StatusBrush =
-        new FuncValueConverter<bool, IBrush>(error => error
-            ? new SolidColorBrush(Color.Parse("#FFE23B4E"))
-            : new SolidColorBrush(Color.Parse("#FF8B949E")));
+        new FuncValueConverter<bool, IBrush>(error => error ? B("#FFE86A78") : B("#66E3C98C"));
 }

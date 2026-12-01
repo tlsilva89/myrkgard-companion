@@ -1,5 +1,6 @@
 using AionFlex.Application.Data;
 using AionFlex.Application.DpsCalculation;
+using AionFlex.Application.HpTracking;
 using AionFlex.Application.Mobs;
 using AionFlex.Application.Skills;
 using AionFlex.Core.Interfaces;
@@ -66,6 +67,7 @@ public static class PipelineServiceCollectionExtensions
         services.AddSingleton<ITitlesPacketParser, TitlesPacketParser>();
         services.AddSingleton<IPacketParser, PacketParserFacade>();
         services.AddSingleton<IDpsCalculator, DpsCalculator>();
+        services.AddSingleton<HpTracker>();
 
         services.AddSingleton<CombatIngestionService>();
         services.AddSingleton<DemoCombatSource>();

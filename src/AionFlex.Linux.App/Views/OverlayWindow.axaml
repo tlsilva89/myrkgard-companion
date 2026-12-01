@@ -4,8 +4,9 @@
         xmlns:v="using:AionFlex.Linux.App.Views"
         x:Class="AionFlex.Linux.App.Views.OverlayWindow"
         x:DataType="vm:OverlayViewModel"
-        Title="AionFlex Overlay"
-        Width="400" Height="300" MinWidth="300" MinHeight="140"
+        Title="Myrkgard"
+        Icon="avares://AionFlexLinux/Assets/myrkgard.png"
+        Width="360" Height="250" MinWidth="260" MinHeight="130"
         Topmost="True"
         ShowInTaskbar="True"
         ShowActivated="False"
@@ -14,115 +15,207 @@
         Background="Transparent"
         TransparencyLevelHint="Transparent"
         WindowStartupLocation="Manual"
-        Position="80,120">
-  <!-- Porta do OverlayWindow.xaml original (1614 linhas): aqui só o núcleo do medidor (spike B-021) -->
+        Position="80,120"
+        FontFamily="{StaticResource AfUiFont}">
+  <!--
+    Overlay de DPS do Myrkgard (marca própria do port) — visual inspirado no tema "Elyos" do overlay original (OverlayWindow.xaml, 1614 linhas):
+    moldura escura com filete dourado, tipografia Cinzel / Barlow Semi Condensed / Saira Condensed,
+    linhas em "placas" com barra em gradiente da cor da classe. Controles aparecem ao passar o mouse.
+  -->
 
   <Window.Resources>
     <v:ClassIconConverter x:Key="ClassIcon" />
     <v:ClassBarBrushConverter x:Key="ClassBar" />
+    <v:ClassRingBrushConverter x:Key="ClassRing" />
+    <StreamGeometry x:Key="IconReset">M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z</StreamGeometry>
+    <StreamGeometry x:Key="IconClose">M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z</StreamGeometry>
+    <StreamGeometry x:Key="IconLock">M12,17A2,2 0 0,0 14,15C14,13.89 13.1,13 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V10C4,8.89 4.9,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z</StreamGeometry>
+    <StreamGeometry x:Key="IconUnlock">M18,1C15.24,1 13,3.24 13,6V8H4C2.9,8 2,8.89 2,10V20C2,21.11 2.9,22 4,22H16C17.11,22 18,21.11 18,20V10C18,8.89 17.11,8 16,8H15V6C15,4.34 16.34,3 18,3C19.66,3 21,4.34 21,6V8H23V6C23,3.24 20.76,1 18,1M10,13C11.1,13 12,13.89 12,15C12,16.11 11.1,17 10,17C8.89,17 8,16.11 8,15C8,13.89 8.9,13 10,13Z</StreamGeometry>
   </Window.Resources>
 
   <Window.Styles>
+    <!-- Botões do cabeçalho: discretos; surgem ao passar o mouse sobre o overlay -->
     <Style Selector="Button.chrome">
       <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{StaticResource AfMutedBrush}" />
-      <Setter Property="Padding" Value="6,0" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="4" />
       <Setter Property="MinHeight" Value="0" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Width" Value="22" />
       <Setter Property="Height" Value="22" />
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="CornerRadius" Value="4" />
       <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.18" />
+        </Transitions>
+      </Setter>
     </Style>
-    <Style Selector="Button.chrome:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#22FFFFFF" />
+    <Style Selector="Window:pointerover Button.chrome">
+      <Setter Property="Opacity" Value="0.75" />
+    </Style>
+    <Style Selector="Button.chrome.locked">
+      <Setter Property="Opacity" Value="0.55" />
     </Style>
     <Style Selector="Button.chrome:pointerover">
-      <Setter Property="Foreground" Value="{StaticResource AfGoldBrush}" />
+      <Setter Property="Opacity" Value="1" />
     </Style>
+    <Style Selector="Button.chrome:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#26E9C46A" />
+    </Style>
+    <Style Selector="Button.chrome PathIcon">
+      <Setter Property="Width" Value="13" />
+      <Setter Property="Height" Value="13" />
+      <Setter Property="Foreground" Value="{StaticResource AfGoldBrightBrush}" />
+    </Style>
+
+    <!-- Barra de DPS: ProgressBar sem trilho, indicador em gradiente, animação suave -->
     <Style Selector="ProgressBar.bar">
       <Setter Property="MinHeight" Value="0" />
       <Setter Property="MinWidth" Value="0" />
-      <Setter Property="Height" Value="24" />
-      <Setter Property="CornerRadius" Value="3" />
-      <Setter Property="Background" Value="#10FFFFFF" />
+      <Setter Property="Height" Value="25" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="5" />
       <Setter Property="Minimum" Value="0" />
       <Setter Property="Maximum" Value="1" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Value" Duration="0:0:0.35" Easing="CubicEaseOut" />
+        </Transitions>
+      </Setter>
     </Style>
+
     <Style Selector="TextBlock.num">
-      <Setter Property="FontFamily" Value="monospace" />
-      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontFamily" Value="{StaticResource AfNumFont}" />
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="TextAlignment" Value="Right" />
     </Style>
+
+    <!-- Linha do jogador local: nome dourado + filete à esquerda -->
     <Style Selector="Border.row.local">
       <Setter Property="BorderBrush" Value="{StaticResource AfGoldBrush}" />
     </Style>
+    <Style Selector="Border.row.local TextBlock.name">
+      <Setter Property="Foreground" Value="{StaticResource AfGoldBrightBrush}" />
+    </Style>
   </Window.Styles>
 
-  <Border Background="{StaticResource AfBgBrush}"
-          BorderBrush="{StaticResource AfGoldDimBrush}"
-          BorderThickness="1" CornerRadius="6">
-    <Grid RowDefinitions="Auto,Auto,*,Auto">
+  <!-- Margem reservada para a sombra -->
+  <Border Margin="10" CornerRadius="10"
+          Background="{StaticResource AfFrameBrush}"
+          BorderBrush="{StaticResource AfFrameBorderBrush}" BorderThickness="1"
+          BoxShadow="0 6 22 0 #B0000000">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
 
-      <!-- Cabeçalho: arrastar a janela por aqui -->
-      <Border Grid.Row="0" x:Name="DragHandle" Background="#18CBA135" CornerRadius="6,6,0,0"
-              Padding="10,4,4,4" Cursor="SizeAll"
+      <!-- Filete dourado superior -->
+      <Border Grid.Row="0" Height="1" Margin="24,0" VerticalAlignment="Top" Background="{StaticResource AfFiligreeBrush}" />
+
+      <!-- Cabeçalho (arrastar por aqui) -->
+      <Border Grid.Row="0" x:Name="DragHandle" Background="Transparent" Padding="12,7,6,3" Cursor="SizeAll"
               PointerPressed="OnHeaderPointerPressed" PointerMoved="OnDragPointerMoved" PointerReleased="OnDragPointerReleased">
-        <DockPanel>
-          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2">
-            <Button Classes="chrome" ToolTip.Tip="Zerar medidor" Command="{Binding ResetCommand}"
-                    IsVisible="{Binding !IsLocked}">⟲</Button>
-            <Button Classes="chrome" x:Name="LockButton" ToolTip.Tip="Travar (mouse atravessa) / destravar"
-                    Command="{Binding ToggleLockCommand}"
-                    Content="{Binding IsLocked, Converter={x:Static v:BoolGlyph.Lock}}" />
-            <Button Classes="chrome" ToolTip.Tip="Fechar" Click="OnCloseClick"
-                    IsVisible="{Binding !IsLocked}">✕</Button>
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+          <!-- Losango + título -->
+          <Path Grid.Column="0" Data="M4,0 L8,4 L4,8 L0,4 Z" Width="8" Height="8" Stretch="Uniform"
+                Fill="{StaticResource AfTitleBrush}" VerticalAlignment="Center" Margin="0,0,7,1" />
+          <TextBlock Grid.Column="1" Text="MYRKGARD" FontFamily="{StaticResource AfTitleFont}" FontWeight="Bold"
+                     FontSize="12.5" LetterSpacing="2.2" Foreground="{StaticResource AfTitleBrush}" VerticalAlignment="Center" />
+
+          <!-- Selo de modo -->
+          <Border Grid.Column="2" HorizontalAlignment="Left" Margin="10,0,0,0" CornerRadius="8" Padding="6,1,7,1"
+                  VerticalAlignment="Center" BorderThickness="1"
+                  Background="{Binding IsDemo, Converter={x:Static v:BoolGlyph.ModePill}}"
+                  BorderBrush="{Binding IsDemo, Converter={x:Static v:BoolGlyph.ModeStroke}}">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <Ellipse Width="5" Height="5" VerticalAlignment="Center"
+                       Fill="{Binding IsDemo, Converter={x:Static v:BoolGlyph.ModeDot}}" />
+              <TextBlock Text="{Binding ModeText}" FontSize="9.5" FontWeight="SemiBold" LetterSpacing="1"
+                         Foreground="{Binding IsDemo, Converter={x:Static v:BoolGlyph.ModeText}}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Border>
+
+          <!-- Cronômetro -->
+          <TextBlock Grid.Column="3" Classes="num" Text="{Binding ElapsedText}" FontSize="13" FontWeight="SemiBold"
+                     Foreground="{StaticResource AfCreamDimBrush}" Margin="0,0,6,0" />
+
+          <!-- Controles -->
+          <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="0" VerticalAlignment="Center">
+            <Button Classes="chrome" ToolTip.Tip="Zerar medidor" Command="{Binding ResetCommand}" IsVisible="{Binding !IsLocked}">
+              <PathIcon Data="{StaticResource IconReset}" />
+            </Button>
+            <Button Classes="chrome" Classes.locked="{Binding IsLocked}" x:Name="LockButton"
+                    ToolTip.Tip="Travar (o mouse atravessa para o jogo) / destravar" Command="{Binding ToggleLockCommand}">
+              <Panel>
+                <PathIcon Data="{StaticResource IconUnlock}" IsVisible="{Binding !IsLocked}" />
+                <PathIcon Data="{StaticResource IconLock}" IsVisible="{Binding IsLocked}" />
+              </Panel>
+            </Button>
+            <Button Classes="chrome" ToolTip.Tip="Fechar" Click="OnCloseClick" IsVisible="{Binding !IsLocked}">
+              <PathIcon Data="{StaticResource IconClose}" />
+            </Button>
           </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <TextBlock Text="AIONFLEX" FontWeight="Bold" FontSize="13" LetterSpacing="1.5"
-                       Foreground="{StaticResource AfGoldBrush}" VerticalAlignment="Center" />
-            <Border CornerRadius="3" Padding="5,1" VerticalAlignment="Center"
-                    Background="{Binding IsDemo, Converter={x:Static v:BoolGlyph.ModeBrush}}">
-              <TextBlock Text="{Binding ModeText}" FontSize="10" FontWeight="Bold" Foreground="#FF0A0D14" />
-            </Border>
-            <TextBlock Text="LINUX" FontSize="10" Foreground="{StaticResource AfMutedBrush}" VerticalAlignment="Center" />
-          </StackPanel>
-        </DockPanel>
+        </Grid>
       </Border>
 
-      <!-- Alvo / tempo / DPS total -->
-      <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" Margin="10,6,10,4">
-        <TextBlock Text="{Binding TargetName}" Foreground="{StaticResource AfTextBrush}" FontSize="12"
-                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-        <TextBlock Grid.Column="1" Classes="num" Text="{Binding ElapsedText}" Foreground="{StaticResource AfMutedBrush}" Margin="8,0" />
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
-          <TextBlock Text="DPS" FontSize="10" Foreground="{StaticResource AfMutedBrush}" VerticalAlignment="Center" />
-          <TextBlock Classes="num" Text="{Binding TotalDpsText}" Foreground="{StaticResource AfDpsBrush}" FontWeight="Bold" />
+      <!-- Alvo + DPS total -->
+      <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="12,0,12,5">
+        <TextBlock Text="{Binding TargetName}" FontSize="12" FontWeight="Medium"
+                   Foreground="{StaticResource AfCreamDimBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Bottom" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Bottom">
+          <TextBlock Text="DPS" FontSize="10" FontWeight="SemiBold" LetterSpacing="1.2"
+                     Foreground="{StaticResource AfCreamFaintBrush}" VerticalAlignment="Center" Margin="0,2,0,0" />
+          <TextBlock Classes="num" Text="{Binding TotalDpsText}" FontSize="17" FontWeight="Bold"
+                     Foreground="{StaticResource AfGoldBrightBrush}" />
         </StackPanel>
       </Grid>
 
+      <!-- Separador -->
+      <Border Grid.Row="2" Height="1" Margin="10,0,10,5" Background="{StaticResource AfFiligreeBrush}" Opacity="0.55" />
+
       <!-- Linhas do medidor -->
-      <Panel Grid.Row="2" Margin="6,0,6,4">
-        <TextBlock IsVisible="{Binding !HasRows}" Text="Ataque algo para começar a medir."
-                   Foreground="{StaticResource AfMutedBrush}" FontSize="12"
-                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-        <ScrollViewer VerticalScrollBarVisibility="Auto" IsVisible="{Binding HasRows}">
+      <Panel Grid.Row="3" Margin="8,0,8,2">
+        <StackPanel IsVisible="{Binding !HasRows}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="3">
+          <TextBlock Text="Aguardando combate" FontFamily="{StaticResource AfTitleFont}" FontSize="12" FontWeight="SemiBold"
+                     LetterSpacing="1" Foreground="{StaticResource AfCreamDimBrush}" HorizontalAlignment="Center" />
+          <TextBlock Text="ataque algo para começar a medir" FontSize="11" Foreground="{StaticResource AfCreamFaintBrush}"
+                     HorizontalAlignment="Center" />
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Hidden" IsVisible="{Binding HasRows}">
           <ItemsControl ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="3" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:PlayerRowViewModel">
-                <Border Classes="row" Classes.local="{Binding IsLocalPlayer}" Margin="0,1"
-                        BorderThickness="1,0,0,0" BorderBrush="Transparent" CornerRadius="3">
-                  <Panel Height="24">
+                <Border Classes="row" Classes.local="{Binding IsLocalPlayer}" Height="25" CornerRadius="5" ClipToBounds="True"
+                        Background="{StaticResource AfRowPlateBrush}" BorderThickness="2,0,0,0" BorderBrush="Transparent">
+                  <Panel>
                     <ProgressBar Classes="bar" Value="{Binding BarFraction}"
                                  Foreground="{Binding Job, Converter={StaticResource ClassBar}}" />
-                    <Grid ColumnDefinitions="20,22,*,62,58,48" Margin="4,0">
-                      <TextBlock Classes="num" Text="{Binding Rank}" Foreground="{StaticResource AfMutedBrush}" TextAlignment="Left" />
-                      <Image Grid.Column="1" Width="18" Height="18" Source="{Binding Job, Converter={StaticResource ClassIcon}}"
-                             RenderOptions.BitmapInterpolationMode="HighQuality" />
-                      <TextBlock Grid.Column="2" Text="{Binding Name}" Foreground="{StaticResource AfTextBrush}" FontSize="12.5"
-                                 Margin="4,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Grid.Column="3" Classes="num" Text="{Binding DpsText}" Foreground="{StaticResource AfDpsBrush}" FontWeight="Bold" />
-                      <TextBlock Grid.Column="4" Classes="num" Text="{Binding DamageText}" Foreground="{StaticResource AfTextBrush}" />
-                      <TextBlock Grid.Column="5" Classes="num" Text="{Binding ShareText}" Foreground="{StaticResource AfMutedBrush}" />
+                    <!-- brilho sutil na metade de cima da placa -->
+                    <Border Height="12" VerticalAlignment="Top" CornerRadius="5,5,0,0" Background="#0AFFFFFF" />
+
+                    <Grid ColumnDefinitions="16,24,*,Auto,Auto,Auto" Margin="5,0,8,0">
+                      <TextBlock Grid.Column="0" Classes="num" Text="{Binding Rank}" FontSize="11" FontWeight="SemiBold"
+                                 Foreground="{StaticResource AfCreamFaintBrush}" TextAlignment="Center" />
+                      <Panel Grid.Column="1" Width="19" Height="19" VerticalAlignment="Center">
+                        <Ellipse Fill="#80000000" Stroke="{Binding Job, Converter={StaticResource ClassRing}}" StrokeThickness="1" />
+                        <Image Width="14" Height="14" Source="{Binding Job, Converter={StaticResource ClassIcon}}"
+                               RenderOptions.BitmapInterpolationMode="HighQuality" />
+                      </Panel>
+                      <TextBlock Grid.Column="2" Classes="name" Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold"
+                                 Foreground="{StaticResource AfCreamBrush}" Margin="5,0,6,0"
+                                 VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="3" Classes="num" Text="{Binding DpsText}" FontSize="14.5" FontWeight="Bold"
+                                 Foreground="White" MinWidth="44" />
+                      <TextBlock Grid.Column="4" Classes="num" Text="{Binding DamageText}" FontSize="12" FontWeight="SemiBold"
+                                 Foreground="{StaticResource AfCreamDimBrush}" MinWidth="46" />
+                      <TextBlock Grid.Column="5" Classes="num" Text="{Binding ShareText}" FontSize="11.5" FontWeight="SemiBold"
+                                 Foreground="{StaticResource AfCreamFaintBrush}" MinWidth="38" />
                     </Grid>
                   </Panel>
                 </Border>
@@ -132,16 +225,15 @@
         </ScrollViewer>
       </Panel>
 
-      <!-- Rodapé: status de captura + alça de redimensionar -->
-      <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="10,0,2,3">
-        <TextBlock Text="{Binding StatusText}" FontSize="10" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                   Foreground="{Binding StatusIsError, Converter={x:Static v:BoolGlyph.StatusBrush}}"
-                   ToolTip.Tip="{Binding StatusText}" />
+      <!-- Rodapé: status + alça de redimensionar -->
+      <Grid Grid.Row="4" ColumnDefinitions="*,Auto" Margin="12,0,3,4" Height="14">
+        <TextBlock Text="{Binding StatusText}" FontSize="9.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                   Foreground="{Binding StatusIsError, Converter={x:Static v:BoolGlyph.StatusBrush}}" ToolTip.Tip="{Binding StatusText}" />
         <Border Grid.Column="1" Width="14" Height="14" Background="Transparent" Cursor="BottomRightCorner"
                 PointerPressed="OnResizePointerPressed" PointerMoved="OnResizePointerMoved"
                 PointerReleased="OnDragPointerReleased" IsVisible="{Binding !IsLocked}">
-          <TextBlock Text="◢" FontSize="10" Foreground="{StaticResource AfGoldDimBrush}"
-                     HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+          <Path Data="M10,0 L10,10 L0,10 Z" Width="7" Height="7" Stretch="Uniform" Fill="{StaticResource AfGoldDimBrush}"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,2,2" />
         </Border>
       </Grid>
     </Grid>

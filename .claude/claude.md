@@ -22,6 +22,7 @@ uma versão para Linux.
 | Backend original no Linux | ✅ Core/Application/Infrastructure (net8.0) carregam e montam o pipeline sem mudanças |
 | Captura Linux | ✅ **Validada ao vivo com o AION 2** (148 eventos de dano, nickname e spawns decodificados). ⏳ Revalidar após correção de snaplen e DPS (achados/08 T6) |
 | UI | 🟡 **Overlay de DPS em Avalonia 12.2 funcionando** (demo e ao vivo; transparente e topmost via XWayland). Falta: click-through, persistência, demais janelas. Ver roteiro/04 |
+| Instalação | ✅ **Instalado como o QuestLog**: launcher `bin/aionflex` (caps ambient), atalho no menu, update automático. Integração com a Steam: o usuário precisa colar a opção de inicialização (roteiro/05) |
 | Decisões pendentes do usuário | ADR-004 (como substituir os pontos Windows-only). Ver `tech/adr/` |
 
 ## 2. Regras do projeto (não negociáveis)
@@ -31,7 +32,9 @@ uma versão para Linux.
    licença, entitlement, feature gate, HWID ou telemetria de consentimento. No Linux, o HWID precisa
    ser **único e estável por máquina**. Ver `achados/06-rede-backend-licenciamento.md`.
 2. **Nada proprietário no git.** O instalador, os DLLs originais e o código descompilado ficam fora do
-   versionamento (`build/`, `dist/`, `.claude/Reference/*.exe`). O repositório guarda apenas código
+   versionamento (`build/`, `dist/`, `bin/`, `.claude/Reference/*.exe`). *Exceção:* as fontes **OFL**
+   (Cinzel, Barlow Semi Condensed, Saira Condensed) em `src/AionFlex.Linux.App/Assets/Fonts`, que são
+   de terceiros, com licença livre e acompanhadas do texto da OFL. O repositório guarda apenas código
    próprio, ferramentas e documentação. Na instalação, os binários originais são extraídos do
    instalador do próprio usuário.
 3. **Reuso binário primeiro.** Os assemblies de backend originais são reutilizados como estão. Só se
@@ -74,6 +77,8 @@ src/AionFlex.Linux.Hosting/    composição do pipeline original + ingestão + g
 src/AionFlex.Linux.Probe/      host headless (captura → parser → DPS no terminal)
 src/AionFlex.Linux.App/        UI Avalonia 12 / .NET 10 (executável AionFlexLinux)
 tools/ui-snapshot/             renderiza janelas da UI em PNG (headless) para verificação visual
+src/launcher/aionflex.c        launcher nativo (caps ambient + update + exec do app) → bin/aionflex (ADR-005)
+packaging/                     update.sh, setup-caps.sh, install-desktop.sh, steam-launch.sh (roteiro/05)
 build/extracted/app/     arquivos originais extraídos (gerado, fora do git)
 build/decompiled/        código descompilado pelo ILSpy (gerado, fora do git, só para leitura)
 dist/                    saídas publicadas (gerado, fora do git)
@@ -93,9 +98,13 @@ for a in AionFlex AionFlex.Core AionFlex.Application AionFlex.Infrastructure; do
 dotnet build -c Release
 dotnet src/AionFlex.Linux.Probe/bin/Release/net10.0/AionFlex.Linux.Probe.dll --self-test
 
-# 3. interface (overlay)
+# 3. instalação / uso diário (roteiro/05)
+packaging/setup-caps.sh && packaging/install-desktop.sh    # uma vez
+bin/aionflex                                               # ou pelo menu "AionFlex (Linux)"
+
+# 3b. interface em desenvolvimento
 dotnet run --project src/AionFlex.Linux.App -c Release -- --demo     # sem jogo, sem root
-tools/linux/grant-capture.sh app && dist/app/AionFlexLinux            # ao vivo (sudo só no setcap)
+bin/aionflex                                                          # ao vivo, via launcher
 
 # 4. terminal / diagnóstico
 tools/linux/grant-capture.sh probe && dist/probe/AionFlex.Linux.Probe --events

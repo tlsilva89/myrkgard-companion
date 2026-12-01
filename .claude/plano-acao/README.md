@@ -7,7 +7,7 @@
 | 2 | Plataforma Linux (seams + host) | ⏳ Próxima | ADR-004 decidido. HWID único, sessão persistente, detecção do jogo, login e entitlement funcionando headless |
 | 3 | UI núcleo: Avalonia (.NET 10) | — | Overlay de DPS (1 tema) + Dashboard básico + login/consentimento + tray |
 | 4 | UI completa | — | Todas as janelas de achados/07, 7 temas, PvP, Pets, BossGuide, atalhos globais, TTS |
-| 5 | Empacotamento e distribuição | — | Instalador que extrai do `.exe` do usuário, `.desktop`, setcap, PKGBUILD/AppImage sem binários proprietários |
+| 5 | Empacotamento e distribuição | 🟡 Instalação local pronta (ADR-005). Falta: AUR/AppImage | Instalador que extrai do `.exe` do usuário, `.desktop`, setcap, PKGBUILD/AppImage sem binários proprietários |
 | 6 | Manutenção | contínua | Processo de atualização por versão (checklist) em < 30 min |
 
 Detalhes: [fase-2-plataforma.md](fase-2-plataforma.md), [fase-3-4-ui.md](fase-3-4-ui.md),
@@ -27,6 +27,9 @@ Detalhes: [fase-2-plataforma.md](fase-2-plataforma.md), [fase-3-4-ui.md](fase-3-
 
 | Data | Sessão | Resultado |
 |---|---|---|
+| 2026-11-30 | #1g | Overlay redesenhado no estilo Elyos (fontes OFL do tema original, placas, barras em gradiente, controles ao passar o mouse). Inventário de recursos do app (achados/10) |
+| 2026-11-30 | #1f | Overlay mostrava IDs em vez de nomes: faltavam os handlers de identidade do MainViewModel (nickname, NPC template, invocações). Portados e validados ao vivo (T9) |
+| 2026-11-30 | #1e | Instalado no padrão QuestLog: launcher C com caps ambient (validado CapEff=0x3000 + captura ao vivo), update automático, atalho no menu com ícone original, wrapper da Steam (ADR-005, roteiro/05) |
 | 2026-11-30 | #1d | Overlay no jogo: AION 2 é fullscreen XWayland. Overlay com tipo OSD (KDE) fica acima sem roubar foco (medido). Click-through via XShape quando travado. Aguardando teste do usuário |
 | 2026-11-30 | #1c | Usuário pediu para testar a interface. Criados Hosting (pipeline compartilhado + demo), App Avalonia 12.2 com overlay de DPS e tools/ui-snapshot. XWayland, transparência e topmost confirmados no KDE Wayland |
 | 2026-11-30 | #1b | T5 ao vivo OK: parser original decodifica o AION 2 no Linux. Corrigidos DPS vazio (gravação no repositório ficava no MainViewModel) e falso GAP (snaplen). Falta T6 |

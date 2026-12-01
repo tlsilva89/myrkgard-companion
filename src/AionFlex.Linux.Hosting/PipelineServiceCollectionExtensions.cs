@@ -1,0 +1,74 @@
+using AionFlex.Application.Data;
+using AionFlex.Application.DpsCalculation;
+using AionFlex.Application.Mobs;
+using AionFlex.Application.Skills;
+using AionFlex.Core.Interfaces;
+using AionFlex.Core.Network;
+using AionFlex.Infrastructure.PacketCapture;
+using AionFlex.Infrastructure.PacketParsing;
+using AionFlex.Infrastructure.PacketParsing.Diagnostics;
+using AionFlex.Infrastructure.PacketParsing.Dps;
+using AionFlex.Infrastructure.PacketParsing.Features.Daevanion;
+using AionFlex.Infrastructure.PacketParsing.Features.Gear;
+using AionFlex.Infrastructure.PacketParsing.Features.Genus;
+using AionFlex.Infrastructure.PacketParsing.Features.Pet;
+using AionFlex.Infrastructure.PacketParsing.Features.PlayerStats;
+using AionFlex.Infrastructure.PacketParsing.Features.Titles;
+using AionFlex.Infrastructure.PacketParsing.Features.Wing;
+using AionFlex.Linux.Platform.Capture;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace AionFlex.Linux.Hosting;
+
+public sealed class PipelineOptions
+{
+    /// <summary>Usa o NpcapCaptureService original (abre todos os devices libpcap). Só para comparação.</summary>
+    public bool UseOriginalCapture { get; init; }
+
+    /// <summary>Diretório de logs/dumps (default: ~/.local/share/aionflex-linux/logs).</summary>
+    public string LogDirectory { get; init; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "aionflex-linux", "logs");
+}
+
+public static class PipelineServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registra o subconjunto captura → parsing → DPS do App.ConfigureServices original
+    /// (App.xaml.cs:920-959), trocando apenas IPacketCaptureService pela implementação Linux.
+    /// O host registra o logging.
+    /// </summary>
+    public static IServiceCollection AddAionFlexPipeline(this IServiceCollection services, PipelineOptions? options = null)
+    {
+        options ??= new PipelineOptions();
+        Directory.CreateDirectory(options.LogDirectory);
+
+        services.AddSingleton(options);
+        services.AddSingleton<IDataRepository, DataRepository>();
+        services.AddSingleton<ISkillRepository>(sp => new SkillRepository(sp.GetRequiredService<ILogger<SkillRepository>>()));
+        services.AddSingleton<IMobRepository>(sp => new MobRepository(sp.GetRequiredService<ILogger<MobRepository>>()));
+        services.AddSingleton<GameLatencyEstimator>();
+
+        if (options.UseOriginalCapture)
+            services.AddSingleton<IPacketCaptureService, NpcapCaptureService>();
+        else
+            services.AddSingleton<IPacketCaptureService, LinuxPcapCaptureService>();
+
+        services.AddSingleton(sp => new ProtocolHealthMonitor(sp.GetRequiredService<ILogger<ProtocolHealthMonitor>>()));
+        services.AddSingleton(sp => new RejectedRecordDump(options.LogDirectory, sp.GetRequiredService<ILogger<RejectedRecordDump>>(), saveFiles: false));
+        services.AddSingleton<IDpsPacketParser, DpsPacketParser>();
+        services.AddSingleton<IPlayerStatsPacketParser, PlayerStatsPacketParser>();
+        services.AddSingleton<IPetPacketParser, PetPacketParser>();
+        services.AddSingleton<IGenusPacketParser, GenusPacketParser>();
+        services.AddSingleton<IWingPacketParser, WingPacketParser>();
+        services.AddSingleton<IGearPacketParser, GearPacketParser>();
+        services.AddSingleton<IDaevanionPacketParser, DaevanionPacketParser>();
+        services.AddSingleton<ITitlesPacketParser, TitlesPacketParser>();
+        services.AddSingleton<IPacketParser, PacketParserFacade>();
+        services.AddSingleton<IDpsCalculator, DpsCalculator>();
+
+        services.AddSingleton<CombatIngestionService>();
+        services.AddSingleton<DemoCombatSource>();
+        return services;
+    }
+}

@@ -1,0 +1,23 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="AionFlex.Linux.App.App"
+             RequestedThemeVariant="Dark">
+  <Application.Styles>
+    <FluentTheme />
+  </Application.Styles>
+
+  <!-- Paleta extraída do app original: .claude/styles/identidade-visual.md -->
+  <Application.Resources>
+    <Color x:Key="AfGold">#FFCBA135</Color>
+    <SolidColorBrush x:Key="AfGoldBrush" Color="#FFCBA135" />
+    <SolidColorBrush x:Key="AfGoldDimBrush" Color="#88CBA135" />
+    <SolidColorBrush x:Key="AfGoldLineBrush" Color="#33CBA135" />
+    <SolidColorBrush x:Key="AfDpsBrush" Color="#FF29FF6F" />
+    <SolidColorBrush x:Key="AfGreenBrush" Color="#FF6BD4A4" />
+    <SolidColorBrush x:Key="AfRedBrush" Color="#FFE23B4E" />
+    <SolidColorBrush x:Key="AfBgBrush" Color="#E60A0D14" />
+    <SolidColorBrush x:Key="AfPanelBrush" Color="#FF0F1620" />
+    <SolidColorBrush x:Key="AfTextBrush" Color="#FFE6EDF3" />
+    <SolidColorBrush x:Key="AfMutedBrush" Color="#FF8B949E" />
+  </Application.Resources>
+</Application>

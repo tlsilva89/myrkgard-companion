@@ -1,0 +1,149 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:AionFlex.Linux.App.ViewModels"
+        xmlns:v="using:AionFlex.Linux.App.Views"
+        x:Class="AionFlex.Linux.App.Views.OverlayWindow"
+        x:DataType="vm:OverlayViewModel"
+        Title="AionFlex Overlay"
+        Width="400" Height="300" MinWidth="300" MinHeight="140"
+        Topmost="True"
+        ShowInTaskbar="True"
+        ShowActivated="False"
+        CanResize="True"
+        WindowDecorations="None"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        WindowStartupLocation="Manual"
+        Position="80,120">
+  <!-- Porta do OverlayWindow.xaml original (1614 linhas): aqui só o núcleo do medidor (spike B-021) -->
+
+  <Window.Resources>
+    <v:ClassIconConverter x:Key="ClassIcon" />
+    <v:ClassBarBrushConverter x:Key="ClassBar" />
+  </Window.Resources>
+
+  <Window.Styles>
+    <Style Selector="Button.chrome">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{StaticResource AfMutedBrush}" />
+      <Setter Property="Padding" Value="6,0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.chrome:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#22FFFFFF" />
+    </Style>
+    <Style Selector="Button.chrome:pointerover">
+      <Setter Property="Foreground" Value="{StaticResource AfGoldBrush}" />
+    </Style>
+    <Style Selector="ProgressBar.bar">
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Height" Value="24" />
+      <Setter Property="CornerRadius" Value="3" />
+      <Setter Property="Background" Value="#10FFFFFF" />
+      <Setter Property="Minimum" Value="0" />
+      <Setter Property="Maximum" Value="1" />
+    </Style>
+    <Style Selector="TextBlock.num">
+      <Setter Property="FontFamily" Value="monospace" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextAlignment" Value="Right" />
+    </Style>
+    <Style Selector="Border.row.local">
+      <Setter Property="BorderBrush" Value="{StaticResource AfGoldBrush}" />
+    </Style>
+  </Window.Styles>
+
+  <Border Background="{StaticResource AfBgBrush}"
+          BorderBrush="{StaticResource AfGoldDimBrush}"
+          BorderThickness="1" CornerRadius="6">
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+      <!-- Cabeçalho: arrastar a janela por aqui -->
+      <Border Grid.Row="0" x:Name="DragHandle" Background="#18CBA135" CornerRadius="6,6,0,0"
+              Padding="10,4,4,4" Cursor="SizeAll"
+              PointerPressed="OnHeaderPointerPressed" PointerMoved="OnDragPointerMoved" PointerReleased="OnDragPointerReleased">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2">
+            <Button Classes="chrome" ToolTip.Tip="Zerar medidor" Command="{Binding ResetCommand}"
+                    IsVisible="{Binding !IsLocked}">⟲</Button>
+            <Button Classes="chrome" x:Name="LockButton" ToolTip.Tip="Travar (mouse atravessa) / destravar"
+                    Command="{Binding ToggleLockCommand}"
+                    Content="{Binding IsLocked, Converter={x:Static v:BoolGlyph.Lock}}" />
+            <Button Classes="chrome" ToolTip.Tip="Fechar" Click="OnCloseClick"
+                    IsVisible="{Binding !IsLocked}">✕</Button>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <TextBlock Text="AIONFLEX" FontWeight="Bold" FontSize="13" LetterSpacing="1.5"
+                       Foreground="{StaticResource AfGoldBrush}" VerticalAlignment="Center" />
+            <Border CornerRadius="3" Padding="5,1" VerticalAlignment="Center"
+                    Background="{Binding IsDemo, Converter={x:Static v:BoolGlyph.ModeBrush}}">
+              <TextBlock Text="{Binding ModeText}" FontSize="10" FontWeight="Bold" Foreground="#FF0A0D14" />
+            </Border>
+            <TextBlock Text="LINUX" FontSize="10" Foreground="{StaticResource AfMutedBrush}" VerticalAlignment="Center" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <!-- Alvo / tempo / DPS total -->
+      <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" Margin="10,6,10,4">
+        <TextBlock Text="{Binding TargetName}" Foreground="{StaticResource AfTextBrush}" FontSize="12"
+                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1" Classes="num" Text="{Binding ElapsedText}" Foreground="{StaticResource AfMutedBrush}" Margin="8,0" />
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+          <TextBlock Text="DPS" FontSize="10" Foreground="{StaticResource AfMutedBrush}" VerticalAlignment="Center" />
+          <TextBlock Classes="num" Text="{Binding TotalDpsText}" Foreground="{StaticResource AfDpsBrush}" FontWeight="Bold" />
+        </StackPanel>
+      </Grid>
+
+      <!-- Linhas do medidor -->
+      <Panel Grid.Row="2" Margin="6,0,6,4">
+        <TextBlock IsVisible="{Binding !HasRows}" Text="Ataque algo para começar a medir."
+                   Foreground="{StaticResource AfMutedBrush}" FontSize="12"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+        <ScrollViewer VerticalScrollBarVisibility="Auto" IsVisible="{Binding HasRows}">
+          <ItemsControl ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:PlayerRowViewModel">
+                <Border Classes="row" Classes.local="{Binding IsLocalPlayer}" Margin="0,1"
+                        BorderThickness="1,0,0,0" BorderBrush="Transparent" CornerRadius="3">
+                  <Panel Height="24">
+                    <ProgressBar Classes="bar" Value="{Binding BarFraction}"
+                                 Foreground="{Binding Job, Converter={StaticResource ClassBar}}" />
+                    <Grid ColumnDefinitions="20,22,*,62,58,48" Margin="4,0">
+                      <TextBlock Classes="num" Text="{Binding Rank}" Foreground="{StaticResource AfMutedBrush}" TextAlignment="Left" />
+                      <Image Grid.Column="1" Width="18" Height="18" Source="{Binding Job, Converter={StaticResource ClassIcon}}"
+                             RenderOptions.BitmapInterpolationMode="HighQuality" />
+                      <TextBlock Grid.Column="2" Text="{Binding Name}" Foreground="{StaticResource AfTextBrush}" FontSize="12.5"
+                                 Margin="4,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="3" Classes="num" Text="{Binding DpsText}" Foreground="{StaticResource AfDpsBrush}" FontWeight="Bold" />
+                      <TextBlock Grid.Column="4" Classes="num" Text="{Binding DamageText}" Foreground="{StaticResource AfTextBrush}" />
+                      <TextBlock Grid.Column="5" Classes="num" Text="{Binding ShareText}" Foreground="{StaticResource AfMutedBrush}" />
+                    </Grid>
+                  </Panel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Panel>
+
+      <!-- Rodapé: status de captura + alça de redimensionar -->
+      <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="10,0,2,3">
+        <TextBlock Text="{Binding StatusText}" FontSize="10" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                   Foreground="{Binding StatusIsError, Converter={x:Static v:BoolGlyph.StatusBrush}}"
+                   ToolTip.Tip="{Binding StatusText}" />
+        <Border Grid.Column="1" Width="14" Height="14" Background="Transparent" Cursor="BottomRightCorner"
+                PointerPressed="OnResizePointerPressed" PointerMoved="OnResizePointerMoved"
+                PointerReleased="OnDragPointerReleased" IsVisible="{Binding !IsLocked}">
+          <TextBlock Text="◢" FontSize="10" Foreground="{StaticResource AfGoldDimBrush}"
+                     HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+        </Border>
+      </Grid>
+    </Grid>
+  </Border>
+</Window>

@@ -1,0 +1,15 @@
+# --- artefatos proprietários: NUNCA versionar (regra 2 de .claude/claude.md) ---
+.claude/Reference/*.exe
+build/
+dist/
+
+# --- .NET ---
+bin/
+obj/
+*.user
+.vs/
+*.swp
+
+# --- python ---
+__pycache__/
+*.pyc

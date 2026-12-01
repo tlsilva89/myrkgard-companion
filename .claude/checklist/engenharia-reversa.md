@@ -1,0 +1,22 @@
+# Checklist — cobertura da engenharia reversa (v2.221.2)
+
+- [x] Tipo do instalador identificado (Inno Setup 6.7.0)
+- [x] Formato binário documentado e extrator próprio com verificação SHA-256 (achados/01)
+- [x] Inventário de arquivos, metadados, atalhos, tarefas pré e pós-instalação (achados/02)
+- [x] Runtime e versões de pacotes (deps.json, runtimeconfig.json)
+- [x] Checagem de ofuscação (nenhuma)
+- [x] Descompilação dos 4 assemblies próprios + XAML
+- [x] Arquitetura, camadas e composição DI (achados/03)
+- [x] Inventário completo de P/Invoke e APIs Windows-only (achados/04)
+- [x] Captura, filtros BPF, semântica de dedupe (achados/05)
+- [x] Estrutura de alto nível do protocolo (túnel, LZ4, varint) (achados/05)
+- [x] Endpoints, auth, licença, HWID, consentimento, telemetria, updater (achados/06)
+- [x] Mapa da UI, temas e acoplamento dos VMs ao WPF (achados/07)
+- [x] Ambiente do jogo no Linux (Proton, rede, processo, Wayland) (achados/09)
+- [x] Validação do backend no Linux (achados/08 T1–T4)
+- [x] Validação ao vivo com o jogo (T5)
+- [ ] Revalidação com DPS agregado e sem falso GAP (T6)
+- [ ] `AionFlex.Updater.exe` (single-file): conteúdo e protocolo de atualização (baixa prioridade)
+- [ ] Formato dos settings (`UserSettings`) e migração entre versões
+- [ ] Localização: idiomas suportados e origem das strings (`LocalizationService`)
+- [ ] Mapa de codepoints Segoe MDL2 usados (para B-027)

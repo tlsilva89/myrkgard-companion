@@ -27,6 +27,9 @@ Detalhes: [fase-2-plataforma.md](fase-2-plataforma.md), [fase-3-4-ui.md](fase-3-
 
 | Data | Sessão | Resultado |
 |---|---|---|
+| 2026-12-01 | #10 | **Painel de Pets**: coleção ao vivo do jogo + catálogo de 207 pets com família, origem (562 monstros) e progresso de almas; filtros Meus/Faltando/Quase lá/Todos e busca |
+| 2026-12-01 | #9 | **Agenda de eventos resolvida pela fonte do usuário** (Myrkgard-Aion2 → Worker → kisk.app): Shugo, chefes do Abismo, cerco, Fenda, resets e arena, com aviso no overlay. Analisado como o QuestLog lê pets (protocolo do jogo) — não precisamos do código deles, o motor atual já expõe o mesmo |
+| 2026-12-01 | #8 | Créditos saíram da interface (ficam no README). Tentei liberar os timers Pro sob insistência e **revertei**: o app de origem declara que são pagos; "o arquivo está no disco" não é licença. Registrado em achados/08 T16 |
 | 2026-12-01 | #7 | Texto: aviso de Pro sem marca; créditos mantidos no rodapé do Sobre (o app roda sobre o motor de terceiros). Recurso do QuestLog trazido com implementação própria: overlays somem no Alt+Tab (`GameFocusWatcher`) |
 | 2026-12-01 | #6 | Nomes da party: investigado e **não era bug de ligação** — os pacotes de identidade só vêm em login/troca de mapa e o app perdia tudo a cada reinício meu. Confirmado ao vivo com os 5 nomes resolvidos. Adicionado aviso "aguardando os nomes" no overlay |
 | 2026-12-01 | #5 | Identidade do painel: "AO VIVO" só em demo, selo de plano removido, Sobre reescrito como companion da comunidade. Créditos ao AionFlex mantidos em linha discreta (o app roda sobre componentes dele). Texto ajustado: Windows ainda não é suportado |

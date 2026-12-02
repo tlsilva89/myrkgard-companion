@@ -102,3 +102,11 @@ public sealed class EventKindBrushConverter : IValueConverter
     public object? ConvertBack(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) =>
         throw new NotSupportedException();
 }
+
+/// <summary>Pets: o que você não tem aparece apagado.</summary>
+public static class PetOpacity
+{
+    public static readonly IValueConverter ByOwned = new FuncValueConverter<bool, double>(owned => owned ? 1.0 : 0.35);
+    public static readonly IValueConverter NameBrush = new FuncValueConverter<bool, IBrush>(owned =>
+        new SolidColorBrush(Color.Parse(owned ? "#FFFFF6DA" : "#80E3C98C")).ToImmutable());
+}

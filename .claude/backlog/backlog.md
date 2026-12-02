@@ -41,6 +41,8 @@ Status: `TODO` · `DOING` · `DONE` · `BLOCKED`. Prioridade: P0 (bloqueia a fas
 | B-070 | P1 | Painel do Myrkgard (Estado/Configurações/Sobre) + bandeja + idioma ligado | DONE 2026-12-01 |
 | B-071 | P1 | Tema próprio centralizado (`Styles/Myrkgard*.axaml`) e remoção de estilos duplicados nas janelas | DOING (Dashboard migrado; faltam Overlay/Breakdown/Events) |
 | B-078 | P1 | Overlays somem quando o jogo perde o foco (`GameFocusWatcher`, X11) | DONE 2026-12-01 |
+| B-079 | P1 | Painel de pets: coleção ao vivo, quais faltam e onde achar | DONE 2026-12-01 |
+| B-080 | P1 | Agenda de eventos pelo proxy do usuário (`KiskTimersService`) + aviso no overlay | DONE 2026-12-01 |
 | B-072 | P1 | Atalhos globais (portal GlobalShortcuts / X11) — equivalem ao Alt+E/Alt+R do QuestLog | TODO |
 | B-076 | P2 | Suporte real a Windows (hoje só Linux): captura via Npcap e overlay sem o X11OverlayInterop. Só então o Sobre pode falar em Windows como pronto | TODO |
 | B-073 | P2 | Painel de Roster (personagens, kina, pontos) — livre | TODO |

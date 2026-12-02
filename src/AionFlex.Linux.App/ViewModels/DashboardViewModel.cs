@@ -32,8 +32,10 @@ public sealed partial class DashboardViewModel : ObservableObject
 
     public DashboardViewModel(OverlayViewModel overlay, CombatIngestionService ingestion,
         OverlaySettingsStore settings, LocalizationService localization, ISkillRepository skills,
-        IFeatureGate features)
+        IFeatureGate features, ScheduleViewModel schedule, PetsViewModel pets)
     {
+        Schedule = schedule;
+        Pets = pets;
         _overlay = overlay;
         _ingestion = ingestion;
         _settings = settings;
@@ -69,6 +71,12 @@ public sealed partial class DashboardViewModel : ObservableObject
     public ObservableCollection<RegionOption> Regions { get; }
     public ObservableCollection<LanguageOption> Languages { get; }
 
+    /// <summary>Agenda própria do Myrkgard (eventos cadastrados pelo usuário).</summary>
+    public ScheduleViewModel Schedule { get; }
+
+    /// <summary>Coleção de pets (ao vivo do jogo + catálogo).</summary>
+    public PetsViewModel Pets { get; }
+
     public string Version { get; }
     public string Platform { get; }
 
@@ -91,6 +99,8 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private bool _hideWhenUnfocused;
 
     public bool IsStatus => Section == "status";
+    public bool IsSchedule => Section == "schedule";
+    public bool IsPets => Section == "pets";
     public bool IsSettings => Section == "settings";
     public bool IsAbout => Section == "about";
 
@@ -100,6 +110,8 @@ public sealed partial class DashboardViewModel : ObservableObject
     partial void OnSectionChanged(string value)
     {
         OnPropertyChanged(nameof(IsStatus));
+        OnPropertyChanged(nameof(IsSchedule));
+        OnPropertyChanged(nameof(IsPets));
         OnPropertyChanged(nameof(IsSettings));
         OnPropertyChanged(nameof(IsAbout));
     }
@@ -150,5 +162,6 @@ public sealed partial class DashboardViewModel : ObservableObject
         Events = _ingestion.EventCount.ToString("N0", CultureInfo.CurrentCulture);
         SkillCount = _skills.GetSkillCount().ToString("N0", CultureInfo.CurrentCulture);
         OpacityPercent = Math.Round(_overlay.OverlayOpacity * 100);
+        if (IsSchedule) Schedule.RefreshAll();
     }
 }

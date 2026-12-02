@@ -22,14 +22,19 @@ public partial class OverlayWindow : Window
     private readonly OverlaySettingsStore? _settings;
     private readonly ISkillIconService? _icons;
     private readonly EventsService? _events;
+    private readonly KiskTimersService? _timers;
+    private readonly CustomEventsStore? _custom;
     private readonly Dictionary<int, BreakdownWindow> _breakdowns = new();
     private EventsWindow? _eventsWindow;
     private readonly DispatcherTimer _saveDebounce = new() { Interval = TimeSpan.FromMilliseconds(800) };
 
-    public OverlayWindow() : this(null, null, null) { }
+    public OverlayWindow() : this(null, null, null, null, null) { }
 
-    public OverlayWindow(OverlaySettingsStore? settings, ISkillIconService? icons, EventsService? events)
+    public OverlayWindow(OverlaySettingsStore? settings, ISkillIconService? icons, EventsService? events,
+        KiskTimersService? timers, CustomEventsStore? custom)
     {
+        _timers = timers;
+        _custom = custom;
         _settings = settings;
         _icons = icons;
         _events = events;
@@ -63,9 +68,9 @@ public partial class OverlayWindow : Window
 
     private void OpenEvents()
     {
-        if (_events is null || _settings is null) return;
+        if (_events is null || _settings is null || _timers is null || _custom is null) return;
         if (_eventsWindow is not null) { _eventsWindow.Activate(); return; }
-        _eventsWindow = new EventsWindow { DataContext = new EventsViewModel(_events, _settings) };
+        _eventsWindow = new EventsWindow { DataContext = new EventsViewModel(_events, _timers!, _custom!, _settings) };
         var x = Position.X + (int)(Bounds.Width * RenderScaling) - 6;
         var screen = Screens.ScreenFromWindow(this)?.WorkingArea;
         if (screen is { } area && x + 340 * RenderScaling > area.Right)

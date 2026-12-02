@@ -10,6 +10,7 @@
         WindowStartupLocation="CenterScreen" FontFamily="{StaticResource AfUiFont}">
 
   <Window.Resources>
+    <v:PathToBitmapConverter x:Key="PathBitmap" />
     <StreamGeometry x:Key="IconClose">M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z</StreamGeometry>
   </Window.Resources>
 
@@ -64,6 +65,8 @@
         <!-- Navegação -->
         <StackPanel Grid.Column="0" Margin="0,4,0,0" Spacing="2">
           <Button Classes="nav" Classes.on="{Binding IsStatus}" Content="Estado" Command="{Binding ShowCommand}" CommandParameter="status" />
+          <Button Classes="nav" Classes.on="{Binding IsPets}" Content="Pets" Command="{Binding ShowCommand}" CommandParameter="pets" />
+          <Button Classes="nav" Classes.on="{Binding IsSchedule}" Content="Agenda" Command="{Binding ShowCommand}" CommandParameter="schedule" />
           <Button Classes="nav" Classes.on="{Binding IsSettings}" Content="Configurações" Command="{Binding ShowCommand}" CommandParameter="settings" />
           <Button Classes="nav" Classes.on="{Binding IsAbout}" Content="Sobre" Command="{Binding ShowCommand}" CommandParameter="about" />
         </StackPanel>
@@ -100,6 +103,119 @@
                   <TextBlock Grid.Column="1" Classes="val" Text="{Binding SkillCount}" />
                 </Grid>
               </Border>
+            </StackPanel>
+
+            <!-- PETS: coleção ao vivo do jogo + catálogo (quais faltam, onde achar) -->
+            <StackPanel IsVisible="{Binding IsPets}" Spacing="10">
+              <TextBlock Text="{Binding Pets.Summary}" FontSize="12.5" TextWrapping="Wrap"
+                         Foreground="{StaticResource AfCreamBrush}" />
+              <Grid ColumnDefinitions="*,Auto">
+                <WrapPanel>
+                  <Button Classes="chip" Classes.boss="{Binding Pets.IsMine}" Margin="0,0,6,6" Content="Meus"
+                          Command="{Binding Pets.SetFilterCommand}" CommandParameter="mine" />
+                  <Button Classes="chip" Classes.boss="{Binding Pets.IsMissing}" Margin="0,0,6,6" Content="Faltando"
+                          Command="{Binding Pets.SetFilterCommand}" CommandParameter="missing" />
+                  <Button Classes="chip" Classes.boss="{Binding Pets.IsClose}" Margin="0,0,6,6" Content="Quase lá"
+                          Command="{Binding Pets.SetFilterCommand}" CommandParameter="close" />
+                  <Button Classes="chip" Classes.boss="{Binding Pets.IsAll}" Margin="0,0,6,6" Content="Todos"
+                          Command="{Binding Pets.SetFilterCommand}" CommandParameter="all" />
+                </WrapPanel>
+                <TextBox Grid.Column="1" Width="150" Text="{Binding Pets.Search}" Watermark="buscar…" FontSize="12" />
+              </Grid>
+
+              <TextBlock IsVisible="{Binding Pets.IsEmpty}" FontSize="12" Foreground="{StaticResource AfCreamFaintBrush}"
+                         Text="Nada aqui com esse filtro." Margin="0,8" />
+
+              <ItemsControl ItemsSource="{Binding Pets.Rows}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PetRowViewModel">
+                    <Border CornerRadius="6" Padding="9,7" Background="#0CFFFFFF">
+                      <Grid ColumnDefinitions="34,*,Auto,70">
+                        <Panel Grid.Column="0" Width="28" Height="28" VerticalAlignment="Center">
+                          <Ellipse Fill="#60000000" Stroke="#44E9C46A" StrokeThickness="1" />
+                          <Image Width="22" Height="22" RenderOptions.BitmapInterpolationMode="HighQuality"
+                                 Source="{Binding IconPath, Converter={StaticResource PathBitmap}}"
+                                 Opacity="{Binding Owned, Converter={x:Static v:PetOpacity.ByOwned}}" />
+                        </Panel>
+                        <StackPanel Grid.Column="1" Margin="9,0" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                     Foreground="{Binding Owned, Converter={x:Static v:PetOpacity.NameBrush}}" />
+                          <TextBlock Text="{Binding WhereText}" FontSize="10.5" TextTrimming="CharacterEllipsis"
+                                     Foreground="{StaticResource AfCreamFaintBrush}"
+                                     IsVisible="{Binding WhereText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Text="{Binding Family}" FontSize="10.5" VerticalAlignment="Center"
+                                   Margin="0,0,10,0" Foreground="{StaticResource AfCreamFaintBrush}" />
+                        <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="3">
+                          <TextBlock Text="{Binding LevelText}" Classes="num" FontSize="12.5" FontWeight="SemiBold"
+                                     Foreground="{StaticResource AfGoldBrightBrush}" />
+                          <TextBlock Text="{Binding SoulsText}" Classes="num" FontSize="10.5"
+                                     Foreground="{StaticResource AfCreamDimBrush}" />
+                          <ProgressBar Height="3" Minimum="0" Maximum="1" Value="{Binding Progress}" CornerRadius="2"
+                                       IsVisible="{Binding Owned}" Foreground="{StaticResource AfGoldBrush}"
+                                       Background="#18FFFFFF" MinWidth="0" MinHeight="0" />
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+
+            <!-- AGENDA (nossa: o usuário cadastra os horários que conhece) -->
+            <StackPanel IsVisible="{Binding IsSchedule}" Spacing="10">
+              <TextBlock Text="ADICIONAR" Classes="h" />
+              <WrapPanel>
+                <Button Classes="chip" Margin="0,0,6,6" Content="+ Festival Shugo" Command="{Binding Schedule.AddCommand}" CommandParameter="shugo" />
+                <Button Classes="chip" Margin="0,0,6,6" Content="+ Chefe do Abismo" Command="{Binding Schedule.AddCommand}" CommandParameter="abyss" />
+                <Button Classes="chip" Margin="0,0,6,6" Content="+ Cubo oculto" Command="{Binding Schedule.AddCommand}" CommandParameter="cube" />
+                <Button Classes="chip" Margin="0,0,6,6" Content="+ Cerco" Command="{Binding Schedule.AddCommand}" CommandParameter="siege" />
+                <Button Classes="chip" Margin="0,0,6,6" Content="+ Outro" Command="{Binding Schedule.AddCommand}" CommandParameter="custom" />
+              </WrapPanel>
+
+              <TextBlock IsVisible="{Binding !Schedule.HasRows}" FontSize="12" TextWrapping="Wrap"
+                         Foreground="{StaticResource AfCreamDimBrush}"
+                         Text="Sua agenda está vazia. Use os botões acima e ajuste o horário — o overlay avisa antes de cada evento." />
+
+              <ItemsControl ItemsSource="{Binding Schedule.Rows}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ScheduleRowViewModel">
+                    <Border Classes="card">
+                      <StackPanel Spacing="7">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                          <CheckBox IsChecked="{Binding Enabled}" ToolTip.Tip="Avisar sobre este evento" VerticalAlignment="Center" />
+                          <TextBox Grid.Column="1" Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Margin="2,0,8,0" />
+                          <Button Grid.Column="2" Classes="chrome" ToolTip.Tip="Remover"
+                                  Command="{Binding $parent[ItemsControl].((vm:ScheduleViewModel)DataContext).RemoveCommand}"
+                                  CommandParameter="{Binding}">
+                            <PathIcon Data="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z" />
+                          </Button>
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*,Auto,70">
+                          <TextBlock Classes="lbl" Text="Horários" VerticalAlignment="Center" />
+                          <TextBox Grid.Column="1" Text="{Binding Times}" Margin="8,0" FontSize="12.5"
+                                   Watermark="22:00, 02:00" ToolTip.Tip="Horários locais, separados por vírgula" />
+                          <TextBlock Grid.Column="2" Classes="lbl" Text="Avisar" VerticalAlignment="Center" />
+                          <NumericUpDown Grid.Column="3" Value="{Binding LeadMinutes}" Minimum="1" Maximum="180"
+                                         Increment="5" FormatString="0" Margin="6,0,0,0" ShowButtonSpinner="False" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding WeekDays}">
+                          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:WeekDayToggle">
+                              <ToggleButton IsChecked="{Binding IsOn}" Content="{Binding Label}" Width="28" Height="24"
+                                            Padding="0" FontSize="11" CornerRadius="4" />
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding NextText}" FontSize="11" Foreground="{StaticResource AfGoldBrightBrush}" />
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
             </StackPanel>
 
             <!-- CONFIGURAÇÕES -->

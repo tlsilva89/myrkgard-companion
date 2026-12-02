@@ -101,6 +101,8 @@ public static class PipelineServiceCollectionExtensions
         services.AddSingleton<CombatIngestionService>();
         services.AddSingleton<BossEncounterService>();
         services.AddSingleton<EventsService>();
+        services.AddSingleton<KiskTimersService>();
+        services.AddSingleton<PetsService>();
         services.AddSingleton<DemoCombatSource>();
         return services;
     }

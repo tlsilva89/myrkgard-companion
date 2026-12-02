@@ -34,6 +34,9 @@ public partial class App : Avalonia.Application
         services.AddAionFlexPipeline();
         services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
         services.AddSingleton<OverlaySettingsStore>();
+        services.AddSingleton<CustomEventsStore>();
+        services.AddSingleton<ScheduleViewModel>();
+        services.AddSingleton<PetsViewModel>();
         services.AddSingleton<OverlayViewModel>();
         services.AddSingleton<DashboardViewModel>();
         _services = services.BuildServiceProvider();
@@ -45,7 +48,9 @@ public partial class App : Avalonia.Application
             var vm = _services.GetRequiredService<OverlayViewModel>();
             _overlay = new OverlayWindow(_services.GetRequiredService<OverlaySettingsStore>(),
                 _services.GetRequiredService<ISkillIconService>(),
-                _services.GetRequiredService<EventsService>()) { DataContext = vm };
+                _services.GetRequiredService<EventsService>(),
+                _services.GetRequiredService<KiskTimersService>(),
+                _services.GetRequiredService<CustomEventsStore>()) { DataContext = vm };
             vm.DashboardRequested += (_, _) => ShowDashboard();
 
             // Fechar o overlay não encerra o app: ele vive na bandeja (como o original na system tray).

@@ -31,6 +31,9 @@ services.AddLogging(b => b.ClearProviders().SetMinimumLevel(LogLevel.Warning).Ad
 services.AddAionFlexPipeline();
 services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
 services.AddSingleton<OverlaySettingsStore>();
+services.AddSingleton<CustomEventsStore>();
+services.AddSingleton<ScheduleViewModel>();
+services.AddSingleton<PetsViewModel>();
 services.AddSingleton<OverlayViewModel>();
 services.AddSingleton<DashboardViewModel>();
 using var sp = services.BuildServiceProvider();
@@ -43,16 +46,19 @@ var vm = sp.GetRequiredService<OverlayViewModel>();
 if (view == "healing") vm.IsHealingView = true;
 if (view == "boss") vm.IsBossOnly = true;
 vm.Start(demo: true);
-var overlay = new OverlayWindow(sp.GetRequiredService<OverlaySettingsStore>(), sp.GetRequiredService<ISkillIconService>(), sp.GetRequiredService<EventsService>()) { DataContext = vm };
+var overlay = new OverlayWindow(sp.GetRequiredService<OverlaySettingsStore>(), sp.GetRequiredService<ISkillIconService>(), sp.GetRequiredService<EventsService>(), sp.GetRequiredService<KiskTimersService>(), sp.GetRequiredService<CustomEventsStore>()) { DataContext = vm };
 overlay.Show();
 Pump(seconds);
 
 
 Window target = overlay;
-if (view is "dashboard" or "settings" or "about")
+if (view is "dashboard" or "settings" or "about" or "schedule" or "pets")
 {
     var vmDash = sp.GetRequiredService<DashboardViewModel>();
     vmDash.Section = view == "dashboard" ? "status" : view;
+    if (view == "pets") vmDash.Pets.SetFilterCommand.Execute("all");
+    if (view == "schedule" && vmDash.Schedule.Rows.Count == 0)
+        foreach (var p0 in new[] { "shugo", "abyss", "cube" }) vmDash.Schedule.AddCommand.Execute(p0);
     var dash = new DashboardWindow { DataContext = vmDash };
     dash.Show();
     Pump(1.5);
@@ -60,7 +66,7 @@ if (view is "dashboard" or "settings" or "about")
 }
 if (view == "events")
 {
-    var ev = new EventsWindow { DataContext = new EventsViewModel(sp.GetRequiredService<EventsService>(), sp.GetRequiredService<OverlaySettingsStore>()) };
+    var ev = new EventsWindow { DataContext = new EventsViewModel(sp.GetRequiredService<EventsService>(), sp.GetRequiredService<KiskTimersService>(), sp.GetRequiredService<CustomEventsStore>(), sp.GetRequiredService<OverlaySettingsStore>()) };
     ev.Show();
     Pump(1.5);
     target = ev;

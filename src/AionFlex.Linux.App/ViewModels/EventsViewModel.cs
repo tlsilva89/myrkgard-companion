@@ -29,11 +29,16 @@ public sealed record RegionOption(GameRegion Region, string Name);
 public sealed partial class EventsViewModel : ObservableObject
 {
     private readonly EventsService _events;
+    private readonly KiskTimersService _timers;
+    private readonly CustomEventsStore _custom;
     private readonly OverlaySettingsStore _settings;
 
-    public EventsViewModel(EventsService events, OverlaySettingsStore settings)
+    public EventsViewModel(EventsService events, KiskTimersService timers, CustomEventsStore custom,
+        OverlaySettingsStore settings)
     {
         _events = events;
+        _timers = timers;
+        _custom = custom;
         _settings = settings;
         Regions = new ObservableCollection<RegionOption>(
             GameRegionExtensions.All.Select(r => new RegionOption(r, r.DisplayName())));
@@ -53,6 +58,8 @@ public sealed partial class EventsViewModel : ObservableObject
     [ObservableProperty] private bool _hasUpcoming;
     /// <summary>Sem Pro, cerco/Abismo/Shugo/Invasão não são listados (como o ProBlurOverlay do original).</summary>
     [ObservableProperty] private bool _proTimersLocked;
+    /// <summary>Agenda pública indisponível (sem rede, ou região não coberta).</summary>
+    [ObservableProperty] private bool _agendaOffline;
 
     partial void OnSelectedRegionChanged(RegionOption value)
     {
@@ -63,24 +70,41 @@ public sealed partial class EventsViewModel : ObservableObject
 
     public void Refresh()
     {
-        var snap = _events.GetSnapshot(SelectedRegion.Region,
-            _settings.Current.RiftAlertEnabled, _settings.Current.RiftAlertMinutes);
+        var region = SelectedRegion.Region;
+        _timers.RefreshInBackground(region);
+        var agenda = _timers.Latest(region);
+        var now = DateTime.Now;
 
-        ProTimersLocked = snap.ProTimersLocked;
-        ServerClockKnown = snap.ServerClockKnown;
-        UnavailableReason = snap.UnavailableReason ?? string.Empty;
-        ClockLabel = snap.ServerClockLabel ?? string.Empty;
-
-        // Fendas (livres) + eventos do arquivo (só com Pro), numa lista só, ordenada pelo que vem primeiro.
-        var items = snap.Rifts
-            .Where(r => !r.IsPast)
-            .Select(r => new Item("Fenda Espaço-Temporal", nameof(GameEventType.Rift), string.Empty,
-                r.LocalStart, r.IsActive, r.TimeUntilStart))
-            .Concat(snap.Upcoming
-                .Where(o => !o.IsPast)
-                .Select(o => new Item(o.Name, o.Type.ToString(), o.Location ?? string.Empty,
-                    o.LocalStart, o.IsActive, o.TimeUntilStart)))
+        // Fonte principal: a agenda pública do projeto Myrkgard-Aion2 (Worker → kisk.app).
+        // Traz Shugo, chefes do Abismo, cerco, Fenda, resets e arena com horário absoluto.
+        var items = agenda.OnNow
+            .Select(t => new Item(t.Name, t.Category, t.Details ?? "", t.At.LocalDateTime, true, TimeSpan.Zero))
+            .Concat(agenda.Upcoming.Concat(agenda.Weekly)
+                .Select(t => new Item(t.Name, t.Category, t.Details ?? "", t.At.LocalDateTime, false, t.At - DateTimeOffset.Now)))
+            // Mais os eventos que o próprio usuário cadastrou (Agenda, no painel)
+            .Concat(_custom.Upcoming(now)
+                .Select(c => new Item(c.Event.Name, c.Event.Kind, c.Event.Location, c.At, false, c.In)))
+            .GroupBy(i => (i.Name, i.Start))   // a agenda repete itens entre "upcoming" e "weekly"
+            .Select(g => g.First())
             .ToList();
+
+        AgendaOffline = agenda.IsEmpty;
+        if (AgendaOffline)
+        {
+            // Sem rede (ou região fora da agenda): cai para as Fendas lidas do próprio jogo.
+            var snap = _events.GetSnapshot(region, _settings.Current.RiftAlertEnabled, _settings.Current.RiftAlertMinutes);
+            ServerClockKnown = snap.ServerClockKnown;
+            UnavailableReason = snap.UnavailableReason ?? "";
+            ClockLabel = snap.ServerClockLabel ?? "";
+            items.AddRange(snap.Rifts.Where(r => !r.IsPast)
+                .Select(r => new Item("Fenda Espaço-Temporal", "Rift", "", r.LocalStart, r.IsActive, r.TimeUntilStart)));
+        }
+        else
+        {
+            ServerClockKnown = true;
+            UnavailableReason = "";
+            ClockLabel = $"agenda {SelectedRegion.Name} · atualizada {agenda.FetchedAt.ToLocalTime():HH:mm}";
+        }
 
         Sync(OnNow, items.Where(i => i.IsActive).OrderBy(i => i.Start).ToList());
         Sync(Upcoming, items.Where(i => !i.IsActive).OrderBy(i => i.Until).Take(40).ToList());

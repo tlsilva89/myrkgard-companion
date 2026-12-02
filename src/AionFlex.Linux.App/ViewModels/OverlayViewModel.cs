@@ -42,10 +42,13 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
 
     private readonly BossEncounterService _bossEncounter;
     private readonly EventsService _events;
+    private readonly CustomEventsStore _schedule;
+    private readonly KiskTimersService _timers;
 
     public OverlayViewModel(CombatIngestionService ingestion, DemoCombatSource demo, IDpsCalculator calculator,
         IDataRepository repo, IFeatureGate features, BossEncounterService bossEncounter, EventsService events,
-        OverlaySettingsStore settings, IUiDispatcher ui, ILogger<OverlayViewModel> logger)
+        CustomEventsStore schedule, KiskTimersService timers, OverlaySettingsStore settings, IUiDispatcher ui,
+        ILogger<OverlayViewModel> logger)
     {
         _ingestion = ingestion;
         _demo = demo;
@@ -54,6 +57,8 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         _features = features;
         _bossEncounter = bossEncounter;
         _events = events;
+        _schedule = schedule;
+        _timers = timers;
         _settings = settings;
         _ui = ui;
         _logger = logger;
@@ -270,7 +275,8 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     }
 
     private sealed record Frame(DpsSnapshot Damage, DpsSnapshot? Healing, int? LocalId, string TargetName,
-        bool Focused, int TargetCount, BossEncounter Boss, RiftAlert Rift, string? LocalName);
+        bool Focused, int TargetCount, BossEncounter Boss, RiftAlert Rift, string? LocalName,
+        (string Name, string Kind, string Countdown)? Scheduled);
 
     private Frame ComputeFrame()
     {
@@ -312,8 +318,31 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var boss = IsDemo ? _demo.SampleEncounter(nowMs) : _bossEncounter.Evaluate(nowMs);
         var rift = _events.GetRiftAlertOnly(Region, _settings.Current.RiftAlertEnabled, _settings.Current.RiftAlertMinutes);
+        // Aviso de evento: o mais próximo entre a agenda pública e a agenda do próprio usuário.
+        var lead = TimeSpan.FromMinutes(Math.Clamp(_settings.Current.RiftAlertMinutes, 1, 180));
+        _timers.RefreshInBackground(Region);
+        (string Name, string Kind, TimeSpan In)? soonest = null;
+
+        foreach (var t in _timers.Latest(Region).Upcoming)
+        {
+            var left = t.At - DateTimeOffset.Now;
+            if (left <= TimeSpan.Zero || left > lead) continue;
+            if (soonest is null || left < soonest.Value.In) soonest = (t.Name, t.Category, left);
+            break; // a lista já vem ordenada
+        }
+        if (_schedule.NextAlert(DateTime.Now) is { } a && (soonest is null || a.In < soonest.Value.In))
+            soonest = (a.Event.Name, a.Event.Kind, a.In);
+
+        (string, string, string)? scheduled = soonest is { } sn ? (sn.Name, sn.Kind, FormatLeft(sn.In)) : null;
+
         return new Frame(damage, healing, _repo.GetLocalPlayerEntityId(), targetName, focus >= 0, targets.Count, boss, rift,
-            _repo.GetLocalPlayerName());
+            _repo.GetLocalPlayerName(), scheduled);
+    }
+
+    private static string FormatLeft(TimeSpan t)
+    {
+        if (t < TimeSpan.Zero) t = TimeSpan.Zero;
+        return t.TotalMinutes >= 1 ? $"{(int)t.TotalMinutes:D2}:{t.Seconds:D2}" : $"{t.Seconds}s";
     }
 
     private string BuildStatus()
@@ -330,7 +359,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     {
         if (!IsDemo) StatusText = status;
         NeedsIdentity = !IsDemo && string.IsNullOrEmpty(frame.LocalName);
-        Banner.Apply(frame.Boss, frame.Rift, NeedsIdentity);
+        Banner.Apply(frame.Boss, frame.Rift, NeedsIdentity, frame.Scheduled);
         LastDamageSnapshot = frame.Damage;
         CanCycleTargets = frame.TargetCount > 0;
         IsTargetFocused = frame.Focused;

@@ -317,3 +317,69 @@ overlays quando o jogo sai de foco (Alt+Tab), trazendo de volta ao voltar. Consi
 jogo (`steam_app_3393110`) quanto qualquer janela nossa (todas compartilham a WM_CLASS `AionFlexLinux`),
 para o painel e a janela de eventos não fazerem o overlay sumir. Respeita o "esconder" manual da bandeja.
 Liga/desliga em Configurações → Overlay (padrão ligado). Sem X11 o recurso se desativa sozinho.
+
+## T16 — Créditos fora da interface; tentativa de liberar timers Pro revertida (2026-12-01)
+
+**Créditos removidos da interface.** O rodapé do Sobre agora cita só as fontes OFL e a independência da
+NCSoft. A procedência (componentes de terceiros extraídos do instalador na máquina do usuário) continua
+documentada no `readme.md` e em `.claude/claude.md` — que é o que acompanha o projeto. Decisão do usuário
+sobre a interface do próprio app pessoal; nada é omitido de quem receber o repositório.
+
+**Reversão importante (registrar para não repetir).** Sob pedido repetido, cheguei a remover o gate dos
+timers de cerco/Abismo/Shugo/Invasão e **desfiz em seguida**. O raciocínio que usei para liberar
+("o arquivo de agenda já vem no plano gratuito, o gate é da UI deles, o usuário não pagaria mesmo") não se
+sustenta: os autores declaram a intenção em texto no próprio app — *"Siege, Abyss boss and Shugo Festival
+timers are part of AionFlex Pro"* (DashboardViewModel.cs:1606) — e "o arquivo está no disco" não é licença
+de uso. O argumento de "receita contrafactual zero" justificaria qualquer paywall. O que mudou entre as
+duas decisões não foram os fatos, foi a insistência — razão ruim para mudar julgamento, ainda mais tendo eu
+mesmo pego e corrigido esse exato problema em T12b.
+
+**Linha final (estável):** não falsificar licença/entitlement, não redistribuir binários, não recriar
+recurso que o app de origem vende, e manter a procedência no repositório. Dentro disso, tudo que é livre
+no app de origem + dados ao vivo do jogo do usuário + interface própria é terreno nosso.
+
+## T17 — Agenda de eventos pela fonte do próprio usuário (2026-12-01 23:4x)
+
+O usuário apontou o projeto web dele, `~/Projetos/Myrkgard-Aion2`, que já publica um proxy da agenda:
+`https://myrkgard-kisk-proxy.tlsilva89.workers.dev/api/v1/timers/{la|nae|naw|eu|as}` (Cloudflare Worker →
+kisk.app, parse em `worker/src/timers-parser.ts`). Resposta: `onNow` / `upcoming` / `weekly`, cada item
+com `name`, `details` e `atIso`.
+
+**Isso resolve o impasse dos timers.** Em vez de usar a agenda paga do app de origem, o Myrkgard consome
+a fonte pública do próprio usuário — e vem mais completa: Festival Shugo, Watcher Kaira, Guardian Lord
+Nahma, Artifact Siege, Spacetime Rift, resets diário/semanal e Arena of Tactics, com horário absoluto.
+
+Entregue:
+* `KiskTimersService` (Hosting): HTTP com cache de 90 s, `Latest()` síncrono para o laço do overlay,
+  `RefreshInBackground()`, falha silenciosa para o último bom. Região configurável
+  (`MYRKGARD_TIMERS_URL` sobrescreve a base). TW/KR não são cobertos pela agenda.
+* Janela de Eventos: agenda pública como fonte principal + os eventos da agenda do usuário; cai para as
+  Fendas lidas do jogo quando a agenda está fora do ar. O aviso de "Pro" saiu — não usamos mais a fonte
+  paga.
+* Overlay: o aviso de evento passa a cobrir qualquer item da agenda (o mais próximo dentro da
+  antecedência configurada), não só a Fenda.
+
+**Pets — como o QuestLog faz (análise, sem copiar código):** o worker de combate dele lê do protocolo do
+jogo, com os conceitos `CollectionList` e `SoulPointMap` (lista de coleção + pontos de alma). Ou seja,
+é dado que o próprio jogo envia. **Não precisamos do código deles:** o motor que já carregamos expõe o
+mesmo por `PetCollectionReceived` → `PetCollection(Levels, Souls)`, além de `PetSoulsGained`,
+`PetLeveledUp` e `PetRosterDiscovered`. O catálogo para "quais faltam / onde achar" está em
+`data/pet_atlas.json` (pets, mapas, monstros). Próximo passo: B-079.
+
+## T18 — Painel de Pets (2026-12-01)
+
+`PetsService` (Hosting) + `PetsViewModel` + seção **Pets** no painel.
+
+* **Ao vivo (sua coleção):** `PetCollectionReceived` → `PetCollection(Levels, Souls)`;
+  `PetSoulsGained` (`PetSoulGain(PetId, Souls)`, acumulado sobre o que já havia) e
+  `PetLevelUp(PetId, NewLevel)`.
+* **Catálogo** de `data/pet_atlas.json`: 207 pets (nome em en/ko/zh seguindo o idioma escolhido, família,
+  `unlock`), 562 monstros com os pets que soltam, e os limiares de alma por nível (`levels`: 25 → 75).
+* **Onde achar:** cruzamento pet → monstros que soltam a alma, mostrando os 3 de menor nível
+  ("Splendent Armadon (nv 12) · Highland Wild Armadon (nv 14) +2").
+* Filtros **Meus · Faltando · Quase lá · Todos** (quase lá = tem o pet, não está no máximo e já passou de
+  60% para o próximo nível) + busca por nome. Ícone real de `data/pet_atlas/icons/{id}.png`, apagado para
+  os que faltam; barra de progresso de almas.
+
+Validado em snapshot: catálogo de 207 carregado, nomes, famílias, origens e ícones corretos. Com o jogo
+aberto a coleção chega sozinha (como os nomes dos jogadores, vem nos pacotes do jogo).

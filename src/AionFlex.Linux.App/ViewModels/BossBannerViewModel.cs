@@ -32,6 +32,10 @@ public sealed partial class BossBannerViewModel : ObservableObject
     [ObservableProperty] private bool _nowIsWipe;
 
     [ObservableProperty] private bool _needsIdentity;
+    [ObservableProperty] private bool _eventVisible;
+    [ObservableProperty] private string _eventText = string.Empty;
+    [ObservableProperty] private string _eventCountdown = string.Empty;
+    [ObservableProperty] private string _eventKind = "Custom";
     [ObservableProperty] private bool _riftVisible;
     [ObservableProperty] private bool _riftOpen;
     [ObservableProperty] private string _riftText = string.Empty;
@@ -42,16 +46,19 @@ public sealed partial class BossBannerViewModel : ObservableObject
     [ObservableProperty] private string _enrageText = string.Empty;
     [ObservableProperty] private string _enrageTone = "Neutral";
 
-    public void Apply(BossEncounter encounter, RiftAlert rift, bool needsIdentity)
+    public void Apply(BossEncounter encounter, RiftAlert rift, bool needsIdentity,
+        (string Name, string Kind, string Countdown)? scheduled)
     {
         NeedsIdentity = needsIdentity;
+        EventVisible = scheduled is not null;
+        if (scheduled is { } sc) { EventText = sc.Name; EventKind = sc.Kind; EventCountdown = sc.Countdown; }
         ApplyGuide(encounter.Guide);
         ApplyEnrage(encounter.Enrage);
         RiftVisible = rift.Visible;
         RiftOpen = rift.IsOpen;
         RiftText = rift.Text;
         RiftCountdown = rift.Countdown;
-        IsVisible = HasNow || Upcoming.Count > 0 || EnrageVisible || RiftVisible || NeedsIdentity;
+        IsVisible = HasNow || Upcoming.Count > 0 || EnrageVisible || RiftVisible || NeedsIdentity || EventVisible;
     }
 
     private void ApplyGuide(BossGuideView guide)

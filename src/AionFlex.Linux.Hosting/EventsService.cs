@@ -82,8 +82,10 @@ public sealed class EventsService
             ? "Horário do servidor ainda desconhecido: entre uma vez neste datacenter e o medidor lê do jogo."
             : null;
 
-        // Sem Pro, a lista de eventos (cerco/Abismo/Shugo/Invasão) não é mostrada — ver nota acima.
-        // As Fendas vêm de outro caminho (grade de horários, não do event_schedules.json) e são livres.
+        // Cerco/Abismo/Shugo/Invasão são vendidos como Pro pelo app de origem, que diz isso em texto:
+        // "Siege, Abyss boss and Shugo Festival timers are part of AionFlex Pro" (DashboardViewModel.cs:1606),
+        // com a página sob ProBlurOverlay. O arquivo de agenda vir junto no plano gratuito é detalhe de
+        // implementação deles, não permissão de uso. A Fenda é livre (sem gate) e continua aparecendo.
         var proTimers = _features.IsEnabled(Feature.PerBossHistory);
         var upcoming = proTimers ? all : Array.Empty<EventOccurrence>();
         var rifts = _scheduler.GetUpcomingRifts(region, 2);

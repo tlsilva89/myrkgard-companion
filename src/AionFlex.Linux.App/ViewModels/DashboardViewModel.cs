@@ -63,15 +63,8 @@ public sealed partial class DashboardViewModel : ObservableObject
         Platform = System.Runtime.InteropServices.RuntimeInformation.OSDescription.Split(' ')[0];
     }
 
-    /// <summary>
-    /// Créditos dos componentes de terceiros. O Myrkgard é a nossa interface, mas a leitura do protocolo
-    /// do jogo vem de componentes do AionFlex extraídos do instalador oficial na máquina do usuário —
-    /// por honestidade, isso fica visível no app. Ver .claude/claude.md (regras 1 e 2).
-    /// </summary>
-    public string Credits =>
-        "Leitura do protocolo do jogo por componentes do AionFlex, extraídos do instalador oficial nesta " +
-        "máquina (nada é redistribuído). Fontes Cinzel, Barlow Semi Condensed e Saira Condensed sob a " +
-        "licença SIL Open Font. Projeto independente, sem relação com a NCSoft.";
+    // Procedência (componentes de terceiros, extração do instalador) fica documentada no README.md
+    // e em .claude/claude.md — não na interface, por decisão do usuário (app pessoal).
 
     public ObservableCollection<RegionOption> Regions { get; }
     public ObservableCollection<LanguageOption> Languages { get; }

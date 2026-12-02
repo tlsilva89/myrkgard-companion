@@ -179,7 +179,7 @@
 
                   <Border Height="1" Background="#22E9C46A" Margin="0,2" />
                   <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource AfCreamFaintBrush}"
-                             Text="{Binding Credits}" />
+                             Text="Fontes Cinzel, Barlow Semi Condensed e Saira Condensed sob a licença SIL Open Font. Projeto independente, sem relação com a NCSoft." />
                 </StackPanel>
               </Border>
             </StackPanel>

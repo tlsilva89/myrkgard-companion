@@ -54,5 +54,5 @@ relatos (combinar com eles, backlog B-030).
 
 `UpdateService` consulta `/api/update?info=1` (versão e SHA-256) e baixa o instalador Windows, que
 roda via `AionFlex.Updater.exe` (arquivo-marcador `update-auto-install.json`). No Linux: **desligar** e
-substituir por "nova versão disponível → baixe o instalador → `aionflex-linux update <setup.exe>`".
+substituir por "nova versão disponível → baixe o instalador → `myrkgard-companion update <setup.exe>`".
 O manifesto de versão pode ser reaproveitado só para avisar.

@@ -1,10 +1,10 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="using:AionFlex.Linux.App.ViewModels"
-        xmlns:v="using:AionFlex.Linux.App.Views"
-        x:Class="AionFlex.Linux.App.Views.DashboardWindow"
+        xmlns:vm="using:MyrkgardCompanion.App.ViewModels"
+        xmlns:v="using:MyrkgardCompanion.App.Core.Shared"
+        x:Class="MyrkgardCompanion.App.Views.DashboardWindow"
         x:DataType="vm:DashboardViewModel"
-        Title="Myrkgard" Icon="avares://AionFlexLinux/Assets/myrkgard.png"
+        Title="Myrkgard" Icon="avares://MyrkgardCompanion/Assets/myrkgard.png"
         Width="620" Height="470" MinWidth="520" MinHeight="380"
         WindowDecorations="None" Background="Transparent" TransparencyLevelHint="Transparent"
         WindowStartupLocation="CenterScreen" FontFamily="{StaticResource AfUiFont}">
@@ -120,7 +120,7 @@
                   <Button Classes="chip" Classes.boss="{Binding Pets.IsAll}" Margin="0,0,6,6" Content="Todos"
                           Command="{Binding Pets.SetFilterCommand}" CommandParameter="all" />
                 </WrapPanel>
-                <TextBox Grid.Column="1" Width="150" Text="{Binding Pets.Search}" Watermark="buscar…" FontSize="12" />
+                <TextBox Grid.Column="1" Width="150" Text="{Binding Pets.Search}" PlaceholderText="buscar…" FontSize="12" />
               </Grid>
 
               <TextBlock IsVisible="{Binding Pets.IsEmpty}" FontSize="12" Foreground="{StaticResource AfCreamFaintBrush}"
@@ -196,7 +196,7 @@
                         <Grid ColumnDefinitions="Auto,*,Auto,70">
                           <TextBlock Classes="lbl" Text="Horários" VerticalAlignment="Center" />
                           <TextBox Grid.Column="1" Text="{Binding Times}" Margin="8,0" FontSize="12.5"
-                                   Watermark="22:00, 02:00" ToolTip.Tip="Horários locais, separados por vírgula" />
+                                   PlaceholderText="22:00, 02:00" ToolTip.Tip="Horários locais, separados por vírgula" />
                           <TextBlock Grid.Column="2" Classes="lbl" Text="Avisar" VerticalAlignment="Center" />
                           <NumericUpDown Grid.Column="3" Value="{Binding LeadMinutes}" Minimum="1" Maximum="180"
                                          Increment="5" FormatString="0" Margin="6,0,0,0" ShowButtonSpinner="False" />

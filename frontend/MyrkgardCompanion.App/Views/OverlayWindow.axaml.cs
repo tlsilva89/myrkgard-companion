@@ -1,28 +1,26 @@
 using System.ComponentModel;
-using AionFlex.Core.Interfaces;
-using AionFlex.Linux.App.Services;
-using AionFlex.Linux.Hosting;
-using AionFlex.Linux.App.ViewModels;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using MyrkgardCompanion.App.Core.Config;
+using MyrkgardCompanion.App.Core.Layout;
+using MyrkgardCompanion.App.ViewModels;
+using MyrkgardCompanion.Application.Common;
+using MyrkgardCompanion.Application.Services;
+using MyrkgardCompanion.Domain.Interfaces;
 
-namespace AionFlex.Linux.App.Views;
+namespace MyrkgardCompanion.App.Views;
 
-/// <summary>
-/// Overlay de DPS do Myrkgard. Porta do OverlayWindow.xaml.cs original (WS_EX_LAYERED|TRANSPARENT|NOACTIVATE +
-/// TopmostKeeper) para X11/XWayland via <see cref="OsdWindowSupport"/>. Posição, tamanho, trava e transparência
-/// são lembrados (OverlaySettingsStore).
-/// </summary>
+/// <summary>Overlay de DPS do Myrkgard Companion com suporte OSD/click-through em X11/XWayland.</summary>
 public partial class OverlayWindow : Window
 {
     private readonly OsdWindowSupport _osd;
     private readonly OverlaySettingsStore? _settings;
     private readonly ISkillIconService? _icons;
     private readonly EventsService? _events;
-    private readonly KiskTimersService? _timers;
+    private readonly IKiskTimersClient? _timers;
     private readonly CustomEventsStore? _custom;
     private readonly Dictionary<int, BreakdownWindow> _breakdowns = new();
     private EventsWindow? _eventsWindow;
@@ -31,7 +29,7 @@ public partial class OverlayWindow : Window
     public OverlayWindow() : this(null, null, null, null, null) { }
 
     public OverlayWindow(OverlaySettingsStore? settings, ISkillIconService? icons, EventsService? events,
-        KiskTimersService? timers, CustomEventsStore? custom)
+        IKiskTimersClient? timers, CustomEventsStore? custom)
     {
         _timers = timers;
         _custom = custom;

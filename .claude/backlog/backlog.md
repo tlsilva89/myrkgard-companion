@@ -62,7 +62,7 @@ Status: `TODO` · `DOING` · `DONE` · `BLOCKED`. Prioridade: P0 (bloqueia a fas
 |---|---|---|---|
 | B-021 | P0 | **Spike:** overlay transparente, topmost e click-through sobre o AION 2 no KDE Wayland/XWayland. Transparência e topmost OK (T7). Tipo OSD fica acima do jogo fullscreen ativo sem roubar foco (T8). Falta a validação visual e de interação do usuário | DOING |
 | B-020 | P2 | Spike: carregar `AionFlex.dll` original para reaproveitar VMs puros | TODO |
-| B-022 | P0 | Projeto `AionFlex.Linux.App` + abstrações de UI (`IUiDispatcher` feito; faltam dialog, clipboard e imagem) | DOING |
+| B-022 | P0 | Projeto `MyrkgardCompanion.App` + abstrações de UI (`IUiDispatcher` feito; faltam dialog, clipboard e imagem) | DOING |
 | B-023 | P0 | Port do `MainViewModel` (dividido em serviços) | TODO |
 | B-024 | P0 | OverlayWindow + 1 tema. Núcleo do medidor pronto (demo/ao vivo, arrastar, redimensionar, travar, zerar) | DOING |
 | B-045 | P0 | **Ligar o `IFeatureGate` (entitlement) na UI.** Até lá, o port aplica o comportamento do plano gratuito (ex.: 5 linhas no overlay; com `PartyOverlay`, 10) e não expõe recursos Pro. Depende do ADR-004 | TODO |
@@ -98,5 +98,5 @@ Status: `TODO` · `DOING` · `DONE` · `BLOCKED`. Prioridade: P0 (bloqueia a fas
 | B-102 | Probe headless com backend original no Linux | 2026-11-30 |
 | B-103 | `LinuxPcapCaptureService` (seleção de interfaces Linux) | 2026-11-30 |
 | B-104 | Captura ao vivo validada com o AION 2 (Proton) + correção DPS/snaplen | 2026-11-30 |
-| B-105 | `AionFlex.Linux.Hosting` (pipeline + ingestão + demo compartilhados) e `AionFlex.Original.props` | 2026-11-30 |
+| B-105 | `MyrkgardCompanion.Hosting` (pipeline + ingestão + demo compartilhados) e `AionFlex.Original.props` | 2026-11-30 |
 | B-106 | Primeiro overlay Avalonia 12 + snapshot headless (`tools/ui-snapshot`) | 2026-11-30 |

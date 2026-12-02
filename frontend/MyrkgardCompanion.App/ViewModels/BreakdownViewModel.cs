@@ -1,10 +1,11 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
-using AionFlex.Core.Interfaces;
-using AionFlex.Core.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
+using MyrkgardCompanion.App.Core.Shared;
+using MyrkgardCompanion.Domain.Entities;
+using MyrkgardCompanion.Domain.Interfaces;
 
-namespace AionFlex.Linux.App.ViewModels;
+namespace MyrkgardCompanion.App.ViewModels;
 
 /// <summary>Uma skill no detalhamento (equivale ao SkillRowViewModel original / SharedSkillRowTemplate do App.xaml).</summary>
 public sealed partial class SkillRowViewModel : ObservableObject

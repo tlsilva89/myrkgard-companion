@@ -1,16 +1,16 @@
 # Roteiro 04 — Interface (Avalonia)
 
 ```bash
-cd ~/Projetos/aion-flex-linux
+cd ~/Projetos/myrkgard-companion
 dotnet build -c Release
 
 # Demo: sem jogo e sem permissão. Abre o overlay com uma party fictícia.
-dotnet run --project src/AionFlex.Linux.App -c Release -- --demo
+dotnet run --project src/MyrkgardCompanion.App -c Release -- --demo
 
 # Ao vivo: publica em dist/app e dá CAP_NET_RAW/NET_ADMIN ao executável (sudo só no setcap)
 tools/linux/grant-capture.sh app
-dist/app/AionFlexLinux            # se a captura falhar, cai para demo com o motivo em vermelho no rodapé
-dist/app/AionFlexLinux --verbose  # logs Debug no terminal
+dist/app/MyrkgardCompanion            # se a captura falhar, cai para demo com o motivo em vermelho no rodapé
+dist/app/MyrkgardCompanion --verbose  # logs Debug no terminal
 ```
 
 ## Uso do overlay

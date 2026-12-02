@@ -1,10 +1,11 @@
 using System.Collections.ObjectModel;
-using AionFlex.Core.BossGuides;
-using AionFlex.Core.Combat;
-using AionFlex.Linux.Hosting;
 using CommunityToolkit.Mvvm.ComponentModel;
+using MyrkgardCompanion.Application.DTOs;
+using MyrkgardCompanion.Domain.Entities;
+using MyrkgardCompanion.Domain.Enums;
+using MyrkgardCompanion.Domain.ValueObjects;
 
-namespace AionFlex.Linux.App.ViewModels;
+namespace MyrkgardCompanion.App.ViewModels;
 
 /// <summary>Uma mecânica que está por vir (nome + "em Xs").</summary>
 public sealed partial class UpcomingMechanicViewModel : ObservableObject

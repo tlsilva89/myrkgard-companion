@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace AionFlex.Linux.App.Services;
+namespace MyrkgardCompanion.App.Core.Config;
 
 /// <summary>Preferências do overlay (equivale ao "posição e tamanho salvos automaticamente" do original).</summary>
 public sealed class OverlaySettings

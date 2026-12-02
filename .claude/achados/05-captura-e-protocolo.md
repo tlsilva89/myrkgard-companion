@@ -31,10 +31,10 @@
 * O `any` usa `DLT_LINUX_SLL` e repetiria cada pacote da NIC. Pelo dedupe de seq, a cópia viraria uma
   "retransmissão" falsa e inflaria as métricas.
 * O PacketDotNet 1.4.7 entende `LinuxSll`, mas **não `LinuxSll2`**.
-* **Nossa implementação** (`src/AionFlex.Linux.Platform/Capture/LinuxPcapCaptureService.cs`) mantém
+* **Nossa implementação** (`src/MyrkgardCompanion.Platform/Capture/LinuxPcapCaptureService.cs`) mantém
   o mesmo contrato e a mesma semântica (BPF, descarte cliente→servidor, dedupe, consumidor único).
   Ela abre só as interfaces físicas UP + `lo`, exclui pseudo-devices, docker, veth e bridges, aceita
-  override via `AIONFLEX_CAPTURE_IFACES=eno1,lo` e recusa link-layers não suportados.
+  override via `MYRKGARD_CAPTURE_IFACES=eno1,lo` e recusa link-layers não suportados.
 
 * **Snaplen:** o SharpPcap usa 65536 por padrão. No Linux, segmentos GRO/TSO de loopback passam disso
   e geram falsos GAPs no dedupe. O port usa 262144.

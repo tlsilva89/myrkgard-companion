@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Compila o launcher (bin/aionflex) e concede as capabilities de captura a ELE (ADR-005).
+# Compila o launcher (bin/myrkgard-companion) e concede as capabilities de captura a ELE (ADR-005).
 # O launcher fica em bin/, fora de dist/: republicar o app mantém as capabilities.
 # Trocar o launcher as remove, então só é preciso rodar de novo quando src/launcher mudar.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
-LAUNCHER="$ROOT/bin/aionflex"
-SOURCE="$ROOT/src/launcher/aionflex.c"
+LAUNCHER="$ROOT/bin/myrkgard-companion"
+SOURCE="$ROOT/launcher/myrkgard-companion.c"
 CAPS="cap_net_raw,cap_net_admin+p"
 
 mkdir -p "$ROOT/bin"
@@ -19,8 +19,9 @@ if ! cmp -s "$candidate" "$LAUNCHER"; then
 fi
 
 commands="setcap $CAPS '$LAUNCHER'"
-# Capabilities antigas aplicadas direto nos executáveis (tools/linux/grant-capture.sh) não são mais usadas.
-for old in "$ROOT/dist/app/AionFlexLinux" "$ROOT/dist/probe/AionFlex.Linux.Probe"; do
+# Capabilities antigas aplicadas direto nos executáveis ou no launcher legado não são mais usadas.
+for old in "$ROOT/bin/aionflex" "$ROOT/dist/app/AionFlexLinux" "$ROOT/dist/probe/AionFlex.Linux.Probe" \
+           "$ROOT/dist/app/MyrkgardCompanion" "$ROOT/dist/probe/MyrkgardCompanion.Probe"; do
     if [[ -x "$old" ]] && getcap "$old" 2>/dev/null | grep -q cap_; then
         commands="setcap -r '$old'; $commands"
     fi

@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace AionFlex.Linux.App.Services;
+namespace MyrkgardCompanion.App.Core.Config;
 
 /// <summary>
 /// Um evento da agenda do Myrkgard. A agenda é NOSSA: o usuário cadastra os horários que conhece

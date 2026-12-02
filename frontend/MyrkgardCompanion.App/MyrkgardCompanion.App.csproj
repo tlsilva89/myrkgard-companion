@@ -1,30 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <Import Project="../AionFlex.Original.props" />
-  <!--
-    UI Linux do AionFlex — Avalonia + .NET 10 (ADR-002).
-    Fase 3, primeiro entregável: overlay de DPS sobre o pipeline original (spike B-021).
-  -->
+  <!-- UI desktop multiplataforma do Myrkgard Companion — Avalonia 12 + .NET 10. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <RollForward>Major</RollForward>
-    <AssemblyName>AionFlexLinux</AssemblyName>
-    <RootNamespace>AionFlex.Linux.App</RootNamespace>
+    <AssemblyName>MyrkgardCompanion</AssemblyName>
+    <RootNamespace>MyrkgardCompanion.App</RootNamespace>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <ApplicationManifest />
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Fontes OFL do tema original (Cinzel, Barlow Semi Condensed, Saira Condensed) + licenças -->
     <AvaloniaResource Include="Assets/Fonts/*.ttf" />
     <AvaloniaResource Include="Assets/myrkgard.png" />
     <None Include="Assets/Fonts/*-OFL.txt" Link="licenses/fonts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../AionFlex.Linux.Hosting/AionFlex.Linux.Hosting.csproj" />
+    <ProjectReference Include="../../backend/src/MyrkgardCompanion.Domain/MyrkgardCompanion.Domain.csproj" />
+    <ProjectReference Include="../../backend/src/MyrkgardCompanion.Application/MyrkgardCompanion.Application.csproj" />
+    <ProjectReference Include="../../backend/src/MyrkgardCompanion.Infrastructure/MyrkgardCompanion.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -33,6 +26,7 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.0" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.0" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.2" />
     <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.2" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/backend/">
+    <Project Path="backend/src/MyrkgardCompanion.Domain/MyrkgardCompanion.Domain.csproj" />
+    <Project Path="backend/src/MyrkgardCompanion.Application/MyrkgardCompanion.Application.csproj" />
+    <Project Path="backend/src/MyrkgardCompanion.Infrastructure/MyrkgardCompanion.Infrastructure.csproj" />
+    <Project Path="backend/src/MyrkgardCompanion.Probe/MyrkgardCompanion.Probe.csproj" />
+  </Folder>
+  <Folder Name="/backend/tests/">
+    <Project Path="backend/tests/MyrkgardCompanion.UnitTests/MyrkgardCompanion.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/frontend/">
+    <Project Path="frontend/MyrkgardCompanion.App/MyrkgardCompanion.App.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/ui-snapshot/MyrkgardCompanion.UiSnapshot.csproj" />
+  </Folder>
+</Solution>

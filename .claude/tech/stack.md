@@ -7,7 +7,7 @@
 | MVVM | CommunityToolkit.Mvvm 8.4 | Mesmo do original. Os VMs portam quase sem mudança |
 | Backend | Assemblies originais `AionFlex.Core/Application/Infrastructure` | ADR-001 |
 | Captura | SharpPcap 6.3 + PacketDotNet 1.4.7 + **libpcap** | Mesmas versões do original |
-| Adaptadores Linux | `src/AionFlex.Linux.Platform` (código próprio) | ADR-003, ADR-004 |
+| Adaptadores Linux | `src/MyrkgardCompanion.Platform` (código próprio) | ADR-003, ADR-004 |
 | Segredos | Secret Service (libsecret / KWallet via DBus, pacote `Tmds.DBus.Protocol`) | Substitui DPAPI (W2) |
 | HWID | `/etc/machine-id` + `/sys/class/dmi/id/product_uuid` (quando legível) → SHA-256 | Substitui WMI (W1) |
 | Detecção do jogo | `/proc/*/comm` | Substitui EnumWindows (W3) |

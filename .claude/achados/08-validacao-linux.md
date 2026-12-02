@@ -5,7 +5,7 @@ libpcap 1.11.0, SharpPcap 6.3.0. Data: 2026-11-30.
 
 ## T1 — Os assemblies de backend originais carregam no Linux ✅
 
-`AionFlex.Linux.Probe --self-test`:
+`MyrkgardCompanion.Probe --self-test`:
 ```
 Runtime 10.0.14 em Arch Linux; dados em .../bin/Release/net10.0/data
 PacketParserFacade ready — DPS on capture thread, features on background thread
@@ -32,7 +32,7 @@ Sem privilégio, mostra uma mensagem clara: *"Sem permissão: conceda CAP_NET_RA
 
 ## T4 — Executável nativo (apphost) publicado ✅
 
-`dotnet publish -r linux-x64 --self-contained false -o dist/probe` gera `dist/probe/AionFlex.Linux.Probe`,
+`dotnet publish -r linux-x64 --self-contained false -o dist/probe` gera `dist/probe/MyrkgardCompanion.Probe`,
 que roda o self-test. É o alvo do `setcap` (`tools/linux/grant-capture.sh`).
 
 ## T5 — Captura ao vivo com o jogo ✅ (2026-11-30 21:53, executado pelo usuário)
@@ -68,14 +68,14 @@ que roda o self-test. É o alvo do `setcap` (`tools/linux/grant-capture.sh`).
 Republicar remove as capabilities. O usuário roda de novo:
 ```bash
 tools/linux/grant-capture.sh
-dist/probe/AionFlex.Linux.Probe --events     # deve mostrar eventos de dano ao atacar um mob
+dist/probe/MyrkgardCompanion.Probe --events     # deve mostrar eventos de dano ao atacar um mob
 ```
 **Critério de sucesso:** aparecem linhas `dmg actor=... target=... skill=...` e a tabela de DPS com o
 nickname do jogador. Registrar aqui o resultado (contadores de retransmissão e gap no Stop).
 
 ## T7 — Primeiro overlay Avalonia (spike B-021, parte 1) ✅ (2026-11-30 22:02)
 
-`src/AionFlex.Linux.App` (Avalonia **12.2.0**, .NET 10) em `--demo`, no KDE Plasma Wayland:
+`src/MyrkgardCompanion.App` (Avalonia **12.2.0**, .NET 10) em `--demo`, no KDE Plasma Wayland:
 ```
 [overlay] janela=XID XDG_SESSION_TYPE=wayland transparência=Transparent topmost=True
 ```
@@ -94,7 +94,7 @@ Situação: o AION 2 é uma janela XWayland (`WM_CLASS steam_app_3393110`, títu
 `_NET_WM_STATE_FULLSCREEN`, e estava **ativa**. No KWin, uma janela fullscreen ativa fica na
 *ActiveLayer*, **acima** de janelas "manter acima" (*AboveLayer*). Por isso só `Topmost` não basta.
 
-Solução (`src/AionFlex.Linux.App/Services/X11OverlayInterop.cs`):
+Solução (`src/MyrkgardCompanion.App/Services/X11OverlayInterop.cs`):
 * Antes do map, `_NET_WM_WINDOW_TYPE = [_KDE_NET_WM_WINDOW_TYPE_ON_SCREEN_DISPLAY, _NET_WM_WINDOW_TYPE_NOTIFICATION]`
   (o KWin põe OSD acima de ActiveLayer e não dá foco).
 * Click-through quando travado: XShape `ShapeInput` só com o retângulo do botão 🔒 (equivale ao
@@ -107,7 +107,7 @@ Medição (2026-11-30 22:1x, `--demo` com o jogo aberto):
 [overlay] janela=XID xid=0x3c00010 modo=osd ... transparência=Transparent topmost=True escala=1
 _NET_WM_WINDOW_TYPE = _KDE_NET_WM_WINDOW_TYPE_ON_SCREEN_DISPLAY, _NET_WM_WINDOW_TYPE_NOTIFICATION
 _NET_ACTIVE_WINDOW antes=0x6800003 (AION2) depois=0x6800003   ← não roubou foco
-_NET_CLIENT_LIST_STACKING (topo): ... steam_app_3393110, AionFlexLinux   ← overlay acima do jogo
+_NET_CLIENT_LIST_STACKING (topo): ... steam_app_3393110, MyrkgardCompanion   ← overlay acima do jogo
 ```
 ⏳ Validar pelo usuário: overlay visível durante o jogo, arrastar/redimensionar, travar → cliques
 atravessam para o jogo, 🔒 continua clicável, e o modo ao vivo mostrando o personagem.
@@ -314,7 +314,7 @@ terceiros como nosso. É uma linha pequena, factual, fora do destaque.
 **Recurso novo (inspirado no QuestLog, implementação própria): foco do jogo.**
 `Services/GameFocusWatcher.cs` lê `_NET_ACTIVE_WINDOW` + `WM_CLASS` pelo X11 a cada 400 ms e esconde os
 overlays quando o jogo sai de foco (Alt+Tab), trazendo de volta ao voltar. Considera "em foco" tanto o
-jogo (`steam_app_3393110`) quanto qualquer janela nossa (todas compartilham a WM_CLASS `AionFlexLinux`),
+jogo (`steam_app_3393110`) quanto qualquer janela nossa (todas compartilham a WM_CLASS `MyrkgardCompanion`),
 para o painel e a janela de eventos não fazerem o overlay sumir. Respeita o "esconder" manual da bandeja.
 Liga/desliga em Configurações → Overlay (padrão ligado). Sem X11 o recurso se desativa sozinho.
 

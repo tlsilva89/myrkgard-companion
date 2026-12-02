@@ -1,15 +1,15 @@
-// aionflex: ponto de entrada único do port Linux (mesmo padrão do QuestLog-Linux).
+// myrkgard-companion: ponto de entrada único do port Linux (mesmo padrão do QuestLog-Linux).
 //
 // 1. Roda packaging/update.sh SEM capabilities (recompila dist/app se o código mudou).
-//    Pular com AIONFLEX_SKIP_UPDATE=1.
-// 2. Eleva cap_net_raw/cap_net_admin ao conjunto *ambient* e executa dist/app/AionFlexLinux.
+//    Pular com MYRKGARD_SKIP_UPDATE=1.
+// 2. Eleva cap_net_raw/cap_net_admin ao conjunto *ambient* e executa dist/app/MyrkgardCompanion.
 //
 // Por que um launcher: `setcap` direto no executável do app (a) se perde a cada `dotnet publish` e
 // (b) faz o kernel rodar em secure-execution. Este binário guarda `cap_net_raw,cap_net_admin+p`;
 // capabilities ambient atravessam o execve sem secure-execution. Spec: .claude/tech/adr/ADR-005.
 //
-// Caminhos fixos relativos a este binário (<root>/bin/aionflex): só executa
-// <root>/packaging/update.sh e <root>/dist/app/AionFlexLinux.
+// Caminhos fixos relativos a este binário (<root>/bin/myrkgard-companion): só executa
+// <root>/packaging/update.sh e <root>/dist/app/MyrkgardCompanion.
 #define _GNU_SOURCE
 #include <errno.h>
 #include <libgen.h>
@@ -56,13 +56,13 @@ static void run_update(const char *root) {
 
     pid_t child = fork();
     if (child < 0) {
-        perror("aionflex: fork");
+        perror("myrkgard-companion: fork");
         return;
     }
     if (child == 0) {
         if (chdir(root) != 0) _exit(1);
         execl(script, script, (char *)NULL);
-        fprintf(stderr, "aionflex: não consegui rodar o update: %s\n", strerror(errno));
+        fprintf(stderr, "myrkgard-companion: não consegui rodar o update: %s\n", strerror(errno));
         _exit(1);
     }
     int status;
@@ -74,7 +74,7 @@ int main(int argc, char **argv) {
     char self[PATH_MAX];
     ssize_t length = readlink("/proc/self/exe", self, sizeof(self) - 1);
     if (length < 0) {
-        perror("aionflex: readlink /proc/self/exe");
+        perror("myrkgard-companion: readlink /proc/self/exe");
         return 1;
     }
     self[length] = '\0';
@@ -83,8 +83,8 @@ int main(int argc, char **argv) {
     snprintf(root, sizeof(root), "%s", dirname(dirname(self)));
 
     char app[PATH_MAX];
-    if (snprintf(app, sizeof(app), "%s/dist/app/AionFlexLinux", root) >= (int)sizeof(app)) {
-        fprintf(stderr, "aionflex: caminho longo demais\n");
+    if (snprintf(app, sizeof(app), "%s/dist/app/MyrkgardCompanion", root) >= (int)sizeof(app)) {
+        fprintf(stderr, "myrkgard-companion: caminho longo demais\n");
         return 1;
     }
 
@@ -92,11 +92,11 @@ int main(int argc, char **argv) {
     unsetenv("LD_PRELOAD");
     unsetenv("LD_LIBRARY_PATH");
 
-    const char *skip = getenv("AIONFLEX_SKIP_UPDATE");
+    const char *skip = getenv("MYRKGARD_SKIP_UPDATE");
     if (!skip || strcmp(skip, "1") != 0) run_update(root);
 
     if (raise_ambient() != 0) {
-        fprintf(stderr, "aionflex: sem capabilities (%s); captura desativada — rode packaging/setup-caps.sh\n",
+        fprintf(stderr, "myrkgard-companion: sem capabilities (%s); captura desativada — rode packaging/setup-caps.sh\n",
                 strerror(errno));
     }
 
@@ -106,6 +106,6 @@ int main(int argc, char **argv) {
     for (int i = 1; i < argc; i++) args[i] = argv[i];
 
     execv(app, args);
-    fprintf(stderr, "aionflex: não consegui executar %s: %s (rode packaging/update.sh)\n", app, strerror(errno));
+    fprintf(stderr, "myrkgard-companion: não consegui executar %s: %s (rode packaging/update.sh)\n", app, strerror(errno));
     return 127;
 }

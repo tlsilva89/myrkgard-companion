@@ -1,7 +1,7 @@
 # Roteiro 01 — Extrair o instalador
 
 ```bash
-cd ~/Projetos/aion-flex-linux
+cd ~/Projetos/myrkgard-companion
 sha256sum .claude/Reference/AionFlex-v2.221.2-Setup.exe     # registrar em claude.md §1
 python3 -I tools/inno67-extract/inno67_extract.py \
     .claude/Reference/AionFlex-v2.221.2-Setup.exe build/extracted

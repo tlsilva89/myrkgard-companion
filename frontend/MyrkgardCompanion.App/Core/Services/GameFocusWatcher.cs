@@ -1,7 +1,8 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
+using MyrkgardCompanion.App.Core.Layout;
 
-namespace AionFlex.Linux.App.Services;
+namespace MyrkgardCompanion.App.Core.Services;
 
 /// <summary>
 /// Observa qual janela está em foco e diz se o jogo (ou uma janela nossa) está na frente.
@@ -15,7 +16,7 @@ public sealed class GameFocusWatcher : IDisposable
 {
     private static readonly string[] GameClasses = ["steam_app_3393110", "aion2", "aion"];
     /// <summary>Todas as janelas do Myrkgard compartilham esta WM_CLASS (vem do AssemblyName).</summary>
-    private const string OwnClass = "aionflexlinux";
+    private const string OwnClass = "myrkgardcompanion";
 
     private readonly X11OverlayInterop? _x11;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(400) };

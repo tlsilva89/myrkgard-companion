@@ -1,23 +1,22 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
-using AionFlex.Core.Combat;
-using AionFlex.Core.Interfaces;
-using AionFlex.Core.Models;
-using AionFlex.Linux.App.Services;
-using AionFlex.Linux.Hosting;
-using AionFlex.Linux.Platform.Capture;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using MyrkgardCompanion.App.Core.Config;
+using MyrkgardCompanion.App.Core.Shared;
+using MyrkgardCompanion.Application.Common;
+using MyrkgardCompanion.Application.DTOs;
+using MyrkgardCompanion.Application.Services;
+using MyrkgardCompanion.Domain.Entities;
+using MyrkgardCompanion.Domain.Enums;
+using MyrkgardCompanion.Domain.Interfaces;
+using MyrkgardCompanion.Domain.ValueObjects;
 
-namespace AionFlex.Linux.App.ViewModels;
+namespace MyrkgardCompanion.App.ViewModels;
 
 /// <summary>
-/// ViewModel do overlay. Recorte portado do MainViewModel/OverlayViewModel originais:
-///  * snapshot periódico do DpsCalculator → linhas do medidor (dano ou cura);
-///  * modo Chefe/Todos (SetBossOnlyMode) e troca de alvo em foco (MainViewModel.ApplyTargetCycle, :5311);
-///  * limite de linhas pelo plano (OverlayViewModel.cs:2264: PartyOverlay ? 10 : 5);
-///  * clique na linha → detalhamento por skill (BreakdownWindow).
+/// ViewModel do overlay de DPS/cura do Myrkgard Companion.
 /// Atualiza a cada 500 ms numa thread de fundo e publica na UI.
 /// </summary>
 public sealed partial class OverlayViewModel : ObservableObject, IDisposable
@@ -27,34 +26,39 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     private readonly CombatIngestionService _ingestion;
     private readonly DemoCombatSource _demo;
     private readonly IDpsCalculator _calculator;
-    private readonly IDataRepository _repo;
-    private readonly IFeatureGate _features;
+    private readonly ICombatDataStore _store;
     private readonly OverlaySettingsStore _settings;
     private readonly ILogger<OverlayViewModel> _logger;
     private readonly IUiDispatcher _ui;
     private readonly CancellationTokenSource _cts = new();
     private int _tick;
 
-    // Lidos pela thread de cálculo
     private volatile bool _healingView;
-    private int _focusIndex = -1; // -1 = automático (todos/maior alvo); >=0 = índice em _knownTargets
+    private int _focusIndex = -1;
     private IReadOnlyList<int> _knownTargets = [];
 
     private readonly BossEncounterService _bossEncounter;
     private readonly EventsService _events;
     private readonly CustomEventsStore _schedule;
-    private readonly KiskTimersService _timers;
+    private readonly IKiskTimersClient _timers;
 
-    public OverlayViewModel(CombatIngestionService ingestion, DemoCombatSource demo, IDpsCalculator calculator,
-        IDataRepository repo, IFeatureGate features, BossEncounterService bossEncounter, EventsService events,
-        CustomEventsStore schedule, KiskTimersService timers, OverlaySettingsStore settings, IUiDispatcher ui,
+    public OverlayViewModel(
+        CombatIngestionService ingestion,
+        DemoCombatSource demo,
+        IDpsCalculator calculator,
+        ICombatDataStore store,
+        BossEncounterService bossEncounter,
+        EventsService events,
+        CustomEventsStore schedule,
+        IKiskTimersClient timers,
+        OverlaySettingsStore settings,
+        IUiDispatcher ui,
         ILogger<OverlayViewModel> logger)
     {
         _ingestion = ingestion;
         _demo = demo;
         _calculator = calculator;
-        _repo = repo;
-        _features = features;
+        _store = store;
         _bossEncounter = bossEncounter;
         _events = events;
         _schedule = schedule;
@@ -94,7 +98,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     public GameRegion Region =>
         _events.LiveRegion ?? (Enum.TryParse<GameRegion>(_settings.Current.Region, out var r) ? r : GameRegion.LA);
 
-    public int MaxRows => _features.IsEnabled(Feature.PartyOverlay) ? 10 : 5;
+    public int MaxRows => 10;
 
     [ObservableProperty] private string _targetName = "Aguardando combate…";
     [ObservableProperty] private string _elapsedText = "00:00";
@@ -295,7 +299,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         {
             var id = targets[focus];
             damage = _calculator.CalculateDpsForTarget(id);
-            targetName = _repo.GetMobName(id) ?? (string.IsNullOrWhiteSpace(damage.TargetName) ? $"Alvo #{id}" : damage.TargetName);
+            targetName = _store.GetMobName(id) ?? (string.IsNullOrWhiteSpace(damage.TargetName) ? $"Alvo #{id}" : damage.TargetName);
         }
         else
         {
@@ -335,8 +339,8 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
 
         (string, string, string)? scheduled = soonest is { } sn ? (sn.Name, sn.Kind, FormatLeft(sn.In)) : null;
 
-        return new Frame(damage, healing, _repo.GetLocalPlayerEntityId(), targetName, focus >= 0, targets.Count, boss, rift,
-            _repo.GetLocalPlayerName(), scheduled);
+        return new Frame(damage, healing, _store.GetLocalPlayerEntityId(), targetName, focus >= 0, targets.Count, boss, rift,
+            _store.GetLocalPlayerName(), scheduled);
     }
 
     private static string FormatLeft(TimeSpan t)
@@ -348,8 +352,8 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     private string BuildStatus()
     {
         if (IsDemo) return StatusText;
-        var devices = _ingestion.Capture is LinuxPcapCaptureService linux
-            ? string.Join(", ", linux.ActiveDeviceNames)
+        var devices = _ingestion.Capture.ActiveDeviceNames.Count > 0
+            ? string.Join(", ", _ingestion.Capture.ActiveDeviceNames)
             : _ingestion.Capture.GetType().Name;
         return string.Create(CultureInfo.InvariantCulture,
             $"{devices} · {_ingestion.PayloadCount:N0} pacotes · {_ingestion.EventCount:N0} eventos");

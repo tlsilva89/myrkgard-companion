@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace AionFlex.Linux.App.Services;
+namespace MyrkgardCompanion.App.Core.Layout;
 
 /// <summary>
 /// Equivalentes X11 (via XWayland) do que o overlay original fazia com user32

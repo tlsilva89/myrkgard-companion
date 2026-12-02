@@ -1,16 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <Import Project="../../src/AionFlex.Original.props" />
-  <!-- Renderiza janelas do App em modo headless (Skia) para PNG: verificação visual sem abrir janela real. -->
+  <!-- Renderiza janelas da UI em modo headless (Skia) para PNG: verificação visual sem abrir janela real. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <RollForward>Major</RollForward>
   </PropertyGroup>
+
   <ItemGroup>
-    <ProjectReference Include="../../src/AionFlex.Linux.App/AionFlex.Linux.App.csproj" />
+    <ProjectReference Include="../../frontend/MyrkgardCompanion.App/MyrkgardCompanion.App.csproj" />
   </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Avalonia.Headless" Version="12.2.0" />
     <PackageReference Include="Avalonia.Skia" Version="12.2.0" />

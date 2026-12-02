@@ -1,29 +1,32 @@
-// AionFlex.Linux.Probe — host headless (terminal) do pipeline original.
+// MyrkgardCompanion.Probe — host CLI headless do backend próprio.
 //
-//   libpcap → LinuxPcapCaptureService → PacketParserFacade → CombatIngestionService → DataRepository → DpsCalculator
+//   libpcap → LinuxPcapCaptureService → Aion2PacketParser → CombatIngestionService → CombatDataStore → DpsCalculatorService
 //
 // Uso:
-//   --self-test        valida carga de dados + caminho repositório→calculadora (sem root)
+//   --self-test        valida carga de dados + pipeline store→calculadora (sem root)
 //   --list-devices     interfaces libpcap e quais serão usadas ([x])
-//   --demo             combate fictício (sem jogo, sem root)
-//   (sem flags)        captura ao vivo; requer CAP_NET_RAW/CAP_NET_ADMIN (tools/linux/grant-capture.sh)
+//   --demo             combate simulado (sem jogo, sem root)
+//   (sem flags)        captura ao vivo; requer CAP_NET_RAW/CAP_NET_ADMIN
 //   --events           imprime cada evento de dano   --verbose  logs Debug
-//   --capture=original usa o NpcapCaptureService do app (comparação)
 
-using AionFlex.Core.Interfaces;
-using AionFlex.Core.Models;
-using AionFlex.Linux.Hosting;
-using AionFlex.Linux.Platform.Capture;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using MyrkgardCompanion.Application.Common;
+using MyrkgardCompanion.Application.Services;
+using MyrkgardCompanion.Domain.Entities;
+using MyrkgardCompanion.Domain.Interfaces;
+using MyrkgardCompanion.Infrastructure;
+using MyrkgardCompanion.Infrastructure.Capture;
 using SharpPcap.LibPcap;
 
 var argv = new HashSet<string>(args);
 
 if (argv.Contains("--list-devices"))
 {
-    var chosen = LinuxPcapCaptureService.SelectDevices(LibPcapLiveDeviceList.Instance,
-        Environment.GetEnvironmentVariable(LinuxPcapCaptureService.InterfacesEnvVar)).Select(d => d.Name).ToHashSet();
+    var chosen = LinuxPcapCaptureService.SelectDevices(
+        LibPcapLiveDeviceList.Instance,
+        Environment.GetEnvironmentVariable(LinuxPcapCaptureService.InterfacesEnvVar))
+        .Select(d => d.Name).ToHashSet();
     foreach (var d in LibPcapLiveDeviceList.Instance)
         Console.WriteLine($"{(chosen.Contains(d.Name) ? "[x]" : "[ ]")} {d.Name,-18} loopback={d.Loopback,-5} {d.Description}");
     return 0;
@@ -33,10 +36,11 @@ var services = new ServiceCollection();
 services.AddLogging(b => b.ClearProviders()
     .SetMinimumLevel(argv.Contains("--verbose") ? LogLevel.Debug : LogLevel.Information)
     .AddSimpleConsole(o => { o.SingleLine = true; o.TimestampFormat = "HH:mm:ss "; }));
-services.AddAionFlexPipeline(new PipelineOptions { UseOriginalCapture = argv.Contains("--capture=original") });
+services.AddMyrkgardBackend();
 
 using var sp = services.BuildServiceProvider();
-await PipelineStartup.LoadGameDataAsync(sp);
+await GameDataBootstrap.LoadGameDataAsync(sp);
+
 var log = sp.GetRequiredService<ILoggerFactory>().CreateLogger("Probe");
 var calc = sp.GetRequiredService<IDpsCalculator>();
 var ingestion = sp.GetRequiredService<CombatIngestionService>();

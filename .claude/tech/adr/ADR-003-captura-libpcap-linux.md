@@ -1,6 +1,6 @@
 # ADR-003 — Serviço de captura próprio para Linux
 
-**Status:** Aceito e implementado (2026-11-30) · `src/AionFlex.Linux.Platform/Capture/LinuxPcapCaptureService.cs`
+**Status:** Aceito e implementado (2026-11-30) · `src/MyrkgardCompanion.Platform/Capture/LinuxPcapCaptureService.cs`
 
 ## Contexto
 O `NpcapCaptureService` original é `sealed`, abre todos os devices libpcap e quebra no Linux
@@ -10,7 +10,7 @@ O `NpcapCaptureService` original é `sealed`, abre todos os devices libpcap e qu
 Escrevemos um `IPacketCaptureService` próprio, registrado no DI no lugar do original, com a
 **mesma semântica** (BPF, descarte cliente→servidor por SYN, dedupe por seq, consumidor único,
 estatísticas) e uma política de interfaces Linux (físicas UP + lo, sem pseudo-devices, override por
-`AIONFLEX_CAPTURE_IFACES`). Privilégio: `CAP_NET_RAW,CAP_NET_ADMIN` via `setcap` **no executável do
+`MYRKGARD_CAPTURE_IFACES`). Privilégio: `CAP_NET_RAW,CAP_NET_ADMIN` via `setcap` **no executável do
 port**, nunca no `dotnet` do sistema e nunca rodando como root.
 
 ## Consequências

@@ -1,7 +1,7 @@
 using Avalonia.Data.Converters;
 using Avalonia.Media;
 
-namespace AionFlex.Linux.App.Views;
+namespace MyrkgardCompanion.App.Core.Shared;
 
 /// <summary>Conversores pequenos de bool usados pelas janelas.</summary>
 public static class BoolGlyph
@@ -58,8 +58,8 @@ public static class BannerBrush
         new FuncValueConverter<string, IBrush>(tone => tone switch
         {
             "OnTrack" => B("#FF6BFFA8"),
-            "Tight" => B("#FFF4C877"),
-            "TooSlow" => B("#FFFF8A92"),
+            "Tight" or "Warning" => B("#FFF4C877"),
+            "TooSlow" or "Critical" => B("#FFFF8A92"),
             "Enraged" => B("#FFFF5A67"),
             "Locked" => B("#FF9A8F7A"),
             _ => B("#FFCBBDA0"),
@@ -76,8 +76,8 @@ public static class BannerBrush
         new FuncValueConverter<string, IBrush>(tone => tone switch
         {
             "OnTrack" => B("#2229FF6F"),
-            "Tight" => B("#22E9A23B"),
-            "TooSlow" or "Enraged" => B("#22E23B4E"),
+            "Tight" or "Warning" => B("#22E9A23B"),
+            "TooSlow" or "Critical" or "Enraged" => B("#22E23B4E"),
             _ => B("#18FFFFFF"),
         });
 }

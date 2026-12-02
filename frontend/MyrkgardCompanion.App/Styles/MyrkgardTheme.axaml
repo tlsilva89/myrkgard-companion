@@ -1,7 +1,7 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!--
-    Tema do Myrkgard — identidade própria do port (não é o tema do AionFlex).
+    Tema do Myrkgard Companion — identidade visual própria.
     Inspirado na linguagem visual "Elyos": dourado e creme sobre placas escuras.
     Especificação: .claude/styles/identidade-visual.md
 
@@ -9,9 +9,9 @@
   -->
 
   <!-- ============ Tipografia (fontes OFL em Assets/Fonts) ============ -->
-  <FontFamily x:Key="AfTitleFont">avares://AionFlexLinux/Assets/Fonts#Cinzel</FontFamily>
-  <FontFamily x:Key="AfUiFont">avares://AionFlexLinux/Assets/Fonts#Barlow Semi Condensed</FontFamily>
-  <FontFamily x:Key="AfNumFont">avares://AionFlexLinux/Assets/Fonts#Saira Condensed</FontFamily>
+  <FontFamily x:Key="AfTitleFont">avares://MyrkgardCompanion/Assets/Fonts#Cinzel</FontFamily>
+  <FontFamily x:Key="AfUiFont">avares://MyrkgardCompanion/Assets/Fonts#Barlow Semi Condensed</FontFamily>
+  <FontFamily x:Key="AfNumFont">avares://MyrkgardCompanion/Assets/Fonts#Saira Condensed</FontFamily>
 
   <!-- ============ Acento: retinge os controles padrão (slider, checkbox, combo…) ============ -->
   <Color x:Key="SystemAccentColor">#E9C46A</Color>

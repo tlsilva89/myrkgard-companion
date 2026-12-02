@@ -1,38 +1,34 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Reflection;
-using AionFlex.Core.Interfaces;
-using AionFlex.Core.Localization;
-using AionFlex.Core.Models;
-using AionFlex.Infrastructure.Localization;
-using AionFlex.Linux.App.Services;
-using AionFlex.Linux.Hosting;
-using AionFlex.Linux.Platform.Capture;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using MyrkgardCompanion.App.Core.Config;
+using MyrkgardCompanion.Application.Services;
+using MyrkgardCompanion.Domain.Enums;
+using MyrkgardCompanion.Domain.Interfaces;
 
-namespace AionFlex.Linux.App.ViewModels;
+namespace MyrkgardCompanion.App.ViewModels;
 
 public sealed record LanguageOption(Language Language, string Name);
 
-/// <summary>
-/// Janela principal do Myrkgard: estado da captura, configurações e informações.
-/// Não é a porta do DashboardWindow original (5039 linhas, quase tudo Pro) — é a casca própria do port,
-/// com o que o plano gratuito permite. Páginas Pro (sessões, treino, checklist…) ficam de fora até o
-/// entitlement existir (ADR-004 / B-045); ver o mapa de gating em .claude/achados/10.
-/// </summary>
+/// <summary>Janela principal do Myrkgard Companion: estado da captura, pets, agenda, configurações e sobre.</summary>
 public sealed partial class DashboardViewModel : ObservableObject
 {
     private readonly OverlayViewModel _overlay;
     private readonly CombatIngestionService _ingestion;
     private readonly OverlaySettingsStore _settings;
-    private readonly LocalizationService _localization;
+    private readonly ILocalizationService _localization;
     private readonly ISkillRepository _skills;
-    private readonly IFeatureGate _features;
 
-    public DashboardViewModel(OverlayViewModel overlay, CombatIngestionService ingestion,
-        OverlaySettingsStore settings, LocalizationService localization, ISkillRepository skills,
-        IFeatureGate features, ScheduleViewModel schedule, PetsViewModel pets)
+    public DashboardViewModel(
+        OverlayViewModel overlay,
+        CombatIngestionService ingestion,
+        OverlaySettingsStore settings,
+        ILocalizationService localization,
+        ISkillRepository skills,
+        ScheduleViewModel schedule,
+        PetsViewModel pets)
     {
         Schedule = schedule;
         Pets = pets;
@@ -41,7 +37,6 @@ public sealed partial class DashboardViewModel : ObservableObject
         _settings = settings;
         _localization = localization;
         _skills = skills;
-        _features = features;
 
         Regions = new ObservableCollection<RegionOption>(
             GameRegionExtensions.All.Select(r => new RegionOption(r, r.DisplayName())));
@@ -155,8 +150,8 @@ public sealed partial class DashboardViewModel : ObservableObject
     {
         CaptureState = _overlay.IsDemo ? "Demonstração" : _ingestion.IsCapturing ? "Capturando" : "Parada";
         ModeText = _overlay.ModeText;
-        Devices = _ingestion.Capture is LinuxPcapCaptureService linux && linux.ActiveDeviceNames.Count > 0
-            ? string.Join(", ", linux.ActiveDeviceNames)
+        Devices = _ingestion.Capture.ActiveDeviceNames.Count > 0
+            ? string.Join(", ", _ingestion.Capture.ActiveDeviceNames)
             : "—";
         Packets = _ingestion.PayloadCount.ToString("N0", CultureInfo.CurrentCulture);
         Events = _ingestion.EventCount.ToString("N0", CultureInfo.CurrentCulture);

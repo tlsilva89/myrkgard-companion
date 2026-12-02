@@ -5,7 +5,7 @@ using Avalonia.Data.Converters;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 
-namespace AionFlex.Linux.App.Views;
+namespace MyrkgardCompanion.App.Core.Shared;
 
 /// <summary>"Ranger" → Bitmap de data/textures/classes/Ranger.png (textura original, extraída do instalador).</summary>
 public sealed class ClassIconConverter : IValueConverter

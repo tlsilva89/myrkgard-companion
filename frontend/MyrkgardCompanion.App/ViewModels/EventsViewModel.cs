@@ -1,11 +1,12 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
-using AionFlex.Core.Models;
-using AionFlex.Linux.App.Services;
-using AionFlex.Linux.Hosting;
 using CommunityToolkit.Mvvm.ComponentModel;
+using MyrkgardCompanion.App.Core.Config;
+using MyrkgardCompanion.Application.Common;
+using MyrkgardCompanion.Application.Services;
+using MyrkgardCompanion.Domain.Enums;
 
-namespace AionFlex.Linux.App.ViewModels;
+namespace MyrkgardCompanion.App.ViewModels;
 
 /// <summary>Uma linha da agenda de eventos.</summary>
 public sealed partial class EventRowViewModel : ObservableObject
@@ -29,11 +30,11 @@ public sealed record RegionOption(GameRegion Region, string Name);
 public sealed partial class EventsViewModel : ObservableObject
 {
     private readonly EventsService _events;
-    private readonly KiskTimersService _timers;
+    private readonly IKiskTimersClient _timers;
     private readonly CustomEventsStore _custom;
     private readonly OverlaySettingsStore _settings;
 
-    public EventsViewModel(EventsService events, KiskTimersService timers, CustomEventsStore custom,
+    public EventsViewModel(EventsService events, IKiskTimersClient timers, CustomEventsStore custom,
         OverlaySettingsStore settings)
     {
         _events = events;

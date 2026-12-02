@@ -1,10 +1,11 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
-using AionFlex.Linux.Hosting;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using MyrkgardCompanion.Application.Services;
+using MyrkgardCompanion.Domain.Entities;
 
-namespace AionFlex.Linux.App.ViewModels;
+namespace MyrkgardCompanion.App.ViewModels;
 
 /// <summary>Uma linha do painel de pets.</summary>
 public sealed partial class PetRowViewModel : ObservableObject
@@ -100,8 +101,7 @@ public sealed partial class PetsViewModel : ObservableObject
             if (row.PetId != p.Pet.Id)
             {
                 row.PetId = p.Pet.Id;
-                var icon = Path.Combine(AppContext.BaseDirectory, "data", "pet_atlas", "icons", $"{p.Pet.Id}.png");
-                row.IconPath = File.Exists(icon) ? icon : null;
+                row.IconPath = _pets.GetPetIconPath(p.Pet.Id);
             }
             row.Name = p.Pet.Name;
             row.Family = p.Pet.Family;

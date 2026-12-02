@@ -1,9 +1,9 @@
-using AionFlex.Linux.App.Services;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using MyrkgardCompanion.App.Core.Config;
 
-namespace AionFlex.Linux.App.Views;
+namespace MyrkgardCompanion.App.Core.Layout;
 
 /// <summary>
 /// Suporte comum às janelas que ficam sobre o jogo (overlay, detalhamento...):

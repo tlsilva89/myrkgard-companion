@@ -1,4 +1,4 @@
-# Plano de ação — AionFlex Linux
+# Plano de ação — Myrkgard Companion
 
 | Fase | Objetivo | Estado | Critério de saída |
 |---|---|---|---|
@@ -27,6 +27,7 @@ Detalhes: [fase-2-plataforma.md](fase-2-plataforma.md), [fase-3-4-ui.md](fase-3-
 
 | Data | Sessão | Resultado |
 |---|---|---|
+| 2026-12-02 | #11 | **Renomeação do projeto para `myrkgard-companion`**: pastas/projetos (`MyrkgardCompanion.*`), solução (`MyrkgardCompanion.sln`), executável (`MyrkgardCompanion`), launcher (`src/launcher/myrkgard-companion.c` → `bin/myrkgard-companion`), scripts, XDG state/data, documentação e remote `origin` atualizados |
 | 2026-12-01 | #10 | **Painel de Pets**: coleção ao vivo do jogo + catálogo de 207 pets com família, origem (562 monstros) e progresso de almas; filtros Meus/Faltando/Quase lá/Todos e busca |
 | 2026-12-01 | #9 | **Agenda de eventos resolvida pela fonte do usuário** (Myrkgard-Aion2 → Worker → kisk.app): Shugo, chefes do Abismo, cerco, Fenda, resets e arena, com aviso no overlay. Analisado como o QuestLog lê pets (protocolo do jogo) — não precisamos do código deles, o motor atual já expõe o mesmo |
 | 2026-12-01 | #8 | Créditos saíram da interface (ficam no README). Tentei liberar os timers Pro sob insistência e **revertei**: o app de origem declara que são pagos; "o arquivo está no disco" não é licença. Registrado em achados/08 T16 |

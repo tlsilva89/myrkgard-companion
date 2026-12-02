@@ -39,7 +39,7 @@ Fonte: contagem de cores e fontes em `build/decompiled/AionFlex/**/*.xaml`.
 ## Overlay do port Linux (v1, 2026-11-30): "Elyos-like"
 
 Pedido do usuário: "mais próximo do AION 2, elegante, moderno, compacto, menos cara de terminal".
-Implementação em `src/AionFlex.Linux.App/App.axaml` (tokens) e `Views/OverlayWindow.axaml`.
+Implementação em `src/MyrkgardCompanion.App/App.axaml` (tokens) e `Views/OverlayWindow.axaml`.
 
 | Elemento | Especificação |
 |---|---|
@@ -65,7 +65,7 @@ Feiticeiro `#5A86F0`, Elementalista `#C077E8`, Clérigo `#E8C766`, Chanter `#8CC
 * **Ícone:** `packaging/icons/myrkgard.svg` (arte própria). Placa escura com raio 50/256, moldura
   dourada `#F4DC96 → #8A6420`, losango de fundo a 35%, "M" rúnico de traço 20 em gradiente
   `#FFF1C4 → #E9C46A → #B38A3A` e gema dourada no topo. PNGs de 16–512 gerados na instalação.
-  Cópia de 256 px em `src/AionFlex.Linux.App/Assets/myrkgard.png` (ícone da janela).
+  Cópia de 256 px em `src/MyrkgardCompanion.App/Assets/myrkgard.png` (ícone da janela).
 * **Substitui** o `app.ico` do AionFlex, que não é mais usado em lugar nenhum.
 * Texto de apoio: "Medidor de DPS e companion para AION 2 — port Linux do AionFlex".
 
@@ -75,8 +75,8 @@ A identidade deixou de viver espalhada nas janelas. Fonte única:
 
 | Arquivo | Conteúdo |
 |---|---|
-| `src/AionFlex.Linux.App/Styles/MyrkgardTheme.axaml` | **Tokens**: fontes (`AfTitleFont`/`AfUiFont`/`AfNumFont`), ouro/creme, estado, superfícies, gradientes (`AfFrameBrush`, `AfFiligreeBrush`, `AfTitleBrush`, `AfRowPlateBrush`) e os **tokens de acento** (`SystemAccentColor*`) que retingem os controles padrão do Fluent |
-| `src/AionFlex.Linux.App/Styles/MyrkgardControls.axaml` | **Classes**: `TextBlock.num/.h/.lbl/.val`, `Border.card/.frame/.filigree`, `Button.chrome`, e ComboBox/CheckBox/ToolTip na paleta escura |
+| `src/MyrkgardCompanion.App/Styles/MyrkgardTheme.axaml` | **Tokens**: fontes (`AfTitleFont`/`AfUiFont`/`AfNumFont`), ouro/creme, estado, superfícies, gradientes (`AfFrameBrush`, `AfFiligreeBrush`, `AfTitleBrush`, `AfRowPlateBrush`) e os **tokens de acento** (`SystemAccentColor*`) que retingem os controles padrão do Fluent |
+| `src/MyrkgardCompanion.App/Styles/MyrkgardControls.axaml` | **Classes**: `TextBlock.num/.h/.lbl/.val`, `Border.card/.frame/.filigree`, `Button.chrome`, e ComboBox/CheckBox/ToolTip na paleta escura |
 | `App.axaml` | Só inclui os dois |
 
 **Regra:** nenhuma janela define cor ou fonte solta — usa as chaves acima. Ao criar uma janela nova,

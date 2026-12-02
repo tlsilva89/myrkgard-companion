@@ -1,17 +1,20 @@
-using AionFlex.Core.Interfaces;
-using AionFlex.Linux.App.Services;
-using AionFlex.Linux.App.ViewModels;
-using AionFlex.Linux.App.Views;
-using AionFlex.Linux.Hosting;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using MyrkgardCompanion.App.Core.Config;
+using MyrkgardCompanion.App.Core.Services;
+using MyrkgardCompanion.App.Core.Shared;
+using MyrkgardCompanion.App.ViewModels;
+using MyrkgardCompanion.App.Views;
+using MyrkgardCompanion.Application.Common;
+using MyrkgardCompanion.Application.Services;
+using MyrkgardCompanion.Domain.Interfaces;
+using MyrkgardCompanion.Infrastructure;
 
-namespace AionFlex.Linux.App;
+namespace MyrkgardCompanion.App;
 
 public partial class App : Avalonia.Application
 {
@@ -31,7 +34,8 @@ public partial class App : Avalonia.Application
         services.AddLogging(b => b.ClearProviders()
             .SetMinimumLevel(opts.Verbose ? LogLevel.Debug : LogLevel.Information)
             .AddSimpleConsole(o => { o.SingleLine = true; o.TimestampFormat = "HH:mm:ss "; }));
-        services.AddAionFlexPipeline();
+
+        services.AddMyrkgardBackend();
         services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
         services.AddSingleton<OverlaySettingsStore>();
         services.AddSingleton<CustomEventsStore>();
@@ -39,21 +43,21 @@ public partial class App : Avalonia.Application
         services.AddSingleton<PetsViewModel>();
         services.AddSingleton<OverlayViewModel>();
         services.AddSingleton<DashboardViewModel>();
+
         _services = services.BuildServiceProvider();
-        // Dados de jogo (nomes de skills/mobs) — no original: App.OnStartup → ReloadAsync() de cada repositório
-        PipelineStartup.LoadGameDataAsync(_services).GetAwaiter().GetResult();
+        GameDataBootstrap.LoadGameDataAsync(_services).GetAwaiter().GetResult();
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var vm = _services.GetRequiredService<OverlayViewModel>();
-            _overlay = new OverlayWindow(_services.GetRequiredService<OverlaySettingsStore>(),
+            _overlay = new OverlayWindow(
+                _services.GetRequiredService<OverlaySettingsStore>(),
                 _services.GetRequiredService<ISkillIconService>(),
                 _services.GetRequiredService<EventsService>(),
-                _services.GetRequiredService<KiskTimersService>(),
+                _services.GetRequiredService<IKiskTimersClient>(),
                 _services.GetRequiredService<CustomEventsStore>()) { DataContext = vm };
             vm.DashboardRequested += (_, _) => ShowDashboard();
 
-            // Fechar o overlay não encerra o app: ele vive na bandeja (como o original na system tray).
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             desktop.MainWindow = _overlay;
             desktop.ShutdownRequested += (_, _) => Shutdown();
@@ -90,15 +94,14 @@ public partial class App : Avalonia.Application
 
         _tray = new TrayIcon
         {
-            ToolTipText = "Myrkgard",
-            Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://AionFlexLinux/Assets/myrkgard.png"))),
+            ToolTipText = "Myrkgard Companion",
+            Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://MyrkgardCompanion/Assets/myrkgard.png"))),
             Menu = new NativeMenu { overlayItem, dashboardItem, eventsItem, new NativeMenuItemSeparator(), resetItem, quitItem },
         };
         _tray.Clicked += (_, _) => ShowDashboard();
         TrayIcon.SetIcons(this, new TrayIcons { _tray });
     }
 
-    /// <summary>Overlays somem no Alt+Tab e voltam ao entrar no jogo (ver GameFocusWatcher).</summary>
     private void BuildFocusWatcher()
     {
         if (_services is null || _overlay is null) return;

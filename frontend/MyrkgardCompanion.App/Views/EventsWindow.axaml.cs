@@ -1,10 +1,11 @@
-using AionFlex.Linux.App.ViewModels;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using MyrkgardCompanion.App.Core.Layout;
+using MyrkgardCompanion.App.ViewModels;
 
-namespace AionFlex.Linux.App.Views;
+namespace MyrkgardCompanion.App.Views;
 
 /// <summary>Janela de eventos (Fenda, cerco, chefes do Abismo e de campo).</summary>
 public partial class EventsWindow : Window

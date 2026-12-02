@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Wrapper das opções de inicialização do AION 2 na Steam: abre o AionFlex quando o processo do jogo
+# Wrapper das opções de inicialização do AION 2 na Steam: abre o Myrkgard Companion quando o processo do jogo
 # aparece e fecha quando o jogo termina.
 #   Steam > AION 2 > Propriedades > Opções de inicialização:
-#     /caminho/aion-flex-linux/packaging/steam-launch.sh gamemoderun %command%
+#     /caminho/myrkgard-companion/packaging/steam-launch.sh gamemoderun %command%
 # Pode ser encadeado com outros wrappers (ex.: QuestLog): cada um executa "$@".
 ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
-LAUNCHER="$ROOT/bin/aionflex"
-APP="$ROOT/dist/app/AionFlexLinux"
-LOG="${XDG_STATE_HOME:-$HOME/.local/state}/aionflex-linux/steam.log"
+LAUNCHER="$ROOT/bin/myrkgard-companion"
+APP="$ROOT/dist/app/MyrkgardCompanion"
+LOG="${XDG_STATE_HOME:-$HOME/.local/state}/myrkgard-companion/steam.log"
 mkdir -p "$(dirname "$LOG")"
 
 (

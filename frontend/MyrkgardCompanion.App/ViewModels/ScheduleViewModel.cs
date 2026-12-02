@@ -1,9 +1,9 @@
 using System.Collections.ObjectModel;
-using AionFlex.Linux.App.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using MyrkgardCompanion.App.Core.Config;
 
-namespace AionFlex.Linux.App.ViewModels;
+namespace MyrkgardCompanion.App.ViewModels;
 
 /// <summary>Linha editável de um evento da agenda do Myrkgard.</summary>
 public sealed partial class ScheduleRowViewModel : ObservableObject

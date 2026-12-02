@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace AionFlex.Linux.App.ViewModels;
+namespace MyrkgardCompanion.App.Core.Shared;
 
 internal static class NumberFormat
 {

@@ -1,8 +1,9 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using MyrkgardCompanion.App.Core.Layout;
 
-namespace AionFlex.Linux.App.Views;
+namespace MyrkgardCompanion.App.Views;
 
 /// <summary>Detalhamento por skill de um jogador (abre ao clicar numa linha do overlay).</summary>
 public partial class BreakdownWindow : Window

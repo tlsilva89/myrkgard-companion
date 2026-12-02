@@ -1,4 +1,4 @@
-namespace AionFlex.Linux.App.Services;
+namespace MyrkgardCompanion.App.Core.Shared;
 
 /// <summary>Abstrai o despacho para a thread de UI (substitui Dispatcher do WPF nos VMs portados).</summary>
 public interface IUiDispatcher

@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace AionFlex.Linux.App.ViewModels;
+namespace MyrkgardCompanion.App.ViewModels;
 
 /// <summary>Uma linha do medidor. Sem tipos Avalonia (ícone/cor resolvidos por conversores na view).</summary>
 public sealed partial class PlayerRowViewModel : ObservableObject

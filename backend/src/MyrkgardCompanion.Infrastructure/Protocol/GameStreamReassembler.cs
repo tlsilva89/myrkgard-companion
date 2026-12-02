@@ -1,15 +1,22 @@
+using System.Buffers.Binary;
 using K4os.Compression.LZ4;
 
 namespace MyrkgardCompanion.Infrastructure.Protocol;
 
 /// <summary>
-/// Remontador de fluxo TCP em quadros delimitados por comprimento varint (7 bits),
-/// com suporte a descompressão LZ4 e proteção contra crescimento ilimitado de buffer.
+/// Remontador do fluxo TCP do AION 2 (porta 13328):
+///  1. Extrai quadros varint (totalLen inclui o próprio varint; os 3 últimos bytes sobrepõem o delimitador seguinte).
+///  2. Detecta e descomprime blocos LZ4 delimitados por [varint frameLen][0xFF 0xFF][uint32 LE dsz][lz4...].
 /// </summary>
 public sealed class GameStreamReassembler
 {
-    private const int MaxFrameBytes = 1024 * 1024;       // 1 MiB por quadro
-    private const int MaxBufferBytes = 4 * 1024 * 1024;  // 4 MiB de janela acumulada
+    private const int MinPacketBytes = 3;
+    private const int MaxPacketBytes = 16384;
+    private const int MaxDecompressedBytes = 1_000_000;
+    private const int MaxCompressedBytes = 65_536;
+    private const int MaxBufferBytes = 512 * 1024;
+
+    private static ReadOnlySpan<byte> Lz4Magic => [0xFF, 0xFF];
 
     private byte[] _buffer = new byte[64 * 1024];
     private int _head;
@@ -23,7 +30,6 @@ public sealed class GameStreamReassembler
 
         if (BufferedBytes + data.Length > MaxBufferBytes)
         {
-            // Descarte defensivo se o stream perdeu sincronismo
             _head = 0;
             _tail = 0;
         }
@@ -33,41 +39,133 @@ public sealed class GameStreamReassembler
         _tail += data.Length;
     }
 
-    /// <summary>Extrai todos os quadros completos presentes no buffer atual.</summary>
+    /// <summary>Extrai todos os quadros AION 2 completos disponíveis no buffer atual (incluindo blocos LZ4 descomprimidos).</summary>
     public List<byte[]> DrainFrames()
     {
         var frames = new List<byte[]>();
 
-        while (_head < _tail)
+        while (BufferedBytes >= MinPacketBytes)
         {
-            var span = _buffer.AsSpan(_head, _tail - _head);
-            var offset = 0;
-            if (!VarintReader.TryReadUInt32(span, ref offset, out var length))
+            var span = _buffer.AsSpan(_head, BufferedBytes);
+            var varLen = 0;
+            if (!VarintReader.TryReadUInt32(span, ref varLen, out var totalLen))
                 break;
 
-            if (length == 0 || length > MaxFrameBytes)
+            // Caso 1: bloco comprimido LZ4: [varint frameLen][0xFF][0xFF][uint32 LE dsz][compressed...]
+            if (varLen + 6 <= span.Length
+                && span[varLen] == 0xFF && span[varLen + 1] == 0xFF
+                && totalLen > 10 && totalLen <= MaxCompressedBytes + 16)
             {
-                // Byte fora de sincronismo: avança 1 byte para ressincronizar
+                var dsz = BinaryPrimitives.ReadInt32LittleEndian(span.Slice(varLen + 2, 4));
+                if (dsz > 0 && dsz <= MaxDecompressedBytes)
+                {
+                    if (TryConsumeLz4Block(span, varLen, (int)totalLen, dsz, frames, out var consumed, out var needMoreBytes))
+                    {
+                        _head += consumed;
+                        continue;
+                    }
+                    if (needMoreBytes)
+                        break;
+                }
+            }
+
+            // Caso 2: quadro AION 2 padrão [varint totalLen][opHi][opLo][body...]
+            // No wire do AION 2, totalLen inclui +3 bytes do delimitador/sobreposição do quadro seguinte;
+            // logo o comprimento real do registro no fluxo é actualLen = totalLen - 3.
+            if (totalLen < MinPacketBytes + 3 || totalLen > MaxPacketBytes)
+            {
                 _head++;
                 continue;
             }
 
-            if (offset + (int)length > span.Length)
+            var actualLen = (int)totalLen - 3;
+            if (span.Length < actualLen)
                 break; // aguarda próximos segmentos TCP
 
-            var frame = span.Slice(offset, (int)length).ToArray();
-            _head += offset + (int)length;
-            frames.Add(frame);
+            frames.Add(span[..actualLen].ToArray());
+            _head += actualLen;
         }
 
         Compact();
         return frames;
     }
 
-    /// <summary>Descomprime um bloco LZ4 conhecendo o tamanho original esperado.</summary>
+    private static bool TryConsumeLz4Block(
+        ReadOnlySpan<byte> span,
+        int varLen,
+        int totalLen,
+        int dsz,
+        List<byte[]> frames,
+        out int consumed,
+        out bool needMoreBytes)
+    {
+        consumed = 0;
+        needMoreBytes = false;
+
+        // Candidatos de tamanho comprimido conforme variação do cabeçalho varint:
+        //  1) actualLen = totalLen - 3 → compLen = totalLen - varLen - 9 (padrão para qualquer varLen)
+        //  2) legado compLen = totalLen - 10 (quando varLen > 1 mas servidor usa deslocamento fixo)
+        //  3) sem sobreposição +3 → compLen = totalLen - varLen - 6
+        Span<int> candidates = stackalloc int[3];
+        var candidateCount = 0;
+
+        var c1 = totalLen - varLen - 9;
+        if (c1 > 0 && dsz <= c1 * 255) candidates[candidateCount++] = c1;
+
+        var c2 = totalLen - 10;
+        if (c2 != c1 && c2 > 0 && dsz <= c2 * 255) candidates[candidateCount++] = c2;
+
+        var c3 = totalLen - varLen - 6;
+        if (c3 != c1 && c3 != c2 && c3 > 0 && dsz <= c3 * 255) candidates[candidateCount++] = c3;
+
+        for (var i = 0; i < candidateCount; i++)
+        {
+            var compLen = candidates[i];
+            var needed = varLen + 6 + compLen;
+            if (span.Length < needed)
+            {
+                needMoreBytes = true;
+                return false;
+            }
+
+            if (TryDecompressLz4(span.Slice(varLen + 6, compLen), dsz, out var plain))
+            {
+                ExtractRecordsFromBuffer(plain, frames);
+                consumed = needed;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Extrai sub-registros varint de um bloco descomprimido LZ4.</summary>
+    public static void ExtractRecordsFromBuffer(ReadOnlySpan<byte> buffer, List<byte[]> target)
+    {
+        var pos = 0;
+        var count = 0;
+        while (pos + MinPacketBytes <= buffer.Length && count < 4096)
+        {
+            var offset = pos;
+            if (!VarintReader.TryReadUInt32(buffer, ref offset, out var len))
+                break;
+
+            var actualLen = (int)len - 3;
+            if (len < MinPacketBytes + 3 || len > MaxPacketBytes || pos + actualLen > buffer.Length)
+            {
+                pos++;
+                continue;
+            }
+
+            target.Add(buffer.Slice(pos, actualLen).ToArray());
+            count++;
+            pos += actualLen;
+        }
+    }
+
     public static bool TryDecompressLz4(ReadOnlySpan<byte> compressed, int uncompressedLength, out byte[] output)
     {
-        if (uncompressedLength <= 0 || uncompressedLength > MaxFrameBytes)
+        if (uncompressedLength <= 0 || uncompressedLength > MaxDecompressedBytes)
         {
             output = Array.Empty<byte>();
             return false;
@@ -85,7 +183,6 @@ public sealed class GameStreamReassembler
         }
         catch
         {
-            // bloco não é LZ4 válido
         }
 
         output = Array.Empty<byte>();

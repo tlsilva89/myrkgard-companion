@@ -2,7 +2,6 @@ using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
 using MyrkgardCompanion.Domain.Entities;
-using MyrkgardCompanion.Domain.Enums;
 using MyrkgardCompanion.Domain.Events;
 using MyrkgardCompanion.Domain.Interfaces;
 using MyrkgardCompanion.Domain.ValueObjects;
@@ -30,6 +29,7 @@ public interface IPacketEventSink
     void EmitPetCollection(PetCollectionEvent e);
     void EmitPetSoulsGained(PetSoulsGainedEvent e);
     void EmitPetLeveledUp(PetLeveledUpEvent e);
+    void DispatchEmbeddedRecord(ReadOnlySpan<byte> rawRecord, long timestampMs);
 }
 
 /// <summary>Contrato extensível para decodificadores de opcodes individuais do protocolo AION 2.</summary>
@@ -40,24 +40,35 @@ public interface IPacketRecordDecoder
 }
 
 /// <summary>
-/// Parser próprio (clean-room) do fluxo TCP servidor→cliente do AION 2 (porta padrão 13328).
+/// Parser próprio (clean-room) do fluxo TCP servidor→cliente do AION 2 (porta padrão 13328 + túneis VPN/proxy).
 /// Isola streams por tupla (srcPort, dstPort, device), remonta quadros varint/LZ4 e despacha opcodes
 /// para decodificadores registrados.
 /// </summary>
 public sealed class Aion2PacketParser : IPacketParser, IPacketEventSink
 {
     public const ushort DefaultGamePort = 13328;
+    public const string GamePortEnvVar = "MYRKGARD_GAME_PORT";
+
+    private const int ProbeByteBudget = 32 * 1024;
+    private const int MaxBatchDepth = 3;
 
     private readonly ILogger<Aion2PacketParser> _logger;
-    private readonly ConcurrentDictionary<(ushort Src, ushort Dst, string Device), GameStreamReassembler> _streams = new();
+    private readonly ushort _configuredGamePort;
+    private readonly ConcurrentDictionary<(ushort Src, ushort Dst, string Device), StreamState> _streams = new();
     private readonly Dictionary<ushort, IPacketRecordDecoder> _decoders = new();
     private string? _lockedDevice;
     private long _framesDecoded;
+    private long _decodedHits;
     private long _unknownOpcodes;
+    private int _currentDepth;
 
     public Aion2PacketParser(ILogger<Aion2PacketParser> logger, IEnumerable<IPacketRecordDecoder>? decoders = null)
     {
         _logger = logger;
+        _configuredGamePort = ushort.TryParse(Environment.GetEnvironmentVariable(GamePortEnvVar), out var envPort) && envPort > 0
+            ? envPort
+            : DefaultGamePort;
+
         if (decoders is not null)
         {
             foreach (var decoder in decoders)
@@ -66,6 +77,7 @@ public sealed class Aion2PacketParser : IPacketParser, IPacketEventSink
     }
 
     public long FramesDecoded => Interlocked.Read(ref _framesDecoded);
+    public long DecodedHits => Interlocked.Read(ref _decodedHits);
     public long UnknownOpcodes => Interlocked.Read(ref _unknownOpcodes);
     public string? LockedDevice => _lockedDevice;
 
@@ -88,30 +100,61 @@ public sealed class Aion2PacketParser : IPacketParser, IPacketEventSink
 
     public void RegisterDecoder(IPacketRecordDecoder decoder) => _decoders[decoder.Opcode] = decoder;
 
-    public void ProcessPayload(CapturedPayload payload)
+    public void ProcessPayload(CapturedPayload payload) =>
+        ProcessPayload(payload, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+
+    /// <summary>Processa um payload com timestamp explícito (usado também no replay offline de arquivos `.mcap`).</summary>
+    public void ProcessPayload(CapturedPayload payload, long timestampMs)
     {
         if (payload.Payload.Length == 0) return;
 
-        // Filtra tráfego que não pertence à porta do servidor de jogo (ou túnel loopback).
-        if (payload.SourcePort != DefaultGamePort && payload.DestinationPort != DefaultGamePort)
+        // Evita contagem duplicada quando o tráfego passa simultaneamente por NIC física e túnel/loopback.
+        if (_lockedDevice is not null && !string.Equals(_lockedDevice, payload.DeviceName, StringComparison.Ordinal))
             return;
 
-        if (_lockedDevice is null)
+        var isKnownGamePort = payload.SourcePort == _configuredGamePort || payload.DestinationPort == _configuredGamePort;
+        var key = (payload.SourcePort, payload.DestinationPort, payload.DeviceName);
+        var state = _streams.GetOrAdd(key, _ => new StreamState(isKnownGamePort));
+        if (state.Ignored) return;
+
+        state.BytesSeen += payload.Payload.Length;
+        state.Reassembler.Append(payload.Payload);
+
+        var frames = state.Reassembler.DrainFrames();
+        if (frames.Count == 0)
         {
-            _lockedDevice = payload.DeviceName;
-            _logger.LogInformation("Stream AION 2 detectado em {Device} ({Src}->{Dst})",
-                payload.DeviceName, payload.SourcePort, payload.DestinationPort);
+            if (!state.Confirmed && state.BytesSeen >= ProbeByteBudget)
+            {
+                state.Ignored = true;
+                state.Reassembler.Reset();
+            }
+            return;
         }
 
-        var key = (payload.SourcePort, payload.DestinationPort, payload.DeviceName);
-        var stream = _streams.GetOrAdd(key, _ => new GameStreamReassembler());
-        stream.Append(payload.Payload);
-
-        var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        foreach (var frame in stream.DrainFrames())
+        foreach (var frame in frames)
         {
             Interlocked.Increment(ref _framesDecoded);
-            DispatchFrame(frame, nowMs);
+            var hit = DispatchRawRecord(frame, timestampMs, depth: 0);
+            if (hit)
+                state.ValidHits++;
+        }
+
+        if (!state.Confirmed)
+        {
+            if (state.ValidHits >= 2)
+            {
+                state.Confirmed = true;
+                TryLockDevice(payload);
+            }
+            else if (state.BytesSeen >= ProbeByteBudget && state.ValidHits == 0)
+            {
+                state.Ignored = true;
+                state.Reassembler.Reset();
+            }
+        }
+        else if (_lockedDevice is null && (isKnownGamePort || state.ValidHits > 0))
+        {
+            TryLockDevice(payload);
         }
     }
 
@@ -120,69 +163,61 @@ public sealed class Aion2PacketParser : IPacketParser, IPacketEventSink
         // Ponto de extensão para limpar caches por entidade quando um NPC/invocação despawna.
     }
 
-    private void DispatchFrame(ReadOnlySpan<byte> frame, long timestampMs)
+    public void DispatchEmbeddedRecord(ReadOnlySpan<byte> rawRecord, long timestampMs)
     {
-        if (frame.Length < 2) return;
-
-        // Se o quadro iniciar com marcador comprimido (0xFF + uint32 tamanho descomprimido LE + bloco LZ4)
-        if (frame[0] == 0xFF && frame.Length > 5)
-        {
-            var uncompressedLen = BinaryPrimitives.ReadInt32LittleEndian(frame.Slice(1, 4));
-            if (GameStreamReassembler.TryDecompressLz4(frame[5..], uncompressedLen, out var plain))
-            {
-                DispatchSubRecords(plain, timestampMs);
-                return;
-            }
-        }
-
-        DispatchSingleRecord(frame, timestampMs);
+        if (_currentDepth >= MaxBatchDepth) return;
+        DispatchRawRecord(rawRecord, timestampMs, _currentDepth + 1);
     }
 
-    private void DispatchSubRecords(ReadOnlySpan<byte> bundle, long timestampMs)
+    private void TryLockDevice(CapturedPayload payload)
     {
-        // Só trata como lote multi-registro se os prefixos varint particionarem exatamente o buffer inteiro
-        // com cada registro tendo ao menos 2 bytes (opcode). Caso contrário, despacha como registro único.
-        if (TrySplitVarintRecords(bundle, out var slices))
+        if (Interlocked.CompareExchange(ref _lockedDevice, payload.DeviceName, null) is null)
         {
-            foreach (var (start, len) in slices)
-                DispatchSingleRecord(bundle.Slice(start, len), timestampMs);
-            return;
+            _logger.LogInformation("Stream AION 2 confirmado em {Device} ({Src}->{Dst})",
+                payload.DeviceName, payload.SourcePort, payload.DestinationPort);
         }
-
-        DispatchSingleRecord(bundle, timestampMs);
     }
 
-    private static bool TrySplitVarintRecords(ReadOnlySpan<byte> bundle, out List<(int Start, int Length)> slices)
+    private bool DispatchRawRecord(ReadOnlySpan<byte> rawRecord, long timestampMs, int depth)
     {
-        slices = new List<(int, int)>();
         var offset = 0;
-        while (offset < bundle.Length)
-        {
-            if (!VarintReader.TryReadUInt32(bundle, ref offset, out var len) || len < 2 || offset + (int)len > bundle.Length)
-                return false;
-            slices.Add((offset, (int)len));
-            offset += (int)len;
-        }
-        return slices.Count > 0 && offset == bundle.Length;
-    }
+        if (!VarintReader.TryReadUInt32(rawRecord, ref offset, out _))
+            return false;
 
-    private void DispatchSingleRecord(ReadOnlySpan<byte> record, long timestampMs)
-    {
-        if (record.Length < 2) return;
-        var opcode = BinaryPrimitives.ReadUInt16BigEndian(record[..2]);
-        var body = record[2..];
+        if (offset + 2 > rawRecord.Length)
+            return false;
 
+        var opcode = BinaryPrimitives.ReadUInt16BigEndian(rawRecord.Slice(offset, 2));
+        if (opcode == 0x0036)
+            return true; // delimitador/keepalive padrão AION 2 (0x06 0x00 0x36)
+
+        var body = rawRecord[(offset + 2)..];
         if (_decoders.TryGetValue(opcode, out var decoder))
         {
-            try { decoder.Decode(body, timestampMs, this); }
-            catch (Exception ex) { _logger.LogTrace(ex, "Erro decodificando opcode 0x{Op:X4}", opcode); }
+            Interlocked.Increment(ref _decodedHits);
+            var prevDepth = _currentDepth;
+            _currentDepth = depth;
+            try
+            {
+                decoder.Decode(body, timestampMs, this);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogTrace(ex, "Erro decodificando opcode 0x{Op:X4}", opcode);
+            }
+            finally
+            {
+                _currentDepth = prevDepth;
+            }
+            return true;
         }
-        else
-        {
-            Interlocked.Increment(ref _unknownOpcodes);
-            if (_logger.IsEnabled(LogLevel.Trace))
-                _logger.LogTrace("Opcode não mapeado 0x{Op:X4} ({Len} bytes)", opcode, body.Length);
-        }
+
+        Interlocked.Increment(ref _unknownOpcodes);
+        if (_logger.IsEnabled(LogLevel.Trace))
+            _logger.LogTrace("Opcode não mapeado 0x{Op:X4} ({Len} bytes)", opcode, body.Length);
+
+        var opLo = (byte)(opcode & 0xFF);
+        return opLo is 0x36 or 0x37 or 0x38 or 0x8D;
     }
 
     public void EmitDamage(DamageEvent e) => DamageEventParsed?.Invoke(this, e);
@@ -201,4 +236,13 @@ public sealed class Aion2PacketParser : IPacketParser, IPacketEventSink
     public void EmitPetCollection(PetCollectionEvent e) => PetCollectionReceived?.Invoke(this, e);
     public void EmitPetSoulsGained(PetSoulsGainedEvent e) => PetSoulsGained?.Invoke(this, e);
     public void EmitPetLeveledUp(PetLeveledUpEvent e) => PetLeveledUp?.Invoke(this, e);
+
+    private sealed class StreamState(bool confirmed)
+    {
+        public GameStreamReassembler Reassembler { get; } = new();
+        public bool Confirmed { get; set; } = confirmed;
+        public bool Ignored { get; set; }
+        public long BytesSeen { get; set; }
+        public int ValidHits { get; set; }
+    }
 }

@@ -3,11 +3,13 @@
 //   libpcap → LinuxPcapCaptureService → Aion2PacketParser → CombatIngestionService → CombatDataStore → DpsCalculatorService
 //
 // Uso:
-//   --self-test        valida carga de dados + pipeline store→calculadora (sem root)
-//   --list-devices     interfaces libpcap e quais serão usadas ([x])
-//   --demo             combate simulado (sem jogo, sem root)
-//   (sem flags)        captura ao vivo; requer CAP_NET_RAW/CAP_NET_ADMIN
-//   --events           imprime cada evento de dano   --verbose  logs Debug
+//   --self-test             valida carga de dados + pipeline store→calculadora (sem root)
+//   --list-devices          interfaces libpcap e quais serão usadas ([x])
+//   --demo                  combate simulado (sem jogo, sem root)
+//   --record=<arquivo.mcap> grava payloads TCP da captura ao vivo para replay offline
+//   --replay=<arquivo.mcap> reproduz um arquivo .mcap offline pelo parser (sem root)
+//   (sem flags)             captura ao vivo; requer CAP_NET_RAW/CAP_NET_ADMIN
+//   --events                imprime cada evento de dano/nick   --verbose  logs Debug
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -17,9 +19,12 @@ using MyrkgardCompanion.Domain.Entities;
 using MyrkgardCompanion.Domain.Interfaces;
 using MyrkgardCompanion.Infrastructure;
 using MyrkgardCompanion.Infrastructure.Capture;
+using MyrkgardCompanion.Infrastructure.Protocol;
 using SharpPcap.LibPcap;
 
 var argv = new HashSet<string>(args);
+var recordPath = args.FirstOrDefault(a => a.StartsWith("--record=", StringComparison.Ordinal))?["--record=".Length..];
+var replayPath = args.FirstOrDefault(a => a.StartsWith("--replay=", StringComparison.Ordinal))?["--replay=".Length..];
 
 if (argv.Contains("--list-devices"))
 {
@@ -44,6 +49,7 @@ await GameDataBootstrap.LoadGameDataAsync(sp);
 var log = sp.GetRequiredService<ILoggerFactory>().CreateLogger("Probe");
 var calc = sp.GetRequiredService<IDpsCalculator>();
 var ingestion = sp.GetRequiredService<CombatIngestionService>();
+var parser = sp.GetRequiredService<Aion2PacketParser>();
 log.LogInformation("Runtime {Rt} em {Os}; captura={Capture}", Environment.Version,
     System.Runtime.InteropServices.RuntimeInformation.OSDescription, ingestion.Capture.GetType().Name);
 
@@ -51,11 +57,28 @@ if (argv.Contains("--self-test"))
     return SelfTest();
 
 if (argv.Contains("--events"))
-    ingestion.EventIngested += (_, e) => log.LogInformation("dmg actor={A} target={T} skill={S} dmg={D} dot={Dot} heal={H}",
-        e.ActorId, e.TargetId, e.SkillCode, e.Damage, e.IsDoT, e.IsHeal);
+{
+    ingestion.EventIngested += (_, e) => log.LogInformation("dmg actor={A} target={T} skill={S} dmg={D} dot={Dot} heal={H} flags={F}",
+        e.ActorId, e.TargetId, e.SkillCode, e.Damage, e.IsDoT, e.IsHeal, e.Flags);
+    parser.NicknameDiscovered += (_, e) => log.LogInformation("nick player={Id} name='{Name}' confirmed={C}",
+        e.PlayerId, e.Nickname, e.IsConfirmedPlayer);
+    parser.NpcTemplateDiscovered += (_, e) => log.LogInformation("npc entity={Id} template={Tpl}",
+        e.EntityId, e.TemplateCode);
+}
+
+if (!string.IsNullOrWhiteSpace(replayPath))
+    return ReplayCapture(replayPath);
 
 using var cts = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
+
+CaptureRecorder? recorder = null;
+if (!string.IsNullOrWhiteSpace(recordPath))
+{
+    recorder = new CaptureRecorder(recordPath);
+    ingestion.Capture.PayloadCaptured += (_, payload) => recorder.Write(payload);
+    log.LogInformation("Gravando payloads TCP em {Path}", Path.GetFullPath(recordPath));
+}
 
 if (argv.Contains("--demo"))
 {
@@ -66,6 +89,7 @@ else
     try { ingestion.StartLive(); }
     catch (Exception ex)
     {
+        recorder?.Dispose();
         log.LogError("Falha ao iniciar captura: {Msg}", ex.Message);
         return 2;
     }
@@ -75,13 +99,43 @@ while (!cts.IsCancellationRequested)
 {
     try { await Task.Delay(2000, cts.Token); } catch (OperationCanceledException) { break; }
     var s = calc.CalculateDps();
-    Console.WriteLine($"--- alvo: {s.TargetName} | tempo: {s.BattleTimeMs / 1000.0:F1}s | eventos: {ingestion.EventCount}");
+    Console.WriteLine($"--- alvo: {s.TargetName} | tempo: {s.BattleTimeMs / 1000.0:F1}s | eventos: {ingestion.EventCount} | quadros: {parser.FramesDecoded} (hits={parser.DecodedHits}, dev={parser.LockedDevice ?? "-"})");
     foreach (var p in s.PlayerStats.Values.OrderByDescending(p => p.TotalDamage).Take(12))
         Console.WriteLine($"  {p.Nickname,-18} {p.Job,-12} dano={p.TotalDamage,12:N0}  dps={p.Dps,10:N0}  contrib={p.DamageContribution,5:F1}%");
 }
 
 ingestion.StopLive();
+if (recorder is not null)
+{
+    var count = recorder.RecordedCount;
+    recorder.Dispose();
+    log.LogInformation("Gravação concluída: {Count} payloads salvos em {Path}", count, Path.GetFullPath(recordPath!));
+}
 return 0;
+
+int ReplayCapture(string path)
+{
+    if (!File.Exists(path))
+    {
+        log.LogError("Arquivo .mcap não encontrado: {Path}", path);
+        return 2;
+    }
+
+    var payloadCount = 0;
+    foreach (var (ts, payload) in CaptureRecorder.ReadAll(path))
+    {
+        payloadCount++;
+        parser.ProcessPayload(payload, ts);
+    }
+
+    var s = calc.CalculateDps();
+    log.LogInformation("Replay concluído: {Payloads} payloads, {Frames} quadros, {Hits} opcodes decodificados, {Unknown} desconhecidos, {Events} eventos de combate",
+        payloadCount, parser.FramesDecoded, parser.DecodedHits, parser.UnknownOpcodes, ingestion.EventCount);
+    Console.WriteLine($"--- alvo: {s.TargetName} | tempo: {s.BattleTimeMs / 1000.0:F1}s | eventos: {ingestion.EventCount}");
+    foreach (var p in s.PlayerStats.Values.OrderByDescending(p => p.TotalDamage).Take(12))
+        Console.WriteLine($"  {p.Nickname,-18} {p.Job,-12} dano={p.TotalDamage,12:N0}  dps={p.Dps,10:N0}  contrib={p.DamageContribution,5:F1}%");
+    return 0;
+}
 
 int SelfTest()
 {

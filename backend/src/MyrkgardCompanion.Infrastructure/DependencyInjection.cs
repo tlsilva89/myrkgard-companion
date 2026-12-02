@@ -8,6 +8,7 @@ using MyrkgardCompanion.Infrastructure.External;
 using MyrkgardCompanion.Infrastructure.Localization;
 using MyrkgardCompanion.Infrastructure.Persistence;
 using MyrkgardCompanion.Infrastructure.Protocol;
+using MyrkgardCompanion.Infrastructure.Protocol.Decoders;
 
 namespace MyrkgardCompanion.Infrastructure;
 
@@ -36,10 +37,23 @@ public static class DependencyInjection
         services.AddSingleton<ISkillIconService, SkillIconService>();
         services.AddSingleton<IEventSchedulerService, JsonEventSchedulerService>();
 
-        // Captura e protocolo próprio
+        // Captura e protocolo próprio (AION 2 TCP 13328 + túneis)
         services.AddSingleton<GameLatencyEstimator>();
         services.AddSingleton<IPacketCaptureService, LinuxPcapCaptureService>();
-        services.AddSingleton<IPacketParser, Aion2PacketParser>();
+        services.AddSingleton<IPacketRecordDecoder, DamageRecordDecoder>();
+        services.AddSingleton<IPacketRecordDecoder, DotRecordDecoder>();
+        services.AddSingleton<IPacketRecordDecoder, SkillCastRecordDecoder>();
+        services.AddSingleton<IPacketRecordDecoder, BatchContainerDecoder>();
+        services.AddSingleton<IPacketRecordDecoder, NicknameRecordDecoder>();
+        services.AddSingleton<IPacketRecordDecoder>(_ => new PlayerInfoRecordDecoder(0x4436));
+        services.AddSingleton<IPacketRecordDecoder>(_ => new PlayerInfoRecordDecoder(0x4536));
+        services.AddSingleton<IPacketRecordDecoder>(_ => new NpcSpawnRecordDecoder(0x4036));
+        services.AddSingleton<IPacketRecordDecoder>(_ => new NpcSpawnRecordDecoder(0x4136));
+        services.AddSingleton<IPacketRecordDecoder, EntityRemovalRecordDecoder>();
+        services.AddSingleton<IPacketRecordDecoder, SummonSpawnRecordDecoder>();
+        services.AddSingleton<IPacketRecordDecoder, HpUpdateRecordDecoder>();
+        services.AddSingleton<Aion2PacketParser>();
+        services.AddSingleton<IPacketParser>(sp => sp.GetRequiredService<Aion2PacketParser>());
 
         // Estado e serviços de aplicação
         services.AddSingleton<ICombatDataStore, CombatDataStore>();

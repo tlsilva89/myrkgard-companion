@@ -61,6 +61,7 @@ public sealed class Aion2PacketParser : IPacketParser, IPacketEventSink
     private long _decodedHits;
     private long _unknownOpcodes;
     private int _currentDepth;
+    private bool _strongEventEmitted;
 
     public Aion2PacketParser(ILogger<Aion2PacketParser> logger, IEnumerable<IPacketRecordDecoder>? decoders = null)
     {
@@ -134,27 +135,34 @@ public sealed class Aion2PacketParser : IPacketParser, IPacketEventSink
         foreach (var frame in frames)
         {
             Interlocked.Increment(ref _framesDecoded);
-            var hit = DispatchRawRecord(frame, timestampMs, depth: 0);
-            if (hit)
-                state.ValidHits++;
+            if (DispatchRawRecord(frame, timestampMs, depth: 0))
+                state.StrongHits++;
         }
 
-        if (!state.Confirmed)
+        if (isKnownGamePort)
         {
-            if (state.ValidHits >= 2)
+            // Na porta real do jogo (13328), basta 1 evento estrutural válido para travar a interface
+            // e evitar duplicação com túneis/loopback.
+            if (state.StrongHits >= 1)
             {
                 state.Confirmed = true;
                 TryLockDevice(payload);
             }
-            else if (state.BytesSeen >= ProbeByteBudget && state.ValidHits == 0)
+        }
+        else if (!state.Confirmed)
+        {
+            // Em portas desconhecidas (ex.: VPN/proxy em loopback), exige múltiplos eventos estruturais
+            // reais do jogo antes de travar a interface — tráfego HTTP/JSON/IPC local nunca dispara isso.
+            if (state.StrongHits >= 3)
+            {
+                state.Confirmed = true;
+                TryLockDevice(payload);
+            }
+            else if (state.BytesSeen >= ProbeByteBudget && state.StrongHits == 0)
             {
                 state.Ignored = true;
                 state.Reassembler.Reset();
             }
-        }
-        else if (_lockedDevice is null && (isKnownGamePort || state.ValidHits > 0))
-        {
-            TryLockDevice(payload);
         }
     }
 
@@ -189,14 +197,16 @@ public sealed class Aion2PacketParser : IPacketParser, IPacketEventSink
 
         var opcode = BinaryPrimitives.ReadUInt16BigEndian(rawRecord.Slice(offset, 2));
         if (opcode == 0x0036)
-            return true; // delimitador/keepalive padrão AION 2 (0x06 0x00 0x36)
+            return false; // delimitador/keepalive padrão AION 2 (0x06 0x00 0x36)
 
         var body = rawRecord[(offset + 2)..];
         if (_decoders.TryGetValue(opcode, out var decoder))
         {
             Interlocked.Increment(ref _decodedHits);
             var prevDepth = _currentDepth;
+            var prevEmitted = _strongEventEmitted;
             _currentDepth = depth;
+            if (depth == 0) _strongEventEmitted = false;
             try
             {
                 decoder.Decode(body, timestampMs, this);
@@ -209,33 +219,34 @@ public sealed class Aion2PacketParser : IPacketParser, IPacketEventSink
             {
                 _currentDepth = prevDepth;
             }
-            return true;
+            var emitted = _strongEventEmitted;
+            if (depth > 0) _strongEventEmitted = prevEmitted || emitted;
+            return emitted;
         }
 
         Interlocked.Increment(ref _unknownOpcodes);
         if (_logger.IsEnabled(LogLevel.Trace))
             _logger.LogTrace("Opcode não mapeado 0x{Op:X4} ({Len} bytes)", opcode, body.Length);
 
-        var opLo = (byte)(opcode & 0xFF);
-        return opLo is 0x36 or 0x37 or 0x38 or 0x8D;
+        return false;
     }
 
-    public void EmitDamage(DamageEvent e) => DamageEventParsed?.Invoke(this, e);
-    public void EmitNickname(NicknameDiscoveredEvent e) => NicknameDiscovered?.Invoke(this, e);
-    public void EmitLocalPlayer(LocalPlayerDiscoveredEvent e) => LocalPlayerDiscovered?.Invoke(this, e);
-    public void EmitMobName(MobNameDiscoveredEvent e) => MobNameDiscovered?.Invoke(this, e);
-    public void EmitNpcTemplate(NpcTemplateDiscoveredEvent e) => NpcTemplateDiscovered?.Invoke(this, e);
-    public void EmitSummonDetected(SummonDetectedEvent e) => SummonDetected?.Invoke(this, e);
-    public void EmitSummonAppeared(SummonAppearedEvent e) => SummonAppeared?.Invoke(this, e);
-    public void EmitNpcAppeared(NpcAppearedEvent e) => NpcAppeared?.Invoke(this, e);
+    public void EmitDamage(DamageEvent e) { _strongEventEmitted = true; DamageEventParsed?.Invoke(this, e); }
+    public void EmitNickname(NicknameDiscoveredEvent e) { _strongEventEmitted = true; NicknameDiscovered?.Invoke(this, e); }
+    public void EmitLocalPlayer(LocalPlayerDiscoveredEvent e) { _strongEventEmitted = true; LocalPlayerDiscovered?.Invoke(this, e); }
+    public void EmitMobName(MobNameDiscoveredEvent e) { _strongEventEmitted = true; MobNameDiscovered?.Invoke(this, e); }
+    public void EmitNpcTemplate(NpcTemplateDiscoveredEvent e) { _strongEventEmitted = true; NpcTemplateDiscovered?.Invoke(this, e); }
+    public void EmitSummonDetected(SummonDetectedEvent e) { _strongEventEmitted = true; SummonDetected?.Invoke(this, e); }
+    public void EmitSummonAppeared(SummonAppearedEvent e) { _strongEventEmitted = true; SummonAppeared?.Invoke(this, e); }
+    public void EmitNpcAppeared(NpcAppearedEvent e) { _strongEventEmitted = true; NpcAppeared?.Invoke(this, e); }
     public void EmitEntityRemoved(EntityRemovedEvent e) => EntityRemoved?.Invoke(this, e);
-    public void EmitHpUpdate(HpUpdateEvent e) => HpUpdateEventParsed?.Invoke(this, e);
-    public void EmitBossSkillCast(BossSkillCastEvent e) => BossSkillCastEventParsed?.Invoke(this, e);
-    public void EmitBossEnrage(BossEnrageEvent e) => BossEnrageDetected?.Invoke(this, e);
-    public void EmitServerClock(ServerClockEvent e) => ServerClockDiscovered?.Invoke(this, e);
-    public void EmitPetCollection(PetCollectionEvent e) => PetCollectionReceived?.Invoke(this, e);
-    public void EmitPetSoulsGained(PetSoulsGainedEvent e) => PetSoulsGained?.Invoke(this, e);
-    public void EmitPetLeveledUp(PetLeveledUpEvent e) => PetLeveledUp?.Invoke(this, e);
+    public void EmitHpUpdate(HpUpdateEvent e) { _strongEventEmitted = true; HpUpdateEventParsed?.Invoke(this, e); }
+    public void EmitBossSkillCast(BossSkillCastEvent e) { _strongEventEmitted = true; BossSkillCastEventParsed?.Invoke(this, e); }
+    public void EmitBossEnrage(BossEnrageEvent e) { _strongEventEmitted = true; BossEnrageDetected?.Invoke(this, e); }
+    public void EmitServerClock(ServerClockEvent e) { _strongEventEmitted = true; ServerClockDiscovered?.Invoke(this, e); }
+    public void EmitPetCollection(PetCollectionEvent e) { _strongEventEmitted = true; PetCollectionReceived?.Invoke(this, e); }
+    public void EmitPetSoulsGained(PetSoulsGainedEvent e) { _strongEventEmitted = true; PetSoulsGained?.Invoke(this, e); }
+    public void EmitPetLeveledUp(PetLeveledUpEvent e) { _strongEventEmitted = true; PetLeveledUp?.Invoke(this, e); }
 
     private sealed class StreamState(bool confirmed)
     {
@@ -243,6 +254,6 @@ public sealed class Aion2PacketParser : IPacketParser, IPacketEventSink
         public bool Confirmed { get; set; } = confirmed;
         public bool Ignored { get; set; }
         public long BytesSeen { get; set; }
-        public int ValidHits { get; set; }
+        public int StrongHits { get; set; }
     }
 }

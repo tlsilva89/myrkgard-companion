@@ -28,7 +28,7 @@ Configuração do usuário (posição do overlay, opções, agenda) fica em `con
 | SHA-256 do instalador | `ba9dbb89466a3208ff20b4bb37c4626421ebefbd31bb12779219e45763a7750d` |
 | Fase | Fases 0–1 concluídas (RE + viabilidade). Backend próprio. UI em andamento (lotes). **Multiplataforma + CI entregues** (sessão #12, ADR-006). Ver `plano-acao/` |
 | Extração / descompilação (histórico) | Extrator próprio `tools/inno67-extract/` (1457/1457 arquivos, SHA-256 OK). ILSpy 11.2 em `build/decompiled/` (não versionado). Usados só como referência de protocolo |
-| Backend | ✅ Próprio (`backend/src/MyrkgardCompanion.*`), 35 testes xUnit verdes + CI verde em Linux e Windows (incluindo decodificador `0x3336` do jogador local) |
+| Backend | ✅ Próprio (`backend/src/MyrkgardCompanion.*`), 36 testes xUnit verdes + CI verde em Linux e Windows (decodificador `0x3336` + proteção contra falso lock em loopback) |
 | Captura Linux | ✅ **Validada ao vivo com o AION 2** (148 eventos de dano, nickname e spawns decodificados). ⏳ Revalidar após correção de snaplen e DPS (achados/08 T6) |
 | Captura Windows | ✅ **Validada ao vivo com o AION 2 real** (processo `AION2`, Npcap no Wi-Fi, DPS + nomes de jogadores + jogador local `0x3336` validados) |
 | UI | 🟡 **Lotes 1, 2, 3 e 4b (parciais)**: overlay (dano/cura, Chefe/Todos, alvos, detalhamento por skill, transparência, persistência, click-through), guia de chefe + enrage, Eventos + alerta da Fenda, Painel + Configurações + bandeja + tema próprio, Pets, Lutas salvas e Treino. **Overlay só aparece com o AION 2 em foco** (Linux X11 e Windows). Próximo: atalhos globais, Roster, Party check |

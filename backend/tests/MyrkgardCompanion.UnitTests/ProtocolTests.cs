@@ -271,6 +271,38 @@ public sealed class ProtocolTests
     }
 
     [Fact]
+    public void Aion2PacketParser_DoesNotFalseLockOnNoisyLoopbackTraffic()
+    {
+        var (parser, _, _) = CreateParser();
+        var events = new List<DamageEvent>();
+        parser.DamageEventParsed += (_, e) => events.Add(e);
+
+        // Simula tráfego local ruidoso em Loopback (HTTP/JSON com ASCII '6'/'7'/'8', 0x0036 e 0x4236)
+        // antes de o jogo enviar qualquer pacote na placa Wi-Fi.
+        var noisyLoopback = Combine(
+            [0x06, 0x00, 0x36],
+            BuildAion2Record(0x4136, [0x01, 0x02]),       // corpo inválido -> decoder rejeita
+            BuildAion2Record(0x4236, [0x01, 0x02]),       // remoção curta não confirma stream
+            BuildAion2Record(0x3136, [0x36, 0x37, 0x38]), // opcode desconhecido terminando em 0x36
+            BuildAion2Record(0x3237, [0x36, 0x37, 0x38]), // opcode desconhecido terminando em 0x37
+            BuildAion2Record(0x3338, [0x36, 0x37, 0x38]), // opcode desconhecido terminando em 0x38
+            Encoding.UTF8.GetBytes("{\"port\":56693,\"id\":678678,\"msg\":\"B6 678 678\"}"));
+
+        parser.ProcessPayload(new CapturedPayload(59219, 56693, noisyLoopback, @"\Device\NPF_Loopback"), 10_000);
+        Assert.Null(parser.LockedDevice);
+
+        // Agora chega o dano real do AION 2 na interface Wi-Fi (porta 13328)
+        var dmg = BuildAion2Record(0x0438, BuildDamage0438Body(
+            targetId: 9001, switchVar: 0x04, actorId: 10506, rawSkill: 16020000,
+            counter: 1, hitType: 3, flagsByte0: 0, damage: 56534));
+        parser.ProcessPayload(new CapturedPayload(Aion2PacketParser.DefaultGamePort, 61767, dmg, @"\Device\NPF_{WIFI}"), 11_000);
+
+        Assert.Equal(@"\Device\NPF_{WIFI}", parser.LockedDevice);
+        Assert.Single(events);
+        Assert.Equal(56534, events[0].Damage);
+    }
+
+    [Fact]
     public void CaptureRecorder_RoundTripsPayloadsToMcap()
     {
         var tempFile = Path.Combine(Path.GetTempPath(), $"myrkgard_test_{Guid.NewGuid():N}.mcap");

@@ -419,3 +419,66 @@ instalado, SharpPcap 6.3.0. Sem o AION 2 instalado nesta máquina. Detalhes da d
   Por isso "overlay em foco" só mantém o estado se o processo `AION2` ainda existe (`Win32ForegroundProbe`).
 * **Pendente:** confirmar com o AION 2 real no Windows o nome do processo (`AION2.exe` visto via Proton),
   a captura via Npcap e o overlay sobre o jogo em tela cheia sem bordas (B-082).
+
+## T20 — Instalação pelo pacote de release no Linux (2026-12-02, sessão #14)
+
+Pacote testado: `MyrkgardCompanion-0.1.5-linux-x64` (binário único self-contained, 51,7 MB, PIE
+stripped), extraído em `~/Games/Apps/`. Ambiente: Arch Linux 7.3.6, KDE Wayland (XWayland),
+`libpcap.so.1` do sistema. Fecha o **B-088**: valida o caminho do usuário final, **sem** o launcher C.
+
+| Teste | Resultado | Como reproduzir |
+|---|---|---|
+| Abre sem .NET instalado no caminho | ✅ painel abre, 7122 skills e 207 pets carregados em ~26 ms | `./MyrkgardCompanion --verbose` |
+| Sem capabilities: mensagem clara | ✅ `Falha ao abrir eno1/lo … PermissionDenied` + `PermissionHint`, e cai em demo | idem, antes do `setcap` |
+| `setcap …+eip` direto no single-file | ✅ `cap_net_admin,cap_net_raw=eip` aplicado e **o app continua abrindo** (secure-execution não quebra o bundle self-contained) | `pkexec setcap cap_net_raw,cap_net_admin+eip <caminho>/MyrkgardCompanion` |
+| Captura real com as capabilities | ✅ `Captura libpcap ativa em 2 interface(s): eno1, lo`, sem demo | `./MyrkgardCompanion --verbose` |
+| Capabilities efetivas no processo | ✅ `cap_net_admin,cap_net_raw+ep` | `getpcaps $(pgrep -f '<pasta>/MyrkgardCompanion')` |
+| Atalho no menu | ✅ `myrkgard-companion.desktop` com `Path=` na pasta do pacote abre com captura ativa | `gtk-launch myrkgard-companion` |
+| Config portátil + migração | ✅ `config/overlay.json` criado ao lado do executável a partir de `~/.config/myrkgard` (posição, trava, região, idioma) | `ls <pasta>/config` |
+
+### Achados
+* **`PermissionHint` cita um script que não existe no pacote:** a mensagem manda rodar
+  `packaging/setup-caps.sh` (`PcapCaptureService.cs:165`), que só existe no repositório. Quem instala pelo
+  release precisa ver o `setcap … +eip` direto no executável. Virou **B-090**.
+* **Queda silenciosa para demo:** sem permissão o app entra em modo demonstração com apenas um `warn` no
+  log; na interface não há aviso de que os números são simulados. Virou **B-091**.
+* **O pacote de release não traz o `steam-launch.sh`:** o wrapper das opções de inicialização da Steam só
+  existe em `packaging/`, amarrado ao layout do repositório (`bin/`, `dist/app/`). Nesta instalação foi
+  escrito à mão, achando o executável irmão. Virou **B-092**.
+* **`setcap` é por arquivo:** cada versão nova do pacote precisa do `setcap` outra vez (o launcher C do
+  repositório existe justamente para não perder as caps a cada publish — ADR-005).
+
+## T21 — Overlay perdia a posição no Alt+Tab (KWin, 2026-12-02, sessão #14)
+
+Relatado com o jogo real: a cada Alt+Tab o overlay voltava no meio da tela e a posição escolhida se
+perdia. Medido com um harness que abre a `OverlayWindow` real contra o KWin e repete o ciclo
+`SetGameVisible(false/true)` da regra de foco (desktop 3840x1080, duas telas de 1920).
+
+| Ciclo | Antes | Depois |
+|---|---|---|
+| 1º Show (config `X=60 Y=900`) | `2643, 576` | `60, 900` |
+| Volta do Alt+Tab (3 ciclos) | `2643, 576` nos três | `60, 900` nos três |
+| `config/overlay.json` ao sair | reescrito para `X=2643 Y=576` | `X=60 Y=900` |
+
+`2643 = 1920 + (1920 − 473) / 2`: o centro exato da segunda tela.
+
+### Causa
+* O KWin **posiciona a janela toda vez que ela é mapeada**, e janela do tipo
+  `_KDE_NET_WM_WINDOW_TYPE_ON_SCREEN_DISPLAY` ele centraliza na tela. Como o overlay some e volta a cada
+  Alt+Tab (regra de foco, B-084), cada `Show` era um mapeamento novo — e um recentramento.
+* A posição pedida **antes** do `Show` é ignorada; depois de mapeada, a janela aceita ser movida (é assim
+  que o arrasto do app funciona).
+* Pior que o salto: o `PositionChanged` do recentramento entrava no débito de gravação e **salvava a
+  posição do gerenciador por cima da do usuário** — por isso a posição original não voltava nunca mais.
+* `USPosition`/`PPosition` em `WM_NORMAL_HINTS` **não resolve**: o KWin ignora para janela OSD (testado e
+  descartado; o Avalonia ainda reescreve esses hints antes de mapear).
+
+### Correção (`OsdWindowSupport`, sessão #14)
+* `ShowKeepingPosition()` / `HideKeepingPosition()`: a posição escolhida pelo usuário é guardada e
+  reposta logo depois do `Show`, de novo no `PositionChanged` enquanto a janela "assenta" (~720 ms) e por
+  um temporizador de reserva, caso o gerenciador responda depois.
+* Enquanto assenta, `PositionChanged` **não** conta como escolha do usuário e `SaveBounds` não grava.
+* `SaveBounds` grava a posição desejada (`OsdWindowSupport.WantedPosition`), nunca a que o gerenciador
+  deu à janela por conta própria.
+* Vale para as três janelas que somem com o foco (overlay, detalhamento, eventos), via
+  `IOverlayHostWindow`.

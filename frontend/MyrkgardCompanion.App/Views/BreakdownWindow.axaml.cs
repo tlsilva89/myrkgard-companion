@@ -6,9 +6,11 @@ using MyrkgardCompanion.App.Core.Platform;
 namespace MyrkgardCompanion.App.Views;
 
 /// <summary>Detalhamento por skill de um jogador (abre ao clicar numa linha do overlay).</summary>
-public partial class BreakdownWindow : Window
+public partial class BreakdownWindow : Window, IOverlayHostWindow
 {
     private readonly OsdWindowSupport _osd;
+
+    public OsdWindowSupport Osd => _osd;
 
     public BreakdownWindow()
     {

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Threading;
 using MyrkgardCompanion.App.Core.Config;
 
 namespace MyrkgardCompanion.App.Core.Platform;
@@ -10,7 +11,8 @@ namespace MyrkgardCompanion.App.Core.Platform;
 ///  * comportamento nativo de overlay pela <see cref="IOverlayWindowInterop"/> do sistema
 ///    (X11/XWayland: tipo OSD + XShape; Windows: WS_EX_NOACTIVATE + WS_EX_TRANSPARENT);
 ///  * arrastar/redimensionar feitos pelo app quando o gerenciador de janelas não faz (OSD no KWin);
-///  * "ilhas" clicáveis com o resto da janela deixando o mouse passar (click-through).
+///  * "ilhas" clicáveis com o resto da janela deixando o mouse passar (click-through);
+///  * posição preservada quando a janela some e volta (regra de foco do Alt+Tab).
 /// Com --overlay=normal, ou sem suporte nativo, delega tudo ao gerenciador de janelas.
 /// </summary>
 public sealed class OsdWindowSupport : IDisposable
@@ -25,17 +27,83 @@ public sealed class OsdWindowSupport : IDisposable
     private Size _startSize;
     private bool _disposed;
 
+    // Posição escolhida pelo usuário e correção depois do Show (ver ShowKeepingPosition).
+    private PixelPoint _wanted;
+    private bool _hasWanted;
+    private DispatcherTimer? _settle;
+    private int _settleTicks;
+
     /// <summary>Deve ser chamado no construtor da janela, depois de InitializeComponent e antes do Show.</summary>
     public OsdWindowSupport(Window window)
     {
         _window = window;
         if (AppOptions.Current.OverlayMode == "osd")
             _native = OverlayPlatform.TryAttach(window);
+        window.PositionChanged += (_, _) =>
+        {
+            // Enquanto a janela assenta depois do Show, mexida do gerenciador não é escolha do usuário: desfaz.
+            if (_settleTicks > 0)
+            {
+                if (window.Position != _wanted) window.Position = _wanted;
+                return;
+            }
+            if (window.IsVisible) RememberPosition();
+        };
         window.Closed += (_, _) => Dispose();
     }
 
     public bool IsOsd => _native is not null;
     private bool ManualDrag => _native?.NeedsManualDrag ?? false;
+
+    /// <summary>Última posição escolhida pelo usuário (vale também com a janela escondida).</summary>
+    public PixelPoint WantedPosition => _hasWanted ? _wanted : _window.Position;
+
+    /// <summary>Verdadeiro enquanto a janela assenta depois de um Show: não é hora de salvar a posição.</summary>
+    public bool IsSettlingPosition => _settleTicks > 0;
+
+    /// <summary>Guarda a posição atual como a escolhida pelo usuário.</summary>
+    public void RememberPosition() => SetWantedPosition(_window.Position);
+
+    /// <summary>Define a posição desejada (ex.: a restaurada da configuração).</summary>
+    public void SetWantedPosition(PixelPoint position)
+    {
+        _wanted = position;
+        _hasWanted = true;
+    }
+
+    /// <summary>
+    /// Exibe a janela mantendo a posição. Pela regra de foco o overlay some e volta a cada Alt+Tab, e o
+    /// KWin posiciona a janela OSD <b>toda vez que ela é mapeada</b> — no meio da tela —, ignorando a
+    /// posição pedida antes do Show (e o hint USPosition de WM_NORMAL_HINTS). Depois de mapeada ela aceita
+    /// ser movida: a posição é reposta assim que o gerenciador mexe nela (PositionChanged) e reaplicada
+    /// por alguns frames, porque o posicionamento pode chegar depois do Show. Sem isso o overlay reaparecia
+    /// no centro e essa posição ainda era salva por cima da escolhida pelo usuário.
+    /// </summary>
+    public void ShowKeepingPosition()
+    {
+        if (!_hasWanted)
+        {
+            _window.Show();
+            return;
+        }
+        _settleTicks = 12; // ~720 ms
+        _window.Show();
+        _window.Position = _wanted;
+        _settle ??= new DispatcherTimer(TimeSpan.FromMilliseconds(60), DispatcherPriority.Background, (_, _) =>
+        {
+            if (_window.Position != _wanted) _window.Position = _wanted;
+            if (--_settleTicks <= 0) _settle!.Stop();
+        });
+        _settle.Start();
+    }
+
+    /// <summary>Guarda a posição e esconde a janela.</summary>
+    public void HideKeepingPosition()
+    {
+        if (_settleTicks > 0) { _settleTicks = 0; _settle?.Stop(); }
+        else RememberPosition();
+        _window.Hide();
+    }
 
     public void BeginMove(PointerPressedEventArgs e)
     {
@@ -125,6 +193,7 @@ public sealed class OsdWindowSupport : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        _settle?.Stop();
         _native?.Dispose();
     }
 }

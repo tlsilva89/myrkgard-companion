@@ -8,10 +8,12 @@ using MyrkgardCompanion.App.ViewModels;
 namespace MyrkgardCompanion.App.Views;
 
 /// <summary>Janela de eventos (Fenda, cerco, chefes do Abismo e de campo).</summary>
-public partial class EventsWindow : Window
+public partial class EventsWindow : Window, IOverlayHostWindow
 {
     private readonly OsdWindowSupport _osd;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
+
+    public OsdWindowSupport Osd => _osd;
 
     public EventsWindow()
     {

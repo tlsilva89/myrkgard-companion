@@ -14,7 +14,7 @@ using MyrkgardCompanion.Domain.Interfaces;
 namespace MyrkgardCompanion.App.Views;
 
 /// <summary>Overlay de DPS do Myrkgard Companion com suporte OSD/click-through (X11/XWayland e Windows).</summary>
-public partial class OverlayWindow : Window
+public partial class OverlayWindow : Window, IOverlayHostWindow
 {
     private readonly OsdWindowSupport _osd;
     private readonly OverlaySettingsStore? _settings;
@@ -27,6 +27,8 @@ public partial class OverlayWindow : Window
     private readonly DispatcherTimer _saveDebounce = new() { Interval = TimeSpan.FromMilliseconds(800) };
 
     public OverlayWindow() : this(null, null, null, null, null) { }
+
+    public OsdWindowSupport Osd => _osd;
 
     public OverlayWindow(OverlaySettingsStore? settings, ISkillIconService? icons, EventsService? events,
         IKiskTimersClient? timers, CustomEventsStore? custom)
@@ -50,8 +52,26 @@ public partial class OverlayWindow : Window
             };
 
         _saveDebounce.Tick += (_, _) => { _saveDebounce.Stop(); SaveBounds(); };
-        PositionChanged += (_, _) => { _saveDebounce.Stop(); _saveDebounce.Start(); };
-        Opened += (_, _) => { Console.WriteLine("[overlay] " + _osd.Describe()); ApplyInputRegion(); };
+        PositionChanged += (_, _) =>
+        {
+            // Reposicionamento do gerenciador de janelas (Show depois do Alt+Tab) não vira posição salva.
+            if (_osd.IsSettlingPosition || !IsVisible) return;
+            _saveDebounce.Stop();
+            _saveDebounce.Start();
+        };
+        var firstOpen = true;
+        Opened += (_, _) =>
+        {
+            // Opened dispara a cada Show (o overlay some e volta com o foco do jogo).
+            if (firstOpen)
+            {
+                firstOpen = false;
+                Console.WriteLine("[overlay] " + _osd.Describe());
+                // Sem posição salva, a primeira escolhida pelo gerenciador de janelas vira a desejada.
+                if (_settings?.Current is not { X: not null, Y: not null }) _osd.RememberPosition();
+            }
+            ApplyInputRegion();
+        };
         SizeChanged += (_, _) => { ApplyInputRegion(); _saveDebounce.Stop(); _saveDebounce.Start(); };
         Closing += (_, _) =>
         {
@@ -73,8 +93,17 @@ public partial class OverlayWindow : Window
         if (_eventsWindow is not null) windows.Add(_eventsWindow);
         foreach (var w in windows)
         {
-            if (visible && !w.IsVisible) w.Show();
-            else if (!visible && w.IsVisible) w.Hide();
+            var osd = (w as IOverlayHostWindow)?.Osd;
+            if (visible && !w.IsVisible)
+            {
+                if (osd is not null) osd.ShowKeepingPosition();
+                else w.Show();
+            }
+            else if (!visible && w.IsVisible)
+            {
+                if (osd is not null) osd.HideKeepingPosition();
+                else w.Hide();
+            }
         }
     }
 
@@ -155,15 +184,20 @@ public partial class OverlayWindow : Window
         if (_settings?.Current is not { } s) return;
         Width = Math.Max(MinWidth, s.Width);
         Height = Math.Max(MinHeight, s.Height);
-        if (s.X is { } x && s.Y is { } y) Position = new PixelPoint(x, y);
+        if (s.X is not { } x || s.Y is not { } y) return;
+        var position = new PixelPoint(x, y);
+        Position = position;
+        // Posição desejada, para repor depois de cada Show: o KWin recentra a janela OSD ao mapeá-la.
+        _osd.SetWantedPosition(position);
     }
 
     private void SaveBounds()
     {
-        if (_settings is null) return;
+        if (_settings is null || _osd.IsSettlingPosition) return;
         var s = _settings.Current;
-        s.X = Position.X;
-        s.Y = Position.Y;
+        // A posição do usuário, não a que o gerenciador de janelas por acaso deu à janela.
+        s.X = _osd.WantedPosition.X;
+        s.Y = _osd.WantedPosition.Y;
         s.Width = Width;
         s.Height = Height;
         _settings.Save();

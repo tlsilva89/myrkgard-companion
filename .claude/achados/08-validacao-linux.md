@@ -180,3 +180,42 @@ Entregue (snapshot headless com encontro de exemplo + overlay ao vivo iniciado s
 **Deferido dentro do Lote 2** (ambos Pro, exigem mais infraestrutura): alerta sonoro de mecânica / "saia daí"
 (`MechanicAlertMonitor` + sistema de som + contexto de instância) e medidor de stagger (`StaggerTracker`).
 Registrados no backlog. Precisa de validação do usuário com um chefe que tenha guia.
+
+## T12 — Lote 3 (eventos e timers) (2026-12-01 21:54)
+
+Entregue (snapshots headless em demo + overlay ao vivo iniciado sem erros):
+* **Janela de Eventos** (livre de ver): seletor de datacenter (7 regiões, `GameRegionExtensions.All`),
+  seções "ACONTECENDO AGORA" e "A SEGUIR" com nome, local, dia/hora local e contagem ("em 1h07"),
+  cor por tipo (Fenda/Cerco/Abismo/Chefe de campo/Shugo/Invasão) e rodapé com o fuso do servidor.
+  Abre pelo botão de calendário no cabeçalho do overlay. Janela OSD (fica sobre o jogo).
+* **Chip de alerta da Fenda Espaço-Temporal** no overlay (**livre** — `UpdateRiftAlert`, MainViewModel.cs:2160,
+  não tem Feature gate): "Fenda em MM:SS" e "FENDA ABERTA MM:SS", com antecedência configurável (padrão 10 min).
+* `EventsService` (Hosting): porta do relógio do servidor (MainViewModel.cs:2091-2112) —
+  `DataRepository.GetServerClock` → `SetLiveServerClock`; `TryTakeStableServerClock` → `SetRememberedServerClock`.
+  Sem relógio, a agenda fica vazia e a janela mostra o mesmo aviso do original ("entre uma vez neste datacenter").
+* Preferências novas em `~/.config/myrkgard/overlay.json`: `Region` (padrão **LA** = Global · América do Sul),
+  `RiftAlertEnabled`, `RiftAlertMinutes`.
+* `event_schedules.json` carregado ao vivo: **TW=14, Global=10** eventos.
+* Demo: `EventsService.SeedDemoClock` fixa um relógio lembrado (offset local) para a agenda mostrar exemplos;
+  ao vivo o relógio vem do jogo.
+
+**Importante — a lista é livre, os BANNERS de alerta de cerco/Abismo são Pro** (`Feature.EventAlerts`,
+MainViewModel.cs:2489). Só a Fenda é livre. Os alertas Pro ficam para o entitlement (B-045).
+**Deferido:** timers dinâmicos de chefe de campo (`FieldBossTimerTracker.KnownSpawnTimes`, hoje passo `null`)
+e alertas sonoros. Precisa de validação do usuário com o jogo aberto (o relógio do servidor vem do jogo).
+
+### T12b — CORREÇÃO de licenciamento na janela de Eventos (2026-12-01)
+
+Ao preparar o Lote 4 descobri que **eu havia liberado conteúdo Pro sem querer** no T12. Evidência no
+original: a página de Timers do Dashboard fica sob `ProBlurOverlay IsLocked="{Binding IsEventsLocked}"`
+(DashboardWindow.xaml:2978), com `IsEventsEnabled => IsEnabled(Feature.PerBossHistory)`
+(DashboardViewModel.cs:627) e a nota *"Siege, Abyss boss and Shugo Festival timers are part of AionFlex Pro"*
+(:1606). Só a **Fenda** é livre (o `UpdateRiftAlert` não tem gate).
+
+Minha janela listava cerco, Abismo, Shugo e Invasão no plano gratuito. **Corrigido:** `EventsService`
+agora filtra por `Feature.PerBossHistory` — sem Pro devolve **apenas as Fendas** (que vêm de outro caminho,
+`GetUpcomingRifts`, grade de 3 em 3 h, e não do `event_schedules.json`) e marca `ProTimersLocked`, com a
+janela mostrando o aviso "CERCO, ABISMO, SHUGO E INVASÃO · PRO". Validado em snapshot: lista só Fendas.
+
+**Lição para os próximos lotes:** verificar o gate de CADA recurso antes de construir, não por lote.
+Vários `IsAvailable` ficam nos *controllers* da UI (`AionFlex.UI.Services`), não no Core.

@@ -16,7 +16,9 @@ public sealed record EventsSnapshot(
     string? ServerClockLabel,
     string? UnavailableReason,
     IReadOnlyList<EventOccurrence> Upcoming,
-    RiftAlert Rift);
+    IReadOnlyList<RiftOccurrence> Rifts,
+    RiftAlert Rift,
+    bool ProTimersLocked);
 
 /// <summary>
 /// Eventos e timers (Lote 3): Fenda Espaço-Temporal, cerco, chefes do Abismo, chefes de campo.
@@ -25,19 +27,25 @@ public sealed record EventsSnapshot(
 ///     SetRememberedServerClock (MainViewModel.cs:2091-2112). Sem relógio (jogo nunca aberto na região),
 ///     a agenda fica vazia e devolve o mesmo aviso do original.
 ///   * alerta de rift: UpdateRiftAlert (:2160) — LIVRE.
-/// A LISTA de eventos não tem Feature gate (é livre de ver). Os BANNERS de alerta de cerco/Abismo no
-/// overlay é que são Pro (EventAlerts); ficam para o controle do entitlement (B-045).
+/// **Licenciamento (regra 1):** no original a página de Timers é Pro — fica sob um `ProBlurOverlay`
+/// (`IsEventsLocked`, DashboardViewModel.cs:627/635, DashboardWindow.xaml:2978) com a nota
+/// "Siege, Abyss boss and Shugo Festival timers are part of AionFlex Pro" (:1606). Só a **Fenda** é livre
+/// (o alerta de rift não tem gate). Portanto, sem entitlement este serviço devolve **apenas ocorrências de
+/// Fenda** e marca <c>ProTimersLocked</c>; cerco, chefes do Abismo, Shugo e Invasão só com Pro.
 /// </summary>
 public sealed class EventsService
 {
     private readonly IEventSchedulerService _scheduler;
     private readonly IDataRepository _repo;
+    private readonly IFeatureGate _features;
     private readonly ILogger<EventsService> _logger;
 
-    public EventsService(IEventSchedulerService scheduler, IDataRepository repo, ILogger<EventsService> logger)
+    public EventsService(IEventSchedulerService scheduler, IDataRepository repo, IFeatureGate features,
+        ILogger<EventsService> logger)
     {
         _scheduler = scheduler;
         _repo = repo;
+        _features = features;
         _logger = logger;
     }
 
@@ -68,12 +76,20 @@ public sealed class EventsService
     {
         SyncServerClock();
         var clock = _scheduler.GetServerClock(region);
-        var upcoming = _scheduler.GetUpcomingEventOccurrences(region, 7);
+        var all = _scheduler.GetUpcomingEventOccurrences(region, 7);
         var rift = BuildRiftAlert(region, riftAlertEnabled, riftAlertMinutes);
         var reason = clock is null
             ? "Horário do servidor ainda desconhecido: entre uma vez neste datacenter e o medidor lê do jogo."
             : null;
-        return new EventsSnapshot(region, region.DisplayName(), clock is not null, clock?.Label, reason, upcoming, rift);
+
+        // Sem Pro, a lista de eventos (cerco/Abismo/Shugo/Invasão) não é mostrada — ver nota acima.
+        // As Fendas vêm de outro caminho (grade de horários, não do event_schedules.json) e são livres.
+        var proTimers = _features.IsEnabled(Feature.PerBossHistory);
+        var upcoming = proTimers ? all : Array.Empty<EventOccurrence>();
+        var rifts = _scheduler.GetUpcomingRifts(region, 2);
+
+        return new EventsSnapshot(region, region.DisplayName(), clock is not null, clock?.Label, reason,
+            upcoming, rifts, rift, ProTimersLocked: !proTimers);
     }
 
     /// <summary>Para o modo demo: fixa um relógio lembrado na região, para a agenda mostrar exemplos.</summary>

@@ -42,10 +42,10 @@ Legenda do port: ✅ funciona · 🟡 parcial · ⬜ não portado
 | | Enrage / stagger | Timer de enrage, medidor de stagger (`StaggerMeter`) | 🟡 Lote 2 (enrage = chip Pro bloqueado; stagger deferido) |
 | | Perigos no chão | Alerta sonoro (`gtfo.mp3`) | ⬜ |
 | | Painel de mecânicas | `MechanicsPanelWindow`, `mechanics_sheets.json` | ⬜ |
-| **Eventos** | Fenda Espaço-Temporal | Contagem regressiva + banner de alerta configurável | ⬜ |
-| | Cerco de Artefato / chefes do Abismo (Pro) | Banners vermelho/violeta, horários do próprio jogo | ⬜ |
-| | Chefes de mundo e de campo | Timers diários e semanais (`FieldBossPanel`, `field_bosses.json`) | ⬜ |
-| | Fuso local por região | Coreia, Taiwan, Global/EU | ⬜ |
+| **Eventos** | Fenda Espaço-Temporal | Contagem regressiva + banner de alerta configurável | ✅ Lote 3 (livre) |
+| | Cerco de Artefato / chefes do Abismo (Pro) | Banners vermelho/violeta, horários do próprio jogo | 🟡 Lote 3 (listados na janela; banners são Pro) |
+| | Chefes de mundo e de campo | Timers diários e semanais (`FieldBossPanel`, `field_bosses.json`) | 🟡 Lote 3 (na agenda; timers dinâmicos deferidos) |
+| | Fuso local por região | Coreia, Taiwan, Global/EU | ✅ Lote 3 (7 datacenters) |
 | **Sessões** | Lutas de chefe salvas automaticamente | Por personagem: instância, data, kill. Busca, cópia e exclusão | ⬜ |
 | | Histórico por chefe e entre sessões | `PerBossHistory`, `CrossSession`, `SkillRotation` | ⬜ |
 | | Relatório de luta | `FightReportView`, `DamagePerTargetWindow`, `TargetDetailWindow` | ⬜ |
@@ -129,3 +129,34 @@ eventos do parser e fazer a UI):
 
 **C. Dependem de login/licença (ADR-004 / B-045):** tudo que é Pro ou controlado por `Feature`,
 upload de perfil e entitlement.
+
+
+## Mapa de gating por recurso (verificado no código, 2026-12-01)
+
+Fonte: `IsEnabled(Feature.X)` nos ViewModels e nos `*Controller.IsAvailable` de `AionFlex.UI.Services`.
+
+| Recurso | Feature que controla | Livre? |
+|---|---|---|
+| Medidor de DPS, linhas da party | `PartyOverlay` (5 linhas grátis, 10 com Pro) | ✅ parcial |
+| Detalhamento por skill, medidor de cura, Chefe/Todos | — | ✅ livre |
+| Guia de chefe (banner) | — (só `Settings.BossGuideEnabled`) | ✅ livre |
+| **Fenda Espaço-Temporal** (alerta + horários) | — | ✅ livre |
+| Roster, Pets/farm, Party check, Hotkeys, Checklist (VM) | — nos controllers | ✅ livre |
+| Timer de enrage, alertas de mecânica, "saia daí" | `MechanicsAlerts` | ❌ Pro |
+| **Barra de procs, timers de skill, cooldowns** | `DefenseAnalytics` | ❌ Pro |
+| **Floater de AP** | `PvpMode` | ❌ Pro |
+| Timers de cerco/Abismo/Shugo/Invasão (página) | `PerBossHistory` | ❌ Pro |
+| Banners de alerta desses eventos + chefes de campo | `EventAlerts` | ❌ Pro |
+| Lutas salvas / histórico | `SessionHistory` | ❌ Pro |
+| Treino e comparação A/B | `Training` | ❌ Pro |
+| Defesa / precisão / rotação | `DefenseAnalytics` / `AccuracyAnalytics` / `SkillRotation` | ❌ Pro |
+| Stagger | `StaggerMeter` | ❌ Pro |
+| Detalhes do jogador, página de Pets | `PlayerDetails` | ❌ Pro |
+| Inspeção de gear | `GearInspect` | ❌ Pro |
+| Checklist (página do Dashboard) | `Checklist` | ❌ Pro |
+| Temas de overlay | `OverlayAppearance` | ❌ Pro |
+| PvP | `PvpMode` | ❌ Pro |
+
+**Consequência para o plano de lotes:** o Lote 4 inteiro (procs, cooldowns, timers de skill, AP) é Pro.
+O que resta de livre: Roster, Pets/farm, Party check, atalhos globais, bandeja, idioma e a casca do
+Dashboard com Configurações.

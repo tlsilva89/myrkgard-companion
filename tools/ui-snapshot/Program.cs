@@ -35,6 +35,9 @@ services.AddSingleton<OverlayViewModel>();
 using var sp = services.BuildServiceProvider();
 PipelineStartup.LoadGameDataAsync(sp).GetAwaiter().GetResult();
 
+// view "rift": antecedência grande para o chip de fenda entrar na janela de alerta (rifts são de 3 em 3 h)
+if (view == "rift") sp.GetRequiredService<OverlaySettingsStore>().Current.RiftAlertMinutes = 240;
+
 var vm = sp.GetRequiredService<OverlayViewModel>();
 if (view == "healing") vm.IsHealingView = true;
 if (view == "boss") vm.IsBossOnly = true;

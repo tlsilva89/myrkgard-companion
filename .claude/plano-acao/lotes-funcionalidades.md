@@ -8,11 +8,12 @@ Até lá, o `FreeTierFeatureGate` responde "não" para todos e o recurso fica oc
 |---|---|---|---|
 | **1 — Medidor completo** | Controle de plano (free); overlay persistente (posição, tamanho, trava, transparência); modo Chefe/Todos + troca de alvo + nome do mob; **detalhamento por skill** ao clicar; **medidor de cura** | livre | ✅ entregue 2026-11-30 (achados/08 T10); aguardando teste do usuário no jogo |
 | 2 — Chefes e mecânicas | **Guia de chefe (banner)** ✅ livre; **enrage** ✅ (chip bloqueado Pro). Deferido: alerta de mecânica/TTS, "saia daí", stagger (Pro, +som/instância) | `MechanicsAlerts`/`StaggerMeter` (Pro) | 🟡 parcial 2026-11-30 (achados/08 T11) |
-| 3 — Eventos e timers | Fenda Espaço-Temporal (banner), cerco, chefes do Abismo, chefes de campo, "acontecendo agora", fuso por região | Fenda livre(?); `EventAlerts` (Pro) | ⬜ |
-| 4 — Janelas de combate | Barra de procs (5 estilos), timers de skill, cooldowns, floater de AP | livre | ⬜ |
+| 3 — Eventos e timers | **Janela de Eventos** ✅ (livre: lista, regiões, fuso, "agora"/"a seguir") + **chip de alerta da Fenda** ✅ livre. Deferido: banners Pro de cerco/Abismo, timers dinâmicos de chefe de campo, sons | Fenda **livre**; `EventAlerts` (Pro) só para os banners de cerco/Abismo | 🟡 parcial 2026-12-01 (achados/08 T12) |
+| 4 — Janelas de combate | Barra de procs (5 estilos), timers de skill, cooldowns, floater de AP | ❌ **TUDO Pro** (`DefenseAnalytics`; AP = `PvpMode`) — verificado 2026-12-01 | ⬜ bloqueado por B-045 |
 | 5 — Sessões e progresso | Lutas salvas, histórico por chefe, recorde pessoal, relatório de luta, defesa/precisão, rotação | `SessionHistory`/`PerBossHistory`/`DefenseAnalytics`/`AccuracyAnalytics`/`SkillRotation` (Pro) | ⬜ |
 | 6 — Treino | Boneco de treino, runs, comparação A/B, comparar dois jogadores | `Training` (Pro) | ⬜ |
 | 7 — Personagem e rotina | Roster/carteira, checklist, pets/farm, detalhes do jogador, inspeção de gear, party check | `Checklist`/`PlayerDetails`/`GearInspect` (Pro) | ⬜ |
-| 8 — Dashboard e sistema | Dashboard (início, busca Ctrl K), configurações, temas, atalhos globais, tray, idiomas | `OverlayAppearance` (Pro) | ⬜ |
+| **4b — Livres restantes (reordenado)** | Casca do Dashboard + Configurações, bandeja, atalhos globais, idioma, Roster, Pets/farm, Party check | livre | ⬜ **próximo** |
+| 8 — Dashboard e sistema | Busca Ctrl K, temas de overlay | `OverlayAppearance` (Pro) | ⬜ |
 | 9 — Conta | Login Firebase, plano/entitlement, upload com consentimento | — | ⬜ depende do ADR-004 |
 | 10 — PvP | Placar, rivais, sessões PvP, boards | `PvpMode` (Pro) | ⬜ |

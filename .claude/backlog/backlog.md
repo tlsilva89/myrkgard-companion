@@ -34,6 +34,14 @@ Status: `TODO` · `DOING` · `DONE` · `BLOCKED`. Prioridade: P0 (bloqueia a fas
 | B-052 | P2 | Medidor de stagger (`StaggerTracker`) — aba/painel. Pro (StaggerMeter) | TODO |
 | B-053 | P2 | TTS do guia de chefe via speech-dispatcher (substitui System.Speech). Pro | TODO |
 
+## Lote 3 — eventos e timers
+| ID | P | Item | Status |
+|---|---|---|---|
+| B-060 | P1 | Janela de Eventos (regiões, agora/a seguir, fuso) + chip de alerta da Fenda | DONE 2026-12-01 |
+| B-061 | P1 | Banners Pro de cerco/Abismo/Shugo/Invasão no overlay (`EventAlerts`) | TODO (aguarda B-045) |
+| B-062 | P2 | Timers dinâmicos de chefe de campo (`FieldBossTimerTracker.KnownSpawnTimes` no agendador) | TODO |
+| B-063 | P2 | Sons de alerta (Fenda/cerco/mecânica) via speech-dispatcher ou arquivo | TODO |
+
 ## Fase 3/4 — UI (Avalonia, .NET 10)
 | ID | P | Item | Status |
 |---|---|---|---|

@@ -51,6 +51,8 @@ public sealed partial class EventsViewModel : ObservableObject
     [ObservableProperty] private string _clockLabel = string.Empty;
     [ObservableProperty] private bool _hasOnNow;
     [ObservableProperty] private bool _hasUpcoming;
+    /// <summary>Sem Pro, cerco/Abismo/Shugo/Invasão não são listados (como o ProBlurOverlay do original).</summary>
+    [ObservableProperty] private bool _proTimersLocked;
 
     partial void OnSelectedRegionChanged(RegionOption value)
     {
@@ -64,20 +66,32 @@ public sealed partial class EventsViewModel : ObservableObject
         var snap = _events.GetSnapshot(SelectedRegion.Region,
             _settings.Current.RiftAlertEnabled, _settings.Current.RiftAlertMinutes);
 
+        ProTimersLocked = snap.ProTimersLocked;
         ServerClockKnown = snap.ServerClockKnown;
         UnavailableReason = snap.UnavailableReason ?? string.Empty;
         ClockLabel = snap.ServerClockLabel ?? string.Empty;
 
-        var active = snap.Upcoming.Where(o => o.IsActive).ToList();
-        var soon = snap.Upcoming.Where(o => !o.IsActive && !o.IsPast).OrderBy(o => o.TimeUntilStart).Take(40).ToList();
+        // Fendas (livres) + eventos do arquivo (só com Pro), numa lista só, ordenada pelo que vem primeiro.
+        var items = snap.Rifts
+            .Where(r => !r.IsPast)
+            .Select(r => new Item("Fenda Espaço-Temporal", nameof(GameEventType.Rift), string.Empty,
+                r.LocalStart, r.IsActive, r.TimeUntilStart))
+            .Concat(snap.Upcoming
+                .Where(o => !o.IsPast)
+                .Select(o => new Item(o.Name, o.Type.ToString(), o.Location ?? string.Empty,
+                    o.LocalStart, o.IsActive, o.TimeUntilStart)))
+            .ToList();
 
-        Sync(OnNow, active);
-        Sync(Upcoming, soon);
+        Sync(OnNow, items.Where(i => i.IsActive).OrderBy(i => i.Start).ToList());
+        Sync(Upcoming, items.Where(i => !i.IsActive).OrderBy(i => i.Until).Take(40).ToList());
         HasOnNow = OnNow.Count > 0;
         HasUpcoming = Upcoming.Count > 0;
     }
 
-    private static void Sync(ObservableCollection<EventRowViewModel> target, List<EventOccurrence> src)
+    private readonly record struct Item(string Name, string Kind, string Location, DateTime Start,
+        bool IsActive, TimeSpan Until);
+
+    private static void Sync(ObservableCollection<EventRowViewModel> target, List<Item> src)
     {
         while (target.Count < src.Count) target.Add(new EventRowViewModel());
         while (target.Count > src.Count) target.RemoveAt(target.Count - 1);
@@ -86,12 +100,11 @@ public sealed partial class EventsViewModel : ObservableObject
             var o = src[i];
             var row = target[i];
             row.Name = o.Name;
-            row.Kind = o.Type.ToString();
-            row.Location = o.Location ?? string.Empty;
-            row.DayTime = DayTime(o.LocalStart);
+            row.Kind = o.Kind;
+            row.Location = o.Location;
+            row.DayTime = DayTime(o.Start);
             row.IsActive = o.IsActive;
-            row.IsNext = o.IsNext;
-            row.Countdown = o.IsActive ? "AGORA" : Countdown(o.TimeUntilStart);
+            row.Countdown = o.IsActive ? "AGORA" : Countdown(o.Until);
         }
     }
 

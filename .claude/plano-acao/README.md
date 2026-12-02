@@ -27,6 +27,8 @@ Detalhes: [fase-2-plataforma.md](fase-2-plataforma.md), [fase-3-4-ui.md](fase-3-
 
 | Data | Sessão | Resultado |
 |---|---|---|
+| 2026-12-01 | #3 | **Correção de licenciamento**: a janela de Eventos listava cerco/Abismo/Shugo/Invasão no plano gratuito; são Pro (`PerBossHistory`). Agora só Fenda + aviso. Mapa de gating por recurso em achados/10. Descoberto que o Lote 4 inteiro é Pro → plano reordenado (lote 4b: livres restantes) |
+| 2026-12-01 | #2 | **Lote 3 parcial**: `EventsService` (relógio do servidor + agenda), janela de Eventos (7 datacenters, agora/a seguir, fuso) e chip de alerta da Fenda no overlay — tudo livre. Banners Pro de cerco/Abismo e timers dinâmicos de chefe de campo deferidos |
 | 2026-11-30 | #1j | **Lote 2 parcial**: banner de guia de chefe (livre) + chip de enrage bloqueado (Pro), via BossEncounterService espelhando o MainViewModel. EntityLifeRebaser → DI compartilhado. Alerta de mecânica/stagger deferidos (Pro) |
 | 2026-11-30 | #1i | Usuário pediu todas as funcionalidades, por lotes, PvE primeiro. Plano em lotes criado. **Lote 1 entregue** (gate gratuito, persistência, Chefe/Todos, alvos, detalhamento por skill, cura). Achados: repositórios precisam de ReloadAsync + cwd |
 | 2026-11-30 | #1h | Marca própria **Myrkgard**: título do overlay, janela, menu e ícone SVG próprio (substitui o ícone do AionFlex) |

@@ -1,6 +1,8 @@
 # ADR-001 — Reusar os assemblies originais de backend
 
-**Status:** Aceito (2026-11-30) · **Validação:** achados/08 T1
+**Status:** ⛔ SUBSTITUÍDO (2026-12-02). O projeto passou a ter backend 100% próprio (`backend/src/MyrkgardCompanion.*`), sem carregar DLLs `AionFlex.*`. Mantido como histórico. Ver ADR-006.
+
+~~Aceito (2026-11-30) · Validação: achados/08 T1~~
 
 ## Contexto
 Core, Application e Infrastructure têm como alvo `net8.0` puro e somam ~890 arquivos C#. O parsing

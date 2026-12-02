@@ -337,7 +337,7 @@
                   <TextBlock Text="INTERFACES DE REDE" Classes="h" />
                   <Border Classes="card">
                     <Grid ColumnDefinitions="*,Auto">
-                      <TextBlock Classes="lbl" Text="Interfaces monitoradas (libpcap)" />
+                      <TextBlock Classes="lbl" Text="Interfaces monitoradas (libpcap/Npcap)" />
                       <TextBlock Grid.Column="1" Classes="val" Text="{Binding Devices}" />
                     </Grid>
                   </Border>
@@ -609,7 +609,8 @@
                           <Run Text="{Binding OpacityPercent}" /><Run Text="%" />
                         </TextBlock>
                       </Grid>
-                      <CheckBox IsChecked="{Binding HideWhenUnfocused}" Content="Esconder o overlay no Alt+Tab (mantendo esta janela desktop visível na segunda tela)" />
+                      <TextBlock Classes="lbl" TextWrapping="Wrap" Opacity="0.75"
+                                 Text="O overlay aparece somente com o AION 2 em foco e some no Alt+Tab. Esta janela continua visível (ex.: na segunda tela)." />
                     </StackPanel>
                   </Border>
 
@@ -636,7 +637,7 @@
                       <TextBlock FontSize="12.5" TextWrapping="Wrap" Foreground="{StaticResource AfCreamDimBrush}"
                                  Text="Reúne medidor de DPS/cura em tempo real, histórico local em SQLite com Recordes Pessoais (PB), modo treino com comparação A/B, Atlas de Pets com mapa interativo de spawns e Kibelisks, guia de chefe com timer de enrage e agenda integrada ao Myrkgard-Aion2." />
                       <TextBlock FontSize="12.5" TextWrapping="Wrap" Foreground="{StaticResource AfCreamDimBrush}"
-                                 Text="Opera exclusivamente por captura passiva de rede (libpcap): não injeta código, não lê memória e não modifica arquivos do jogo." />
+                                 Text="Opera exclusivamente por captura passiva de rede (libpcap no Linux, Npcap no Windows): não injeta código, não lê memória e não modifica arquivos do jogo." />
                       <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Classes="lbl" Text="Versão" />
                         <TextBlock Grid.Column="1" Classes="val" Text="{Binding Version}" />

@@ -1,6 +1,10 @@
 # Lotes de funcionalidades (pedido do usuário em 2026-11-30: "todas as funcionalidades, por lotes, PvE primeiro")
 
 Inventário completo e localização da lógica: `achados/10-recursos-do-app.md`.
+
+> **Atualização 2026-12-02:** não existe mais `IFeatureGate`/entitlement no código (backend próprio). O que
+> continua bloqueado como "Pro" na interface aguarda a decisão **B-045**. O código já tem Lutas salvas e
+> Treino A/B (lotes 5 e 6 parciais, B-092). O overlay agora só aparece com o AION 2 em foco (B-084).
 Regra 1: recursos controlados por `Feature` só aparecem com o entitlement ligado (B-045 / ADR-004).
 Até lá, o `FreeTierFeatureGate` responde "não" para todos e o recurso fica oculto ou bloqueado, como no plano gratuito.
 

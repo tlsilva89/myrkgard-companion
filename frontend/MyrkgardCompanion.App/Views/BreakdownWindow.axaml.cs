@@ -1,7 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using MyrkgardCompanion.App.Core.Layout;
+using MyrkgardCompanion.App.Core.Platform;
 
 namespace MyrkgardCompanion.App.Views;
 

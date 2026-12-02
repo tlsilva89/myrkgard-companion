@@ -12,7 +12,7 @@ Fatos verificados durante a engenharia reversa do AionFlex 2.221.2. Cada arquivo
 | 05 | [05-captura-e-protocolo.md](05-captura-e-protocolo.md) | Captura (filtros BPF, deduplicação TCP), remontagem de stream, frames de túnel, parsers |
 | 06 | [06-rede-backend-licenciamento.md](06-rede-backend-licenciamento.md) | Endpoints, Firebase, entitlement JWT, HWID, consentimento, telemetria, atualizador |
 | 07 | [07-ui.md](07-ui.md) | Janelas, overlays, temas, ViewModels e o quanto cada parte depende do WPF |
-| 08 | [08-validacao-linux.md](08-validacao-linux.md) | Resultados dos testes no Linux (o que já funciona e o que falha) |
+| 08 | [08-validacao-linux.md](08-validacao-linux.md) | Resultados dos testes no Linux e, desde a T19, no Windows (o que já funciona e o que falha) |
 | 09 | [09-ambiente-jogo-linux.md](09-ambiente-jogo-linux.md) | Como o AION 2 roda no Linux (Proton, pressure-vessel, rede, processo, Wayland) |
 | 10 | [10-recursos-do-app.md](10-recursos-do-app.md) | **Inventário de recursos** do app (ajuda oficial + features por plano) e status no port |
 

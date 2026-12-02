@@ -5,7 +5,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using MyrkgardCompanion.App.Core.Config;
-using MyrkgardCompanion.App.Core.Layout;
+using MyrkgardCompanion.App.Core.Platform;
 using MyrkgardCompanion.App.ViewModels;
 using MyrkgardCompanion.Application.Common;
 using MyrkgardCompanion.Application.Services;
@@ -13,7 +13,7 @@ using MyrkgardCompanion.Domain.Interfaces;
 
 namespace MyrkgardCompanion.App.Views;
 
-/// <summary>Overlay de DPS do Myrkgard Companion com suporte OSD/click-through em X11/XWayland.</summary>
+/// <summary>Overlay de DPS do Myrkgard Companion com suporte OSD/click-through (X11/XWayland e Windows).</summary>
 public partial class OverlayWindow : Window
 {
     private readonly OsdWindowSupport _osd;
@@ -40,6 +40,15 @@ public partial class OverlayWindow : Window
         _osd = new OsdWindowSupport(this);
         RestoreBounds();
 
+        // Travado, os botões vizinhos somem e o cadeado muda de lugar depois do Opened:
+        // a ilha clicável acompanha o retângulo real do botão.
+        var lockButton = this.FindControl<Button>("LockButton");
+        if (lockButton is not null)
+            lockButton.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == BoundsProperty || e.Property == IsVisibleProperty) ApplyInputRegion();
+            };
+
         _saveDebounce.Tick += (_, _) => { _saveDebounce.Stop(); SaveBounds(); };
         PositionChanged += (_, _) => { _saveDebounce.Stop(); _saveDebounce.Start(); };
         Opened += (_, _) => { Console.WriteLine("[overlay] " + _osd.Describe()); ApplyInputRegion(); };
@@ -51,6 +60,22 @@ public partial class OverlayWindow : Window
             _eventsWindow?.Close();
         };
         DataContextChanged += (_, _) => AttachViewModel();
+    }
+
+    /// <summary>Janela filha do overlay aberta (detalhamento, eventos): também só aparece com o jogo em foco.</summary>
+    public event EventHandler<Window>? CompanionWindowOpened;
+
+    /// <summary>Mostra/esconde o overlay e as janelas filhas juntos (regra: só com o AION 2 em foco).</summary>
+    public void SetGameVisible(bool visible)
+    {
+        var windows = new List<Window> { this };
+        windows.AddRange(_breakdowns.Values);
+        if (_eventsWindow is not null) windows.Add(_eventsWindow);
+        foreach (var w in windows)
+        {
+            if (visible && !w.IsVisible) w.Show();
+            else if (!visible && w.IsVisible) w.Hide();
+        }
     }
 
     private OverlayViewModel? Vm => DataContext as OverlayViewModel;
@@ -75,6 +100,7 @@ public partial class OverlayWindow : Window
             x = Position.X - (int)(340 * RenderScaling) + 6;
         _eventsWindow.Position = new PixelPoint(x, Position.Y);
         _eventsWindow.Closed += (_, _) => _eventsWindow = null;
+        CompanionWindowOpened?.Invoke(this, _eventsWindow);
         _eventsWindow.Show();
     }
 
@@ -111,6 +137,7 @@ public partial class OverlayWindow : Window
             (window.DataContext as IDisposable)?.Dispose();
         };
         _breakdowns[row.PlayerId] = window;
+        CompanionWindowOpened?.Invoke(this, window);
         window.Show();
     }
 

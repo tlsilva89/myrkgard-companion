@@ -1,6 +1,6 @@
 # ADR-003 — Serviço de captura próprio para Linux
 
-**Status:** Aceito e implementado (2026-11-30) · `src/MyrkgardCompanion.Platform/Capture/LinuxPcapCaptureService.cs`
+**Status:** Aceito e implementado (2026-11-30) · hoje `backend/src/MyrkgardCompanion.Infrastructure/Capture/PcapCaptureService.cs` (renomeado e estendido para Npcap/Windows em 2026-12-02, ADR-006)
 
 ## Contexto
 O `NpcapCaptureService` original é `sealed`, abre todos os devices libpcap e quebra no Linux

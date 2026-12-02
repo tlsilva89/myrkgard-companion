@@ -95,7 +95,7 @@ public sealed partial class WeekDayToggle : ObservableObject
 
 /// <summary>
 /// Agenda do Myrkgard: eventos cadastrados pelo usuário (Shugo, chefe do Abismo, cubo oculto, cerco…).
-/// A agenda é nossa — horários em hora local, guardados em ~/.config/myrkgard/events.json.
+/// A agenda é nossa — horários em hora local, guardados em events.json na pasta de configuração (ConfigPaths).
 /// O overlay avisa quando um evento está dentro da antecedência dele.
 /// </summary>
 public sealed partial class ScheduleViewModel : ObservableObject

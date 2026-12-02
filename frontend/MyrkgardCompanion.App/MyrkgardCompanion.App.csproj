@@ -6,7 +6,29 @@
     <RootNamespace>MyrkgardCompanion.App</RootNamespace>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <ApplicationManifest />
+    <ApplicationIcon Condition="Exists('Assets/myrkgard.ico')">Assets/myrkgard.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <!--
+    Entrega: UM executável com frontend + backend (o backend roda in-process via DI).
+    Vale para qualquer `dotnet publish -r <rid>`: linux-x64 → MyrkgardCompanion, win-x64 → MyrkgardCompanion.exe.
+    As libs nativas (Skia, HarfBuzz, SQLite) vão dentro do binário e são extraídas no primeiro uso.
+    libpcap (Linux) e Npcap (Windows) ficam fora: são drivers/bibliotecas do sistema.
+  -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile Condition="'$(SelfContained)' == 'true'">true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <!-- Símbolos (.pdb dos projetos e ~100 MB do SkiaSharp/HarfBuzz) não vão no pacote: só o executável + licenses/. -->
+  <Target Name="MyrkgardDropSymbolsFromPublish" AfterTargets="ComputeResolvedFilesToPublishList"
+          Condition="'$(PublishSingleFile)' == 'true'">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <AvaloniaResource Include="Assets/Fonts/*.ttf" />

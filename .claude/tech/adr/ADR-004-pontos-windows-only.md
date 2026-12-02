@@ -1,6 +1,6 @@
 # ADR-004 — Como substituir os pontos Windows-only dentro dos DLLs originais
 
-**Status:** ⏳ PROPOSTO, aguardando decisão do usuário
+**Status:** ⛔ OBSOLETO (2026-12-02). Sem os DLLs originais (ADR-001 substituído) não há pontos Windows-only "dentro dos DLLs" para contornar. O suporte a Windows foi feito no código próprio (ADR-006). Mantido como histórico.
 
 ## Problema
 Três pontos dentro de `AionFlex.Infrastructure.dll` não são trocáveis por DI (achados/04-A):

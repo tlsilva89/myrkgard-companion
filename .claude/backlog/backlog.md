@@ -1,102 +1,121 @@
 # Backlog
 
-Status: `TODO` · `DOING` · `DONE` · `BLOCKED`. Prioridade: P0 (bloqueia a fase) … P3.
+Status: `TODO` · `DOING` · `DONE` · `BLOCKED` · `OBSOLETO`. Prioridade: P0 (bloqueia a fase) … P3.
 
-## Fase 1 — Viabilidade
+> **Revisão de 2026-12-02 (sessão #12):** o backend virou 100% próprio (ADR-001 substituído) e o projeto
+> virou multiplataforma (ADR-006). Itens que só existiam para reaproveitar os DLLs `AionFlex.*` (HWID, DPAPI,
+> Harmony, login/entitlement do AionFlex) foram marcados `OBSOLETO` e movidos para o fim, sem apagar o histórico.
+
+## Multiplataforma e entrega (sessão #12)
 | ID | P | Item | Status |
 |---|---|---|---|
-| B-001 | P0 | Validar captura ao vivo com o jogo (achados/08 T5) | DONE 2026-11-30 |
+| B-076 | P1 | Suporte real a Windows: captura via Npcap (`PcapCaptureService`), overlay sem X11 (`Win32WindowInterop`), foco do jogo (`Win32ForegroundProbe`), config em pasta do Windows | DONE 2026-12-02 (achados/08 T19) |
+| B-031 | P1 | CI (build + testes) sem artefatos proprietários: `.github/workflows/ci.yml` em Linux e Windows | DONE 2026-12-02 |
+| B-081 | P0 | **Binário único** por sistema (frontend + backend, single-file, self-contained) gerado pelo CI; Release em tag `v*` com `SHA256SUMS.txt` | DONE 2026-12-02 |
+| B-083 | P1 | Configuração portátil em `config/` ao lado do executável, com migração da pasta do usuário (`ConfigPaths`) | DONE 2026-12-02 |
+| B-084 | P0 | **Overlay só aparece com o AION 2 em foco** (overlay + detalhamento + eventos); Painel sempre visível; opção "Esconder no Alt+Tab" removida | DONE 2026-12-02 |
+| B-085 | P1 | Lembrar o modo Dano/Cura do overlay entre execuções (`HealingView`) | DONE 2026-12-02 |
+| B-082 | P0 | **Validar no Windows com o AION 2 real**: nome do processo (`AION2.exe`), captura via Npcap, overlay sobre o jogo em tela cheia sem bordas, regra de foco. **Usuário** | TODO |
+| B-086 | P0 | Conferir o primeiro run do CI no GitHub (jobs Linux/Windows verdes, artefatos baixáveis) e criar a primeira tag de release | TODO |
+| B-087 | P1 | Log em arquivo (`<LocalAppData>/myrkgard-companion/logs`): no Windows o app é `WinExe` e não tem console | TODO |
+| B-088 | P2 | Linux pelo release: validar `setcap cap_net_raw,cap_net_admin+eip` direto no binário single-file self-contained (sem o launcher) | TODO |
+| B-089 | P2 | Instância única multiplataforma (mutex nomeado no Windows; lock em `$XDG_RUNTIME_DIR` no Linux). Substitui B-008 | TODO |
+| B-090 | P3 | Documentar a origem dos catálogos JSON (`pet_atlas`, `boss_guides`…) antes de distribuí-los junto do binário (regra 2) | TODO |
+| B-091 | P3 | Instalador Windows opcional (atalho no menu Iniciar, verificação do Npcap). Hoje: `.zip` portátil | TODO |
+
+## Plataforma e captura
+| ID | P | Item | Status |
+|---|---|---|---|
 | B-015 | P0 | Revalidar ao vivo com tabela de DPS preenchida e sem falso GAP (achados/08 T6). **Usuário:** `tools/linux/grant-capture.sh` | BLOCKED (sudo do usuário) |
-
-## Fase 2 — Plataforma
-| ID | P | Item | Status |
-|---|---|---|---|
-| B-010 | P0 | Decidir ADR-004 (A recompilar / B Harmony / C fabricante) | BLOCKED (decisão do usuário) |
-| B-002 | P0 | `LinuxMachineIdentity`: HWID único e estável (machine-id + product_uuid) | TODO |
-| B-003 | P0 | `SecretStore` (libsecret/KWallet via DBus) substituindo DPAPI nos 3 caches | TODO |
-| B-005 | P0 | Aplicar os seams (Harmony ou recompilação) com autoverificação no startup | TODO |
-| B-004 | P1 | `ProcGameDetector` (/proc/*/comm == AION2.exe) no lugar de `WindowTitleDetector` | TODO |
-| B-006 | P1 | Watchdog "blind capture" no `LinuxPcapCaptureService` | TODO |
-| B-007 | P1 | Host headless completo (login Firebase, entitlement, consentimento, telemetria) | TODO |
-| B-008 | P2 | Instância única (lock + socket em `$XDG_RUNTIME_DIR`) | TODO |
-| B-009 | P2 | Auditar caminhos com `\` literal e `%LOCALAPPDATA%` nos DLLs | TODO |
-| B-011 | P2 | Testes xUnit da plataforma (seleção de interface, dedupe com pcap sintético) | TODO |
-| B-012 | P3 | Extrator: parse sequencial completo do `TSetupHeader` (hoje é por varredura) | TODO |
-| B-014 | P0 | Portar os handlers de eventos do `MainViewModel` para o `CombatIngestionService`. **Feito:** dano, nickname, nome de mob, template de NPC, invocações, vida de entidades, HP. **Falta:** filtros BossOnly/instância, treino, boss labels e links, troca de personagem, servidor local, enrage/stagger/buffs/defesa | DOING |
+| B-014 | P0 | Handlers de eventos no `CombatIngestionService`. **Feito:** dano, nickname, nome de mob, template de NPC, invocações, vida de entidades, HP. **Falta:** filtros BossOnly/instância, boss labels e links, troca de personagem, servidor local, enrage/stagger/buffs/defesa | DOING |
+| B-004 | P1 | Detecção do jogo em execução (Linux `/proc/*/comm == AION2.exe`; Windows `Process.GetProcessesByName("AION2")`) para status no Painel | TODO |
+| B-006 | P1 | Watchdog "blind capture" no `PcapCaptureService` (avisar quando nenhum pacote da porta 13328 chega) | TODO |
+| B-011 | P2 | Testes xUnit da plataforma. **Feito:** seleção de interfaces Linux/Npcap (14 testes). **Falta:** dedupe TCP com pcap sintético | DOING |
 | B-019 | P1 | Jogador local quando o app abre com o personagem já logado — **aviso entregue** (achados/08 T14) | DONE 2026-12-01 |
 | B-077 | P2 | Cache de `entidade → nome` em disco para sobreviver a reinício no meio da sessão (com validação de servidor + TTL; risco de nome errado) | TODO |
-| B-013 | P3 | Desligar o `UpdateService` e substituir por aviso + `update <setup.exe>` | TODO |
 
 ## Lote 2 — chefes e mecânicas
 | ID | P | Item | Status |
 |---|---|---|---|
-| B-050 | P1 | Banner de guia de chefe + chip de enrage (Pro bloqueado) | DONE 2026-11-30 |
-| B-051 | P1 | Alerta de mecânica + "saia daí" (dano no chão): `MechanicAlertMonitor`, som (speech-dispatcher/arquivo), contexto de instância. Pro (MechanicsAlerts) | TODO |
-| B-052 | P2 | Medidor de stagger (`StaggerTracker`) — aba/painel. Pro (StaggerMeter) | TODO |
-| B-053 | P2 | TTS do guia de chefe via speech-dispatcher (substitui System.Speech). Pro | TODO |
-
-## Lote 4b — livres restantes
-| ID | P | Item | Status |
-|---|---|---|---|
-| B-070 | P1 | Painel do Myrkgard (Estado/Configurações/Sobre) + bandeja + idioma ligado | DONE 2026-12-01 |
-| B-071 | P1 | Tema próprio centralizado (`Styles/Myrkgard*.axaml`) e remoção de estilos duplicados nas janelas | DOING (Dashboard migrado; faltam Overlay/Breakdown/Events) |
-| B-078 | P1 | Overlays somem quando o jogo perde o foco (`GameFocusWatcher`, X11) | DONE 2026-12-01 |
-| B-079 | P1 | Painel de pets: coleção ao vivo, quais faltam e onde achar | DONE 2026-12-01 |
-| B-080 | P1 | Agenda de eventos pelo proxy do usuário (`KiskTimersService`) + aviso no overlay | DONE 2026-12-01 |
-| B-072 | P1 | Atalhos globais (portal GlobalShortcuts / X11) — equivalem ao Alt+E/Alt+R do QuestLog | TODO |
-| B-076 | P2 | Suporte real a Windows (hoje só Linux): captura via Npcap e overlay sem o X11OverlayInterop. Só então o Sobre pode falar em Windows como pronto | TODO |
-| B-073 | P2 | Painel de Roster (personagens, kina, pontos) — livre | TODO |
-| B-074 | P2 | Pets e sessão de farm — livre | TODO |
-| B-075 | P2 | Party check — livre | TODO |
+| B-050 | P1 | Banner de guia de chefe + chip de enrage | DONE 2026-11-30 |
+| B-051 | P1 | Alerta de mecânica + "saia daí" (dano no chão): `MechanicAlertMonitor`, som, contexto de instância | TODO |
+| B-052 | P2 | Medidor de stagger (`StaggerTracker`) — aba/painel | TODO |
+| B-053 | P2 | TTS do guia de chefe (Linux: speech-dispatcher; Windows: `System.Speech`/SAPI) | TODO |
 
 ## Lote 3 — eventos e timers
 | ID | P | Item | Status |
 |---|---|---|---|
 | B-060 | P1 | Janela de Eventos (regiões, agora/a seguir, fuso) + chip de alerta da Fenda | DONE 2026-12-01 |
-| B-061 | P1 | Banners Pro de cerco/Abismo/Shugo/Invasão no overlay (`EventAlerts`) | TODO (aguarda B-045) |
+| B-080 | P1 | Agenda de eventos pelo proxy do usuário (`KiskTimersService`) + aviso no overlay | DONE 2026-12-01 |
+| B-061 | P1 | Banners de cerco/Abismo/Shugo/Invasão no overlay (`EventAlerts`) | TODO (ver decisão B-045) |
 | B-062 | P2 | Timers dinâmicos de chefe de campo (`FieldBossTimerTracker.KnownSpawnTimes` no agendador) | TODO |
-| B-063 | P2 | Sons de alerta (Fenda/cerco/mecânica) via speech-dispatcher ou arquivo | TODO |
+| B-063 | P2 | Sons de alerta (Fenda/cerco/mecânica) — Linux speech-dispatcher/arquivo, Windows `SoundPlayer` | TODO |
 
-## Fase 3/4 — UI (Avalonia, .NET 10)
+## Lote 4b — recursos livres
 | ID | P | Item | Status |
 |---|---|---|---|
-| B-021 | P0 | **Spike:** overlay transparente, topmost e click-through sobre o AION 2 no KDE Wayland/XWayland. Transparência e topmost OK (T7). Tipo OSD fica acima do jogo fullscreen ativo sem roubar foco (T8). Falta a validação visual e de interação do usuário | DOING |
-| B-020 | P2 | Spike: carregar `AionFlex.dll` original para reaproveitar VMs puros | TODO |
-| B-022 | P0 | Projeto `MyrkgardCompanion.App` + abstrações de UI (`IUiDispatcher` feito; faltam dialog, clipboard e imagem) | DOING |
-| B-023 | P0 | Port do `MainViewModel` (dividido em serviços) | TODO |
-| B-024 | P0 | OverlayWindow + 1 tema. Núcleo do medidor pronto (demo/ao vivo, arrastar, redimensionar, travar, zerar) | DOING |
-| B-045 | P0 | **Ligar o `IFeatureGate` (entitlement) na UI.** Até lá, o port aplica o comportamento do plano gratuito (ex.: 5 linhas no overlay; com `PartyOverlay`, 10) e não expõe recursos Pro. Depende do ADR-004 | TODO |
-| B-043 | P2 | Temas adicionais do overlay (Asmodian, Legion, Abyss...) a partir das specs do Core original + seletor | TODO |
-| B-044 | P1 | Transparência ajustável (30–100%) **feita**; "esconder fora de combate" é Pro (aguarda B-045) | DOING |
-| B-016 | P1 | Persistir posição, tamanho e trava do overlay entre execuções | DONE 2026-11-30 (Lote 1) |
-| B-017 | P1 | Click-through do overlay no X11/XWayland (XShape; travado = só o 🔒 clicável). Implementado, falta validação do usuário | DOING |
-| B-018 | P2 | Seleção de alvo (atual / todos / chefe) e detalhamento por skill ao clicar na linha | DONE 2026-11-30 (Lote 1) |
-| B-025 | P0 | Startup/Login + Consent + VerificationCode | TODO |
-| B-026 | P1 | Dashboard | TODO |
-| B-027 | P1 | Mapeamento Segoe MDL2 → Fluent UI Icons (140 usos) | TODO |
-| B-028 | P1 | Atalhos globais (portal GlobalShortcuts) | TODO |
-| B-029 | P2 | Demais janelas, 7 temas, PvP, Pets, BossGuide + TTS | TODO |
+| B-070 | P1 | Painel do Myrkgard (Estado/Configurações/Sobre) + bandeja + idioma ligado | DONE 2026-12-01 |
+| B-078 | P1 | Overlays somem quando o jogo perde o foco — hoje Linux X11 e Windows (ver B-084) | DONE 2026-12-02 |
+| B-079 | P1 | Painel de pets: coleção ao vivo, quais faltam e onde achar | DONE 2026-12-01 |
+| B-071 | P1 | Tema próprio centralizado (`Styles/Myrkgard*.axaml`) e remoção de estilos duplicados nas janelas | DOING (Dashboard migrado; faltam Overlay/Breakdown/Events) |
+| B-072 | P1 | Atalhos globais (Alt+E/Alt+R): Linux portal GlobalShortcuts / X11; Windows `RegisterHotKey` | TODO |
+| B-073 | P2 | Painel de Roster (personagens, kina, pontos) | TODO |
+| B-074 | P2 | Sessão de farm (pets + drops) | TODO |
+| B-075 | P2 | Party check | TODO |
+| B-092 | P2 | Lutas salvas (`FightsViewModel`, SQLite) e Treino A/B (`TrainingViewModel`) já existem no código: revisar contra `plano-acao/lotes-funcionalidades.md` (lotes 5 e 6) e validar no jogo | TODO |
 
-## Fase 5 — Empacotamento
+## UI (Avalonia, .NET 10)
+| ID | P | Item | Status |
+|---|---|---|---|
+| B-021 | P0 | Spike: overlay transparente, topmost e click-through sobre o AION 2. Linux KDE (OSD) medido em T7/T8; Windows validado sem o jogo em T19. Falta a validação do usuário com o jogo | DOING |
+| B-017 | P1 | Click-through do overlay: Linux XShape + Windows `WS_EX_TRANSPARENT` com ilha do cadeado. Falta validação do usuário no jogo | DOING |
+| B-022 | P0 | Abstrações de UI. **Feito:** `IUiDispatcher`, `ClipboardService`, `IOverlayWindowInterop`, `IForegroundProbe` | DONE 2026-12-02 |
+| B-024 | P0 | OverlayWindow + tema. Núcleo do medidor pronto (demo/ao vivo, arrastar, redimensionar, travar, zerar) | DOING |
+| B-044 | P1 | Transparência ajustável (30–100%) **feita**; "esconder fora de combate" | DOING |
+| B-016 | P1 | Persistir posição, tamanho e trava do overlay entre execuções (hoje em `config/` portátil) | DONE 2026-11-30 |
+| B-018 | P2 | Seleção de alvo (atual / todos / chefe) e detalhamento por skill ao clicar na linha | DONE 2026-11-30 |
+| B-043 | P2 | Temas adicionais do overlay (Asmodian, Legion, Abyss...) + seletor | TODO |
+| B-029 | P2 | Demais janelas, temas, PvP, BossGuide + TTS | TODO |
+
+## Empacotamento Linux (repositório + launcher)
 | ID | P | Item | Status |
 |---|---|---|---|
 | B-040 | P0 | Launcher C com caps ambient + update.sh + setup-caps + install-desktop + steam-launch (ADR-005) | DONE 2026-11-30 |
 | B-041 | P1 | Usuário colar a opção de inicialização da Steam (roteiro/05) e validar abrir/fechar junto com o jogo | TODO (usuário) |
 | B-042 | P2 | Limpar capabilities ambient em processos filhos (antes de TTS/spd-say) | TODO |
 
-## Transversal
+## Decisões do usuário
 | ID | P | Item | Status |
 |---|---|---|---|
-| B-030 | P1 | Contatar os desenvolvedores do AionFlex: apresentar o port, pedir aval, interfaces para HWID e secure store, flag de plataforma na telemetria | TODO |
-| B-031 | P2 | Inicializar git + CI (build + testes) sem artefatos proprietários | TODO |
+| B-045 | P1 | **Recursos marcados "Pro"**: o código ainda bloqueia/oculta o que era pago no AionFlex (chip de enrage, banners de cerco/Abismo/Shugo/Invasão na janela de Eventos — `BossBannerViewModel`, `EventsViewModel`). Com o backend próprio não existe entitlement por trás disso. Decidir: manter oculto, implementar do zero como recurso próprio, ou remover da interface. Atenção (achados/08 T16): usar dados ou arquivos do AionFlex para isso continua fora de questão; só fonte própria ou pública | TODO (decisão do usuário) |
+| B-030 | P3 | Contato com os desenvolvedores do AionFlex (era para o port com DLLs originais). Rever se ainda faz sentido | TODO (rever) |
 
-## Concluídos
+## Concluídos (histórico)
 | ID | Item | Data |
 |---|---|---|
 | B-100 | Extrator Inno 6.7 (1457/1457, SHA-256 OK) | 2026-11-30 |
 | B-101 | Descompilação completa + 9 achados | 2026-11-30 |
 | B-102 | Probe headless com backend original no Linux | 2026-11-30 |
-| B-103 | `LinuxPcapCaptureService` (seleção de interfaces Linux) | 2026-11-30 |
+| B-103 | Serviço de captura Linux (seleção de interfaces) | 2026-11-30 |
 | B-104 | Captura ao vivo validada com o AION 2 (Proton) + correção DPS/snaplen | 2026-11-30 |
-| B-105 | `MyrkgardCompanion.Hosting` (pipeline + ingestão + demo compartilhados) e `AionFlex.Original.props` | 2026-11-30 |
+| B-105 | Hosting compartilhado (pipeline + ingestão + demo) | 2026-11-30 |
 | B-106 | Primeiro overlay Avalonia 12 + snapshot headless (`tools/ui-snapshot`) | 2026-11-30 |
+| B-026 | Dashboard (entregue como B-070) | 2026-12-01 |
+| B-028 | Atalhos globais (duplicado de B-072) | — |
+
+## Obsoletos com o backend próprio (2026-12-02)
+| ID | Item original | Motivo |
+|---|---|---|
+| B-010 | Decidir ADR-004 (recompilar / Harmony / fabricante) | Não há DLLs originais para contornar |
+| B-002 | `LinuxMachineIdentity` (HWID) | Só existia para o vínculo de dispositivo do AionFlex |
+| B-003 | `SecretStore` substituindo DPAPI | Idem (caches de sessão/licença do AionFlex) |
+| B-005 | Aplicar seams Harmony/recompilação | Idem |
+| B-007 | Host headless com login Firebase/entitlement/telemetria do AionFlex | Backend próprio não usa a conta do AionFlex |
+| B-009 | Auditar `\` literal e `%LOCALAPPDATA%` nos DLLs | Sem DLLs originais |
+| B-012 | Parse sequencial do `TSetupHeader` no extrator | Extração do instalador não faz mais parte do fluxo |
+| B-013 | Desligar o `UpdateService` do AionFlex | Idem |
+| B-020 | Carregar `AionFlex.dll` para reaproveitar VMs | Idem |
+| B-023 | Port do `MainViewModel` | Coberto pelos serviços próprios (B-014) |
+| B-025 | Startup/Login + Consent + VerificationCode do AionFlex | Sem conta do AionFlex |
+| B-027 | Mapeamento Segoe MDL2 → Fluent UI Icons | A UI própria usa ícones vetoriais próprios (`PathIcon`) |
+| B-008 | Instância única só Linux | Substituído por B-089 (multiplataforma) |

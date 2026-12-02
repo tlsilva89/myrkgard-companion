@@ -62,7 +62,6 @@ public sealed partial class DashboardViewModel : ObservableObject
         _riftAlertEnabled = s.RiftAlertEnabled;
         _riftAlertMinutes = s.RiftAlertMinutes;
         _opacityPercent = Math.Round(s.Opacity * 100);
-        _hideWhenUnfocused = s.HideWhenUnfocused;
         _localization.SetLanguage(_selectedLanguage.Language);
 
         Version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0";
@@ -104,7 +103,6 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private bool _riftAlertEnabled;
     [ObservableProperty] private int _riftAlertMinutes;
     [ObservableProperty] private double _opacityPercent;
-    [ObservableProperty] private bool _hideWhenUnfocused;
 
     public bool IsStatus => Section == "status";
     public bool IsFights => Section == "fights";
@@ -164,12 +162,6 @@ public sealed partial class DashboardViewModel : ObservableObject
     partial void OnRiftAlertMinutesChanged(int value)
     {
         _settings.Current.RiftAlertMinutes = Math.Clamp(value, 1, 60);
-        _settings.Save();
-    }
-
-    partial void OnHideWhenUnfocusedChanged(bool value)
-    {
-        _settings.Current.HideWhenUnfocused = value;
         _settings.Save();
     }
 

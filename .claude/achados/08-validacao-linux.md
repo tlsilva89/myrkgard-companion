@@ -383,3 +383,39 @@ mesmo por `PetCollectionReceived` → `PetCollection(Levels, Souls)`, além de `
 
 Validado em snapshot: catálogo de 207 carregado, nomes, famílias, origens e ícones corretos. Com o jogo
 aberto a coleção chega sozinha (como os nomes dos jogadores, vem nos pacotes do jogo).
+
+## T19 — Validação no Windows 11 (2026-12-02, sessão #12)
+
+Ambiente: Windows 11 IoT Enterprise LTSC 2024 (10.0.26100), .NET SDK 10.0.401 (runtime 10.0.12), Npcap
+instalado, SharpPcap 6.3.0. Sem o AION 2 instalado nesta máquina. Detalhes da decisão: ADR-006.
+
+| Teste | Resultado | Como reproduzir |
+|---|---|---|
+| Build da solução | ✅ 0 avisos, 0 erros | `dotnet build MyrkgardCompanion.slnx -c Release` |
+| Testes unitários | ✅ 34/34 (20 antigos + 14 de seleção de interface) | `dotnet test MyrkgardCompanion.slnx -c Release` |
+| Probe `--self-test` | ✅ "Self-test OK" | `dotnet …/MyrkgardCompanion.Probe.dll --self-test` |
+| Seleção de interfaces (**antes**) | ❌ só `\Device\NPF_Loopback`; Wi-Fi ativo ignorado | `--list-devices` |
+| Seleção de interfaces (**depois**) | ✅ Wi-Fi ativo `\Device\NPF_{5796FDB4-…}` + loopback | `--list-devices` |
+| Binário único win-x64 | ✅ `MyrkgardCompanion.exe` (~52 MB, self-contained) + `licenses/fonts/` | `dotnet publish … -r win-x64 --self-contained true` |
+| Overlay visível e transparente | ✅ transparência por pixel mantida com `WS_EX_LAYERED` + `LWA_ALPHA 255` | print da região do overlay |
+| Click-through travado | ✅ `WindowFromPoint` no centro devolve a janela de baixo | script PowerShell (`WindowFromPoint`) |
+| Ilha do cadeado | ✅ 3/3 rodadas: cursor sobre o cadeado → `WS_EX_TRANSPARENT` sai; fora → volta | idem, movendo o cursor |
+| Config portátil | ✅ abriu na posição salva em `config/overlay.json`; nada criado em `%APPDATA%` | idem |
+| Regra de foco | ✅ 5/5: sem jogo → oculto; "AION2" em foco → visível; Painel em foco → oculto; jogo → visível; jogo fechado → oculto | app WinForms de teste chamado `AION2.exe` |
+
+### Causa do bug de captura no Windows
+* **o quê:** `SelectDevices` comparava `LibPcapLiveDevice.Name` com `NetworkInterface.Name`. No Linux os
+  dois são `enp5s0`; no Npcap o device é `\Device\NPF_{GUID}` e a interface é "Wi-Fi"/"Ethernet", e o
+  GUID só aparece em `NetworkInterface.Id`.
+* **fonte:** `backend/src/MyrkgardCompanion.Infrastructure/Capture/PcapCaptureService.cs` (`IsEligible`,
+  `NpcapInterfaceId`); saída do `--list-devices` acima.
+* **impacto:** bloqueava a captura no Windows. Corrigido.
+
+### Achados de comportamento
+* **Overlay ilha clicável:** os botões vizinhos do cadeado (zerar, fechar) somem quando travado e o
+  cadeado muda de lugar **depois** do `Opened`. Calcular a ilha só no `Opened` falhava às vezes; agora ela
+  acompanha `Bounds` do botão (`OverlayWindow.axaml.cs`) e só chama o sistema quando a região muda.
+* **Jogo fechado:** ao fechar a janela em primeiro plano o Windows pode ativar o overlay (topmost).
+  Por isso "overlay em foco" só mantém o estado se o processo `AION2` ainda existe (`Win32ForegroundProbe`).
+* **Pendente:** confirmar com o AION 2 real no Windows o nome do processo (`AION2.exe` visto via Proton),
+  a captura via Npcap e o overlay sobre o jogo em tela cheia sem bordas (B-082).

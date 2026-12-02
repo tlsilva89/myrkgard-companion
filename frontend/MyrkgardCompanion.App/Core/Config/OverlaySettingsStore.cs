@@ -13,6 +13,8 @@ public sealed class OverlaySettings
     /// <summary>0,3 a 1,0 — mesma faixa do original (30% a 100%).</summary>
     public double Opacity { get; set; } = 1.0;
     public bool BossOnly { get; set; }
+    /// <summary>Overlay mostrando cura (HPS) em vez de dano (DPS).</summary>
+    public bool HealingView { get; set; }
     /// <summary>Região do jogo para a agenda de eventos (TW/KR/NA/EU/NAW/LA/AS). Padrão LA (Global · América do Sul).</summary>
     public string Region { get; set; } = "LA";
     public bool RiftAlertEnabled { get; set; } = true;
@@ -20,23 +22,13 @@ public sealed class OverlaySettings
     public int RiftAlertMinutes { get; set; } = 10;
     /// <summary>Idioma dos nomes de skills e classes: English, Korean, Chinese.</summary>
     public string Language { get; set; } = "English";
-    /// <summary>Esconder os overlays quando o jogo não está em foco (Alt+Tab).</summary>
-    public bool HideWhenUnfocused { get; set; } = true;
 }
 
-/// <summary>Lê/grava ~/.config/myrkgard/overlay.json (XDG_CONFIG_HOME respeitado).</summary>
+/// <summary>Lê/grava overlay.json na pasta de configuração do usuário (ver <see cref="ConfigPaths"/>).</summary>
 public sealed class OverlaySettingsStore
 {
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
-    private readonly string _path;
-
-    public OverlaySettingsStore()
-    {
-        var config = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
-        if (string.IsNullOrEmpty(config))
-            config = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
-        _path = Path.Combine(config, "myrkgard", "overlay.json");
-    }
+    private readonly string _path = ConfigPaths.File("overlay.json");
 
     public OverlaySettings Current { get; private set; } = new();
 

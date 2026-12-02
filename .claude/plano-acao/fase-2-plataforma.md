@@ -1,5 +1,10 @@
 # Fase 2 — Plataforma Linux
 
+> **Histórico (2026-12-02).** Este plano era para rodar os DLLs originais do AionFlex (seams HWID/DPAPI/
+> janela via ADR-004). Com o backend 100% próprio ele deixou de valer. A fase 2 foi cumprida de outro
+> jeito: plataforma Linux + Windows no código próprio, ver `tech/adr/ADR-006-multiplataforma-binario-unico.md`
+> e o backlog (seção "Multiplataforma e entrega").
+
 **Pré-requisitos:** T5 (DPS ao vivo) validado e ADR-004 decidido.
 
 ## Entregáveis

@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace MyrkgardCompanion.App.Core.Layout;
+namespace MyrkgardCompanion.App.Core.Platform.Linux;
 
 /// <summary>
 /// Equivalentes X11 (via XWayland) do que o overlay original fazia com user32

@@ -4,11 +4,11 @@
 |---|---|---|---|
 | 0 | Engenharia reversa: extrair, descompilar, mapear | ✅ Concluída | Achados 01–07 escritos. 1457/1457 arquivos com hash OK |
 | 1 | Viabilidade: backend original rodando no Linux | ✅ Concluída (falta T5 ao vivo) | Pipeline montado no Linux. Captura própria escrita. **T5: DPS ao vivo com o jogo** |
-| 2 | Plataforma Linux (seams + host) | ⏳ Próxima | ADR-004 decidido. HWID único, sessão persistente, detecção do jogo, login e entitlement funcionando headless |
-| 3 | UI núcleo: Avalonia (.NET 10) | — | Overlay de DPS (1 tema) + Dashboard básico + login/consentimento + tray |
-| 4 | UI completa | — | Todas as janelas de achados/07, 7 temas, PvP, Pets, BossGuide, atalhos globais, TTS |
-| 5 | Empacotamento e distribuição | 🟡 Instalação local pronta (ADR-005). Falta: AUR/AppImage | Instalador que extrai do `.exe` do usuário, `.desktop`, setcap, PKGBUILD/AppImage sem binários proprietários |
-| 6 | Manutenção | contínua | Processo de atualização por versão (checklist) em < 30 min |
+| 2 | Plataforma (backend próprio + Linux e Windows) | ✅ Concluída 2026-12-02 (ADR-006). ~~Seams nos DLLs (ADR-004)~~ obsoleto | Captura libpcap/Npcap, overlay e foco nativos nos dois sistemas, testes verdes nos dois (CI). Falta o teste com o jogo no Windows (B-082) |
+| 3 | UI núcleo: Avalonia (.NET 10) | ✅ Overlay + Painel + bandeja + Eventos + Pets | Overlay de DPS (1 tema) + Dashboard básico + tray |
+| 4 | UI completa | 🟡 Em lotes (`lotes-funcionalidades.md`) | Atalhos globais, Roster, Party check, temas, TTS/sons, alerta de mecânica |
+| 5 | Empacotamento e distribuição | ✅ Binário único + CI/Release (Linux `.tar.gz`, Windows `.zip`). Instalação Linux pelo repositório (ADR-005). Falta: instalador Windows opcional, AUR/AppImage | Pacotes gerados pelo GitHub Actions, sem nada proprietário |
+| 6 | Manutenção | contínua | Tag `vX.Y.Z` → Release automática; checklist de release |
 
 Detalhes: [fase-2-plataforma.md](fase-2-plataforma.md), [fase-3-4-ui.md](fase-3-4-ui.md),
 [fase-5-empacotamento.md](fase-5-empacotamento.md).
@@ -18,8 +18,10 @@ Detalhes: [fase-2-plataforma.md](fase-2-plataforma.md), [fase-3-4-ui.md](fase-3-
 | Risco | Prob. | Impacto | Mitigação |
 |---|---|---|---|
 | Overlay topmost/click-through no Wayland | Alta | Alto | XWayland por padrão + regra KWin. Spike B-021 cedo |
-| HWID no Linux não aceito ou conflitante no servidor de licença | Média | Alto | Fingerprint estável por máquina. Falar com o fabricante (B-030) |
-| Mudança de API interna nos DLLs a cada versão | Alta | Médio | Checklist de atualização + diff automatizado de API (skill) |
+| AION 2 em tela cheia exclusiva no Windows cobre o overlay | Média | Alto | Orientar tela cheia sem bordas (roteiro/06). Validar no B-082 |
+| Nome do processo do jogo no Windows diferente de `AION2.exe` | Baixa | Médio | Lista em `GameIdentity.ProcessNames`; confirmar no B-082 |
+| Patch do jogo muda o protocolo (opcodes/layout) | Alta | Alto | Decoders isolados + `--record`/`--replay` do Probe + testes de protocolo |
+| ~~HWID / DLLs do AionFlex~~ | — | — | Não se aplica mais (backend próprio, ADR-001 substituído) |
 | Questões de ToS/licença do fabricante | Média | Alto | Não redistribuir nada proprietário. Não contornar licença. Buscar aval do fabricante |
 | Anti-cheat do jogo detectar captura | Baixa | Alto | Captura passiva no host, sem tocar no processo do jogo (igual ao Windows) |
 
@@ -27,6 +29,7 @@ Detalhes: [fase-2-plataforma.md](fase-2-plataforma.md), [fase-3-4-ui.md](fase-3-
 
 | Data | Sessão | Resultado |
 |---|---|---|
+| 2026-12-02 | #12 | **Auditoria da `.claude` + multiplataforma (ADR-006).** Docs desatualizadas pelo backend próprio corrigidas (ADR-001/004 marcados obsoletos, `stack.md` refeito, backlog revisado). Windows: bug de captura (Npcap `\Device\NPF_{GUID}` ≠ nome da interface) corrigido em `PcapCaptureService` com 14 testes; camada `Core/Platform/{Linux,Windows}` (overlay click-through com ilha do cadeado e foco do jogo); config portátil em `config/` ao lado do executável; **overlay só com o AION 2 em foco** (Painel sempre visível); binário único single-file; CI no GitHub Actions (Linux + Windows, Release em tag). Validado no Windows 11 sem o jogo (achados/08 T19) |
 | 2026-12-02 | #11 | **Renomeação do projeto para `myrkgard-companion`**: pastas/projetos (`MyrkgardCompanion.*`), solução (`MyrkgardCompanion.sln`), executável (`MyrkgardCompanion`), launcher (`src/launcher/myrkgard-companion.c` → `bin/myrkgard-companion`), scripts, XDG state/data, documentação e remote `origin` atualizados |
 | 2026-12-01 | #10 | **Painel de Pets**: coleção ao vivo do jogo + catálogo de 207 pets com família, origem (562 monstros) e progresso de almas; filtros Meus/Faltando/Quase lá/Todos e busca |
 | 2026-12-01 | #9 | **Agenda de eventos resolvida pela fonte do usuário** (Myrkgard-Aion2 → Worker → kisk.app): Shugo, chefes do Abismo, cerco, Fenda, resets e arena, com aviso no overlay. Analisado como o QuestLog lê pets (protocolo do jogo) — não precisamos do código deles, o motor atual já expõe o mesmo |

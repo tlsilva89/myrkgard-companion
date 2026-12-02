@@ -48,7 +48,7 @@ public sealed class CustomEvent
     }
 }
 
-/// <summary>Lê/grava ~/.config/myrkgard/events.json — a agenda própria do Myrkgard.</summary>
+/// <summary>Lê/grava events.json (agenda própria do Myrkgard) na pasta de configuração (ver <see cref="ConfigPaths"/>).</summary>
 public sealed class CustomEventsStore
 {
     private static readonly JsonSerializerOptions Json = new()
@@ -61,10 +61,7 @@ public sealed class CustomEventsStore
 
     public CustomEventsStore()
     {
-        var config = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
-        if (string.IsNullOrEmpty(config))
-            config = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
-        _path = Path.Combine(config, "myrkgard", "events.json");
+        _path = ConfigPaths.File("events.json");
         Load();
     }
 

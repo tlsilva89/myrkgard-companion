@@ -1,35 +1,44 @@
-# Stack técnica do port Linux
+# Stack técnica — Myrkgard Companion
 
-| Camada | Escolha | Motivo |
+Atualizado em 2026-12-02 (sessão #12). Backend 100% próprio, multiplataforma Linux + Windows (ADR-006).
+A stack antiga (reuso dos DLLs `AionFlex.*`, Harmony, Serilog, `MyrkgardCompanion.Platform`) foi
+abandonada com o ADR-001; ver o histórico no git se precisar.
+
+| Camada | Escolha | Onde |
 |---|---|---|
-| Runtime | **.NET 10** (LTS) | Já instalado. Roda os assemblies net8 originais via `RollForward=Major` (validado) |
-| UI | **Avalonia UI 12.2.0** (XAML, MVVM, renderização Skia; em Linux usa X11/XWayland por padrão) | O mais próximo do WPF em sintaxe e conceitos. Suporta Linux X11, Wayland (experimental), Windows e macOS. Ver ADR-002 |
-| MVVM | CommunityToolkit.Mvvm 8.4 | Mesmo do original. Os VMs portam quase sem mudança |
-| Backend | Assemblies originais `AionFlex.Core/Application/Infrastructure` | ADR-001 |
-| Captura | SharpPcap 6.3 + PacketDotNet 1.4.7 + **libpcap** | Mesmas versões do original |
-| Adaptadores Linux | `src/MyrkgardCompanion.Platform` (código próprio) | ADR-003, ADR-004 |
-| Segredos | Secret Service (libsecret / KWallet via DBus, pacote `Tmds.DBus.Protocol`) | Substitui DPAPI (W2) |
-| HWID | `/etc/machine-id` + `/sys/class/dmi/id/product_uuid` (quando legível) → SHA-256 | Substitui WMI (W1) |
-| Detecção do jogo | `/proc/*/comm` | Substitui EnumWindows (W3) |
-| Atalhos globais | XDG Portal `GlobalShortcuts` (DBus), com fallback X11 | Substitui RegisterHotKey |
-| Tray | Avalonia `TrayIcon` (StatusNotifierItem) | Substitui NotifyIcon |
-| TTS | speech-dispatcher (`spd-say`) | Substitui System.Speech |
-| Ícones | Fluent UI System Icons (MIT) mapeando os glifos Segoe MDL2 | Segoe MDL2 é proprietária |
-| Patching de seams (se ADR-004 = opção B) | Lib.Harmony 2.x | Troca em runtime de métodos estáticos Windows-only |
-| Logs | Serilog (igual ao original) | — |
-| Empacotamento | Script de instalação que extrai do `.exe` do usuário, `.desktop`, `setcap`. Depois: PKGBUILD (AUR) e AppImage **sem** binários proprietários | Regra 2 do claude.md |
-| Ferramentas de RE | ILSpy CLI (`ilspycmd` 11.2), extrator Python próprio, `issrc` (fonte do Inno) | — |
+| Runtime | **.NET 10** (`Directory.Build.props`: `net10.0`, `Nullable`, `ImplicitUsings`) | todos os projetos |
+| Domínio | Código puro, zero dependências | `backend/src/MyrkgardCompanion.Domain` |
+| Aplicação | Serviços de combate (DPS/HPS, HP, chefe/enrage, eventos, pets, treino, demo) | `backend/src/MyrkgardCompanion.Application` |
+| Captura | **SharpPcap 6.3.0 + PacketDotNet 1.4.7** sobre **libpcap** (Linux) ou **Npcap** (Windows) | `Infrastructure/Capture/PcapCaptureService.cs` |
+| Protocolo | Parser próprio TCP 13328 (varint, LZ4 via **K4os.Compression.LZ4 1.3.8**) + decoders | `Infrastructure/Protocol/` |
+| Persistência | **Microsoft.Data.Sqlite 10.0.5** + SQLitePCLRaw.lib.e_sqlite3 2.1.14 (histórico de lutas, treino) | `Infrastructure/Persistence/` |
+| Catálogos | JSON opcionais (`skills`, `mobs`, `pet_atlas`, `boss_guides`, `event_schedules`) com fallback embutido | `Infrastructure/Data/` (`GameDataPathResolver`) |
+| Integração externa | Agenda de eventos via Worker do usuário → kisk.app | `Infrastructure/External/KiskTimersService.cs` |
+| DI / logs | Microsoft.Extensions.DependencyInjection / Logging (+ Console) **10.0.2** | `Infrastructure/DependencyInjection.cs` |
+| UI | **Avalonia 12.2.0** (Desktop, Themes.Fluent, Fonts.Inter) + **CommunityToolkit.Mvvm 8.4.0** | `frontend/MyrkgardCompanion.App` |
+| Overlay nativo | Linux: X11/XWayland (tipo OSD + XShape) · Windows: user32 (`WS_EX_NOACTIVATE/LAYERED/TRANSPARENT`) | `App/Core/Platform/{Linux,Windows}` |
+| Foco do jogo | Linux: `_NET_ACTIVE_WINDOW` + WM_CLASS `steam_app_3393110` · Windows: processo `AION2` em primeiro plano | `App/Core/Platform/*ForegroundProbe` |
+| Configuração | JSON portátil em `<executável>/config` (fallback `%APPDATA%\myrkgard` / `~/.config/myrkgard`) | `App/Core/Config/ConfigPaths.cs` |
+| Tray | Avalonia `TrayIcon` (StatusNotifierItem no Linux, área de notificação no Windows) | `App.axaml.cs` |
+| Fontes | Cinzel, Barlow Semi Condensed, Saira Condensed (**OFL**, com licença em `licenses/fonts/`) | `App/Assets/Fonts` |
+| Testes | **xUnit 2.9.3** + Microsoft.NET.Test.Sdk 17.13.0 | `backend/tests/MyrkgardCompanion.UnitTests` |
+| Snapshot de UI | Avalonia.Headless + Avalonia.Skia 12.2.0 (PNG sem janela real) | `tools/ui-snapshot` |
+| Launcher Linux | C (gcc), capabilities *ambient* `CAP_NET_RAW`/`CAP_NET_ADMIN` + auto-update (ADR-005) | `launcher/myrkgard-companion.c` |
+| Entrega | **Binário único** single-file por sistema (frontend + backend), self-contained no CI | `MyrkgardCompanion.App.csproj` |
+| CI/CD | GitHub Actions: build/teste Linux+Windows, artefatos, Release em tag `v*` | `.github/workflows/ci.yml` |
+| Ferramenta de RE (histórico) | Extrator Inno 6.7 próprio em Python | `tools/inno67-extract` |
 
-## Pacotes de UI (próprios do port)
+## Dependências de sistema
 
-Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter, Avalonia.Headless e
-Avalonia.Skia **12.2.0** · CommunityToolkit.Mvvm 8.4.0
+| Sistema | Precisa | Observação |
+|---|---|---|
+| Linux | `libpcap` | Captura sem root: launcher com caps ambient (`packaging/setup-caps.sh`) ou `setcap` no binário do release |
+| Linux | X11/XWayland (`libX11`, `libXext`) | Overlay OSD e detecção de foco. Wayland nativo: overlay vira topmost comum e fica sempre visível |
+| Windows | **Npcap** (https://npcap.com) | Sem a opção "restrict to Administrators" a captura roda sem elevar |
+| Windows | AION 2 em tela cheia **sem bordas** ou janela | Fullscreen exclusivo cobre overlays |
 
-## Versões de pacote fixadas (espelham `AionFlex.deps.json` 2.221.2)
+## Ainda não implementado (ver backlog)
 
-K4os.Compression.LZ4 1.3.8 · Microsoft.Extensions.{DependencyInjection,Logging,Options} 10.0.2 ·
-PacketDotNet 1.4.7 · SharpPcap 6.3.0 · Serilog 4.3.0 · Serilog.Sinks.File 7.0.0 ·
-Serilog.Extensions.Logging 10.0.0 · CommunityToolkit.Mvvm 8.4.0 · System.Management 8.0.0 ·
-System.Security.Cryptography.ProtectedData 8.0.0
-
-> A cada nova versão do AionFlex, confira o `deps.json` e atualize esta tabela e os `.csproj`.
+Atalhos globais (portal GlobalShortcuts no Linux / `RegisterHotKey` no Windows), TTS e sons de alerta
+(speech-dispatcher / `System.Speech`), instância única, log em arquivo (o app Windows é `WinExe` e não
+tem console).

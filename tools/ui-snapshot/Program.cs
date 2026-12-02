@@ -23,7 +23,8 @@ var seconds = args.Length > 1 ? double.Parse(args[1], System.Globalization.Cultu
 var view = args.Length > 2 ? args[2] : "overlay";
 
 var tempConfig = Path.Combine(Path.GetTempPath(), "myrkgard-snapshot-" + Environment.ProcessId);
-Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", tempConfig);
+// Isola a configuração do snapshot (nem a do usuário nem a portátil ao lado do executável são tocadas).
+Environment.SetEnvironmentVariable(MyrkgardCompanion.App.Core.Config.ConfigPaths.EnvVar, tempConfig);
 
 AppBuilder.Configure<App>()
     .UseSkia()

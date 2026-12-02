@@ -39,7 +39,7 @@ public static class DependencyInjection
 
         // Captura e protocolo próprio (AION 2 TCP 13328 + túneis)
         services.AddSingleton<GameLatencyEstimator>();
-        services.AddSingleton<IPacketCaptureService, LinuxPcapCaptureService>();
+        services.AddSingleton<IPacketCaptureService, PcapCaptureService>();
         services.AddSingleton<IPacketRecordDecoder, DamageRecordDecoder>();
         services.AddSingleton<IPacketRecordDecoder, DotRecordDecoder>();
         services.AddSingleton<IPacketRecordDecoder, SkillCastRecordDecoder>();

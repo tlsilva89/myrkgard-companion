@@ -24,7 +24,10 @@ public partial class App : Avalonia.Application
     private TrayIcon? _tray;
     private NativeMenuItem? _overlayTrayItem;
     private GameFocusWatcher? _focus;
-    private bool _hiddenByUser;
+    /// <summary>Preferência do usuário (botão Mostrar/Esconder overlay e bandeja).</summary>
+    private bool _overlayEnabled = true;
+    /// <summary>AION 2 em foco. Sem como detectar (Wayland nativo) ou no modo demo, vale sempre verdadeiro.</summary>
+    private bool _gameFocused = true;
     private bool _isShuttingDown;
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
@@ -83,9 +86,10 @@ public partial class App : Avalonia.Application
             desktop.ShutdownRequested += (_, _) => Shutdown();
 
             BuildTray(desktop);
-            BuildFocusWatcher();
             overlayVm.Start(opts.Demo);
-            _overlay.Show();
+            // O overlay só aparece com o AION 2 em foco: o watcher decide já na primeira leitura.
+            BuildFocusWatcher(opts.Demo);
+            ApplyOverlayVisibility();
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -93,27 +97,24 @@ public partial class App : Avalonia.Application
 
     private void ToggleOverlayVisibility()
     {
-        if (_overlay is null) return;
-        if (_overlay.IsVisible)
-        {
-            _overlay.Hide();
-            _hiddenByUser = true;
-        }
-        else
-        {
-            _overlay.Show();
-            _hiddenByUser = false;
-        }
+        _overlayEnabled = !_overlayEnabled;
+        ApplyOverlayVisibility();
+    }
+
+    /// <summary>Visível = o usuário quer o overlay E o AION 2 está em foco.</summary>
+    private void ApplyOverlayVisibility()
+    {
+        _overlay?.SetGameVisible(_overlayEnabled && _gameFocused);
         SyncOverlayVisibilityUi();
     }
 
     private void SyncOverlayVisibilityUi()
     {
-        var visible = _overlay?.IsVisible ?? false;
+        // Reflete a preferência: com o jogo fora de foco o overlay some, mas continua "ligado".
         if (_overlayTrayItem is not null)
-            _overlayTrayItem.Header = visible ? "Esconder overlay" : "Mostrar overlay";
+            _overlayTrayItem.Header = _overlayEnabled ? "Esconder overlay" : "Mostrar overlay";
         if (_services?.GetService<DashboardViewModel>() is { } dvm)
-            dvm.IsOverlayVisible = visible;
+            dvm.IsOverlayVisible = _overlayEnabled;
     }
 
     private void BuildTray(IClassicDesktopStyleApplicationLifetime desktop)
@@ -148,20 +149,23 @@ public partial class App : Avalonia.Application
     }
 
     /// <summary>
-    /// Só o overlay acompanha o foco do jogo (some no Alt+Tab); a janela desktop principal permanece
-    /// sempre visível na segunda tela.
+    /// Regra do produto: o overlay (e suas janelas filhas) só aparece com o AION 2 em foco — some no
+    /// Alt+Tab e quando o Painel está na frente. O Painel continua sempre visível (ex.: segunda tela).
+    /// Exceções: modo demo (não há jogo) e sistemas onde não dá para saber o foco (Wayland nativo).
     /// </summary>
-    private void BuildFocusWatcher()
+    private void BuildFocusWatcher(bool demo)
     {
-        if (_services is null || _overlay is null) return;
-        var settings = _services.GetRequiredService<OverlaySettingsStore>();
+        if (_overlay is null || demo) return;
         _focus = new GameFocusWatcher();
+        if (!_focus.IsAvailable) return;
+
+        _gameFocused = false; // até a primeira leitura dizer o contrário
         _focus.Track(_overlay);
+        _overlay.CompanionWindowOpened += (_, w) => _focus.Track(w);
         _focus.FocusChanged += (_, focused) =>
         {
-            if (!settings.Current.HideWhenUnfocused || _hiddenByUser || _overlay is null) return;
-            if (focused) _overlay.Show(); else _overlay.Hide();
-            SyncOverlayVisibilityUi();
+            _gameFocused = focused;
+            ApplyOverlayVisibility();
         };
         _focus.Start();
     }

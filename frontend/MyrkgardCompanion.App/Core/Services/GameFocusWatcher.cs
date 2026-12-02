@@ -1,72 +1,64 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
-using MyrkgardCompanion.App.Core.Layout;
+using MyrkgardCompanion.App.Core.Platform;
 
 namespace MyrkgardCompanion.App.Core.Services;
 
 /// <summary>
-/// Observa qual janela está em foco e diz se o jogo (ou uma janela nossa) está na frente.
-/// Serve para os overlays sumirem no Alt+Tab e voltarem ao entrar no jogo.
+/// Observa a janela em primeiro plano e diz se o AION 2 está em foco. Regra do produto:
+/// o overlay só aparece com o jogo em foco (some no Alt+Tab e também quando o Painel está na frente).
 ///
-/// Comportamento inspirado no QuestLog-Linux ("os overlays só aparecem com o jogo em foco");
-/// a implementação é própria: lê `_NET_ACTIVE_WINDOW` e o `WM_CLASS` pelo X11/XWayland.
-/// O AION 2 via Proton aparece como WM_CLASS "steam_app_3393110" (ver .claude/achados/09).
+/// A implementação depende do sistema (<see cref="IForegroundProbe"/>): X11/XWayland lê
+/// `_NET_ACTIVE_WINDOW` + `WM_CLASS`; Windows lê o processo da janela em primeiro plano.
 /// </summary>
 public sealed class GameFocusWatcher : IDisposable
 {
-    private static readonly string[] GameClasses = ["steam_app_3393110", "aion2", "aion"];
-    /// <summary>Todas as janelas do Myrkgard compartilham esta WM_CLASS (vem do AssemblyName).</summary>
-    private const string OwnClass = "myrkgardcompanion";
-
-    private readonly X11OverlayInterop? _x11;
-    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(400) };
-    private readonly List<Window> _ownWindows = new();
+    private readonly IForegroundProbe? _probe;
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(300) };
+    private readonly List<Window> _overlayWindows = new();
+    private bool? _state;
 
     public GameFocusWatcher()
     {
-        _x11 = X11OverlayInterop.TryOpen();
+        _probe = OverlayPlatform.CreateForegroundProbe();
         _timer.Tick += (_, _) => Poll();
     }
 
-    /// <summary>Falso quando não há X11 (sem como saber o foco): nesse caso nada é escondido.</summary>
-    public bool IsAvailable => _x11 is not null;
+    /// <summary>Falso quando o sistema não permite saber o foco (ex.: Wayland nativo): aí o overlay fica sempre visível.</summary>
+    public bool IsAvailable => _probe is not null;
 
-    /// <summary>Verdadeiro quando o jogo está em primeiro plano, ou quando uma janela nossa está.</summary>
-    public bool IsGameOrAppFocused { get; private set; } = true;
+    /// <summary>Último estado conhecido (falso até a primeira leitura).</summary>
+    public bool IsGameFocused => _state ?? false;
 
+    /// <summary>Disparado na primeira leitura e a cada mudança.</summary>
     public event EventHandler<bool>? FocusChanged;
 
-    /// <summary>Janelas do Myrkgard: com uma delas em foco, os overlays continuam visíveis.</summary>
+    /// <summary>Janelas do overlay: com uma delas em foco, o jogo continua contando como "em foco".</summary>
     public void Track(Window window)
     {
-        _ownWindows.Add(window);
-        window.Closed += (_, _) => _ownWindows.Remove(window);
+        if (_overlayWindows.Contains(window)) return;
+        _overlayWindows.Add(window);
+        window.Closed += (_, _) => _overlayWindows.Remove(window);
     }
 
     public void Start()
     {
-        if (IsAvailable) _timer.Start();
+        if (!IsAvailable) return;
+        Poll();
+        _timer.Start();
     }
 
     private void Poll()
     {
-        if (_x11 is null) return;
-        var active = _x11.GetActiveWindow();
-        if (active == IntPtr.Zero) return; // sem janela ativa: mantém o estado atual
-
-        var cls = _x11.GetWindowClass(active);
-        var focused = _ownWindows.Any(w => w.TryGetPlatformHandle()?.Handle == active)
-                      || cls.Contains(OwnClass, StringComparison.OrdinalIgnoreCase)
-                      || GameClasses.Any(g => cls.Contains(g, StringComparison.OrdinalIgnoreCase));
-
-        if (focused == IsGameOrAppFocused) return;
-        IsGameOrAppFocused = focused;
+        if (_probe?.IsGameInForeground(_overlayWindows) is not { } focused) return;
+        if (focused == _state) return;
+        _state = focused;
         FocusChanged?.Invoke(this, focused);
     }
 
     public void Dispose()
     {
         _timer.Stop();
-        _x11?.Dispose();
+        _probe?.Dispose();
     }
 }

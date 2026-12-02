@@ -11,13 +11,16 @@ using SharpPcap.LibPcap;
 namespace MyrkgardCompanion.Infrastructure.Capture;
 
 /// <summary>
-/// Captura passiva de pacotes TCP via libpcap/Npcap (SharpPcap + PacketDotNet).
+/// Captura passiva de pacotes TCP via libpcap (Linux) ou Npcap (Windows), com SharpPcap + PacketDotNet.
 /// Filtra pseudo-devices no Linux, usa snaplen 256 KB (evita truncamento GRO/TSO no loopback),
 /// descarta fluxos cliente→servidor após observar SYN e deduplica retransmissões por sequência TCP.
 /// </summary>
-public sealed class LinuxPcapCaptureService : IPacketCaptureService
+public sealed class PcapCaptureService : IPacketCaptureService
 {
     public const string InterfacesEnvVar = "MYRKGARD_CAPTURE_IFACES";
+
+    /// <summary>Prefixo dos devices do Npcap: <c>\Device\NPF_{GUID}</c> (o GUID é o <c>NetworkInterface.Id</c>).</summary>
+    private const string NpcapDevicePrefix = @"\Device\NPF_";
 
     private const string PhysicalFilter = "tcp and not port 443 and not port 80 and not port 53 and not port 22";
     private const string LoopbackFilter = "tcp";
@@ -35,7 +38,7 @@ public sealed class LinuxPcapCaptureService : IPacketCaptureService
         LinkLayers.Ethernet, LinkLayers.Null, LinkLayers.Loop, LinkLayers.Raw, LinkLayers.LinuxSll,
     ];
 
-    private readonly ILogger<LinuxPcapCaptureService> _logger;
+    private readonly ILogger<PcapCaptureService> _logger;
     private readonly GameLatencyEstimator? _latency;
     private readonly object _lock = new();
     private readonly List<LibPcapLiveDevice> _active = new();
@@ -46,7 +49,7 @@ public sealed class LinuxPcapCaptureService : IPacketCaptureService
 
     private long _received, _retransmissions, _gaps, _gapBytes, _queueDropped;
 
-    public LinuxPcapCaptureService(ILogger<LinuxPcapCaptureService> logger, GameLatencyEstimator? latency = null)
+    public PcapCaptureService(ILogger<PcapCaptureService> logger, GameLatencyEstimator? latency = null)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _latency = latency;
@@ -69,7 +72,7 @@ public sealed class LinuxPcapCaptureService : IPacketCaptureService
             _channel = NewChannel();
             _cts = new CancellationTokenSource();
 
-            var devices = SelectDevices(LibPcapLiveDeviceList.Instance, Environment.GetEnvironmentVariable(InterfacesEnvVar), _logger);
+            var devices = SelectDevices(ListDevices(), Environment.GetEnvironmentVariable(InterfacesEnvVar), _logger);
             if (devices.Count == 0)
                 throw new InvalidOperationException($"Nenhuma interface de captura elegível encontrada (ver {InterfacesEnvVar}).");
 
@@ -86,8 +89,10 @@ public sealed class LinuxPcapCaptureService : IPacketCaptureService
 
             if (_active.Count == 0)
             {
-                var permissionHint = failures.Any(f => f.Contains("Permission", StringComparison.OrdinalIgnoreCase))
-                    ? " Sem permissão: conceda CAP_NET_RAW+CAP_NET_ADMIN ao launcher (packaging/setup-caps.sh)."
+                var permissionHint = failures.Any(f =>
+                        f.Contains("Permission", StringComparison.OrdinalIgnoreCase) ||
+                        f.Contains("denied", StringComparison.OrdinalIgnoreCase))
+                    ? " " + PermissionHint
                     : string.Empty;
                 throw new InvalidOperationException("Nenhuma interface pôde ser aberta." + permissionHint);
             }
@@ -135,29 +140,92 @@ public sealed class LinuxPcapCaptureService : IPacketCaptureService
 
     public void Dispose() => Stop();
 
+    /// <summary>
+    /// Lista os devices de captura. Falha com mensagem clara quando a libpcap (Linux) ou o Npcap
+    /// (Windows) não está instalado, em vez de um DllNotFoundException genérico.
+    /// </summary>
+    public static IReadOnlyList<LibPcapLiveDevice> ListDevices()
+    {
+        try
+        {
+            return LibPcapLiveDeviceList.Instance.ToList();
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or TypeInitializationException or BadImageFormatException)
+        {
+            throw new InvalidOperationException(MissingLibraryHint, ex);
+        }
+    }
+
+    public static string MissingLibraryHint => OperatingSystem.IsWindows()
+        ? "Npcap não encontrado. Instale o Npcap (https://npcap.com) para habilitar a captura."
+        : "libpcap não encontrada. Instale o pacote libpcap da sua distribuição.";
+
+    public static string PermissionHint => OperatingSystem.IsWindows()
+        ? "Sem permissão: reinstale o Npcap sem a opção \"Restrict Npcap driver's access to Administrators only\" ou execute como administrador."
+        : "Sem permissão: conceda CAP_NET_RAW+CAP_NET_ADMIN ao launcher (packaging/setup-caps.sh).";
+
     public static List<LibPcapLiveDevice> SelectDevices(IEnumerable<LibPcapLiveDevice> all, string? explicitList, ILogger? logger = null)
     {
         var list = all.ToList();
+        var active = ActiveInterfaces();
+
         if (!string.IsNullOrWhiteSpace(explicitList))
         {
             var wanted = explicitList.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .ToHashSet(StringComparer.Ordinal);
-            var chosen = list.Where(d => wanted.Contains(d.Name)).ToList();
-            foreach (var missing in wanted.Except(chosen.Select(c => c.Name)))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var chosen = new List<LibPcapLiveDevice>();
+            var matched = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var d in list)
+            {
+                var hit = DeviceAliases(d.Name, active).FirstOrDefault(wanted.Contains);
+                if (hit is null) continue;
+                chosen.Add(d);
+                matched.Add(hit);
+            }
+            foreach (var missing in wanted.Except(matched, StringComparer.OrdinalIgnoreCase))
                 logger?.LogWarning("Interface pedida em {Env} não existe: {Name}", InterfacesEnvVar, missing);
             return chosen;
         }
 
-        var up = NetworkInterface.GetAllNetworkInterfaces()
-            .Where(n => n.OperationalStatus is OperationalStatus.Up or OperationalStatus.Unknown)
-            .Select(n => n.Name)
-            .ToHashSet(StringComparer.Ordinal);
-
-        return list.Where(d =>
-                !ExcludedPrefixes.Any(p => d.Name.StartsWith(p, StringComparison.Ordinal)) &&
-                (d.Loopback || up.Contains(d.Name)))
-            .ToList();
+        var keys = active.SelectMany(a => new[] { a.Name, a.Id }).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return list.Where(d => IsEligible(d.Name, d.Loopback, keys)).ToList();
     }
+
+    /// <summary>
+    /// Decide se um device entra na captura automática. <paramref name="activeKeys"/> traz o nome e o ID
+    /// das interfaces ativas do sistema: no Linux o device pcap tem o nome da interface (<c>enp5s0</c>);
+    /// no Windows ele é <c>\Device\NPF_{GUID}</c> e só o GUID (<c>NetworkInterface.Id</c>) bate.
+    /// </summary>
+    public static bool IsEligible(string deviceName, bool loopback, IReadOnlySet<string> activeKeys)
+    {
+        if (ExcludedPrefixes.Any(p => deviceName.StartsWith(p, StringComparison.Ordinal))) return false;
+        if (loopback) return true;
+        if (activeKeys.Contains(deviceName)) return true;
+        return NpcapInterfaceId(deviceName) is { } id && activeKeys.Contains(id);
+    }
+
+    /// <summary><c>\Device\NPF_{GUID}</c> → <c>{GUID}</c>. Null para nomes que não são do Npcap.</summary>
+    public static string? NpcapInterfaceId(string deviceName) =>
+        deviceName.StartsWith(NpcapDevicePrefix, StringComparison.OrdinalIgnoreCase) && deviceName.Length > NpcapDevicePrefix.Length
+            ? deviceName[NpcapDevicePrefix.Length..]
+            : null;
+
+    /// <summary>Nomes aceitos em <see cref="InterfacesEnvVar"/>: o nome do device, o GUID e o nome amigável ("Ethernet").</summary>
+    private static IEnumerable<string> DeviceAliases(string deviceName, IReadOnlyList<(string Name, string Id)> active)
+    {
+        yield return deviceName;
+        if (NpcapInterfaceId(deviceName) is not { } id) yield break;
+        yield return id;
+        foreach (var a in active)
+            if (string.Equals(a.Id, id, StringComparison.OrdinalIgnoreCase))
+                yield return a.Name;
+    }
+
+    private static List<(string Name, string Id)> ActiveInterfaces() =>
+        NetworkInterface.GetAllNetworkInterfaces()
+            .Where(n => n.OperationalStatus is OperationalStatus.Up or OperationalStatus.Unknown)
+            .Select(n => (n.Name, n.Id))
+            .ToList();
 
     private void Open(LibPcapLiveDevice device)
     {

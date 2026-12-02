@@ -1,14 +1,14 @@
 // MyrkgardCompanion.Probe — host CLI headless do backend próprio.
 //
-//   libpcap → LinuxPcapCaptureService → Aion2PacketParser → CombatIngestionService → CombatDataStore → DpsCalculatorService
+//   libpcap/Npcap → PcapCaptureService → Aion2PacketParser → CombatIngestionService → CombatDataStore → DpsCalculatorService
 //
 // Uso:
 //   --self-test             valida carga de dados + pipeline store→calculadora (sem root)
-//   --list-devices          interfaces libpcap e quais serão usadas ([x])
+//   --list-devices          interfaces libpcap/Npcap e quais serão usadas ([x])
 //   --demo                  combate simulado (sem jogo, sem root)
 //   --record=<arquivo.mcap> grava payloads TCP da captura ao vivo para replay offline
 //   --replay=<arquivo.mcap> reproduz um arquivo .mcap offline pelo parser (sem root)
-//   (sem flags)             captura ao vivo; requer CAP_NET_RAW/CAP_NET_ADMIN
+//   (sem flags)             captura ao vivo; Linux: CAP_NET_RAW/CAP_NET_ADMIN · Windows: Npcap
 //   --events                imprime cada evento de dano/nick   --verbose  logs Debug
 
 using Microsoft.Extensions.DependencyInjection;
@@ -22,17 +22,25 @@ using MyrkgardCompanion.Infrastructure.Capture;
 using MyrkgardCompanion.Infrastructure.Protocol;
 using SharpPcap.LibPcap;
 
+// O console do Windows não usa UTF-8 por padrão: sem isso os acentos dos logs saem quebrados.
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
 var argv = new HashSet<string>(args);
 var recordPath = args.FirstOrDefault(a => a.StartsWith("--record=", StringComparison.Ordinal))?["--record=".Length..];
 var replayPath = args.FirstOrDefault(a => a.StartsWith("--replay=", StringComparison.Ordinal))?["--replay=".Length..];
 
 if (argv.Contains("--list-devices"))
 {
-    var chosen = LinuxPcapCaptureService.SelectDevices(
-        LibPcapLiveDeviceList.Instance,
-        Environment.GetEnvironmentVariable(LinuxPcapCaptureService.InterfacesEnvVar))
+    IReadOnlyList<LibPcapLiveDevice> all;
+    try { all = PcapCaptureService.ListDevices(); }
+    catch (InvalidOperationException ex)
+    {
+        Console.Error.WriteLine(ex.Message);
+        return 2;
+    }
+    var chosen = PcapCaptureService.SelectDevices(all, Environment.GetEnvironmentVariable(PcapCaptureService.InterfacesEnvVar))
         .Select(d => d.Name).ToHashSet();
-    foreach (var d in LibPcapLiveDeviceList.Instance)
+    foreach (var d in all)
         Console.WriteLine($"{(chosen.Contains(d.Name) ? "[x]" : "[ ]")} {d.Name,-18} loopback={d.Loopback,-5} {d.Description}");
     return 0;
 }

@@ -83,6 +83,8 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         _overlayOpacity = s.Opacity;
         _isBossOnly = s.BossOnly;
         _calculator.SetBossOnlyMode(s.BossOnly);
+        _isHealingView = _healingView = s.HealingView;
+        _totalLabel = s.HealingView ? "HPS" : "DPS";
     }
 
     public ObservableCollection<PlayerRowViewModel> Rows { get; } = new();
@@ -258,6 +260,8 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     {
         _healingView = value;
         TotalLabel = value ? "HPS" : "DPS";
+        _settings.Current.HealingView = value;
+        _settings.Save();
     }
 
     partial void OnIsLockedChanged(bool value)

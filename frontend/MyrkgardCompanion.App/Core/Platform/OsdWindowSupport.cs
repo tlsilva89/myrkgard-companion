@@ -3,57 +3,51 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using MyrkgardCompanion.App.Core.Config;
 
-namespace MyrkgardCompanion.App.Core.Layout;
+namespace MyrkgardCompanion.App.Core.Platform;
 
 /// <summary>
-/// Suporte comum às janelas que ficam sobre o jogo (overlay, detalhamento...):
-///  * no X11/XWayland, define o tipo OSD antes do map (acima do jogo fullscreen ativo, sem roubar foco);
-///  * arrastar/redimensionar feitos pelo app (o KWin não move janelas "especiais");
-///  * região de input (click-through) via XShape.
-/// Fora do modo OSD (--overlay=normal ou sem X11) delega ao gerenciador de janelas.
+/// Suporte comum às janelas que ficam sobre o jogo (overlay, detalhamento, eventos):
+///  * comportamento nativo de overlay pela <see cref="IOverlayWindowInterop"/> do sistema
+///    (X11/XWayland: tipo OSD + XShape; Windows: WS_EX_NOACTIVATE + WS_EX_TRANSPARENT);
+///  * arrastar/redimensionar feitos pelo app quando o gerenciador de janelas não faz (OSD no KWin);
+///  * "ilhas" clicáveis com o resto da janela deixando o mouse passar (click-through).
+/// Com --overlay=normal, ou sem suporte nativo, delega tudo ao gerenciador de janelas.
 /// </summary>
 public sealed class OsdWindowSupport : IDisposable
 {
     private readonly Window _window;
-    private readonly X11OverlayInterop? _x11;
-    private readonly IntPtr _xid;
+    private readonly IOverlayWindowInterop? _native;
 
     private enum DragKind { None, Move, Resize }
     private DragKind _drag;
     private PixelPoint _startPointer;
     private PixelPoint _startPosition;
     private Size _startSize;
+    private bool _disposed;
 
     /// <summary>Deve ser chamado no construtor da janela, depois de InitializeComponent e antes do Show.</summary>
     public OsdWindowSupport(Window window)
     {
         _window = window;
-        var handle = window.TryGetPlatformHandle();
-        if (handle?.HandleDescriptor == "XID" && AppOptions.Current.OverlayMode == "osd")
-        {
-            _x11 = X11OverlayInterop.TryOpen();
-            if (_x11 is not null)
-            {
-                _xid = handle.Handle;
-                _x11.SetWindowTypes(_xid, "_KDE_NET_WM_WINDOW_TYPE_ON_SCREEN_DISPLAY", "_NET_WM_WINDOW_TYPE_NOTIFICATION");
-            }
-        }
+        if (AppOptions.Current.OverlayMode == "osd")
+            _native = OverlayPlatform.TryAttach(window);
         window.Closed += (_, _) => Dispose();
     }
 
-    public bool IsOsd => _x11 is not null;
+    public bool IsOsd => _native is not null;
+    private bool ManualDrag => _native?.NeedsManualDrag ?? false;
 
     public void BeginMove(PointerPressedEventArgs e)
     {
         if (!e.GetCurrentPoint(_window).Properties.IsLeftButtonPressed) return;
-        if (!IsOsd) { _window.BeginMoveDrag(e); return; }
+        if (!ManualDrag) { _window.BeginMoveDrag(e); return; }
         Start(DragKind.Move, e);
     }
 
     public void BeginResize(PointerPressedEventArgs e)
     {
         if (!e.GetCurrentPoint(_window).Properties.IsLeftButtonPressed) return;
-        if (!IsOsd) { _window.BeginResizeDrag(WindowEdge.SouthEast, e); return; }
+        if (!ManualDrag) { _window.BeginResizeDrag(WindowEdge.SouthEast, e); return; }
         Start(DragKind.Resize, e);
         e.Handled = true;
     }
@@ -83,29 +77,39 @@ public sealed class OsdWindowSupport : IDisposable
         return true;
     }
 
-    /// <summary>Só os controles dados recebem mouse; o resto atravessa. Lista vazia/null = janela inteira clicável.</summary>
+    /// <summary>Só os controles dados recebem mouse; o resto atravessa. Null = janela inteira clicável.</summary>
     public void SetClickableOnly(IReadOnlyList<Control>? islands)
     {
-        if (_x11 is null) return;
+        if (_native is null) return;
         if (islands is null)
         {
-            _x11.ResetInputRegion(_xid);
+            if (_appliedAll) return;
+            _appliedAll = true;
+            _appliedRects = null;
+            _native.SetClickableOnly(null);
             return;
         }
         var s = _window.RenderScaling;
-        var rects = new List<(int, int, int, int)>();
+        var rects = new List<PixelRect>();
         foreach (var c in islands)
         {
             var origin = c.TranslatePoint(new Point(0, 0), _window);
             if (origin is null || !c.IsVisible) continue;
-            rects.Add(((int)(origin.Value.X * s), (int)(origin.Value.Y * s),
+            rects.Add(new PixelRect((int)(origin.Value.X * s), (int)(origin.Value.Y * s),
                 (int)Math.Ceiling(c.Bounds.Width * s), (int)Math.Ceiling(c.Bounds.Height * s)));
         }
-        _x11.SetInputRegion(_xid, rects);
+        // Chamado a cada mudança de layout: só vai ao sistema quando a região muda de fato.
+        if (!_appliedAll && _appliedRects is not null && _appliedRects.SequenceEqual(rects)) return;
+        _appliedAll = false;
+        _appliedRects = rects;
+        _native.SetClickableOnly(rects);
     }
 
+    private bool _appliedAll;
+    private List<PixelRect>? _appliedRects;
+
     public string Describe() =>
-        $"janela={_window.TryGetPlatformHandle()?.HandleDescriptor ?? "?"} modo={(IsOsd ? "osd" : "normal")} " +
+        $"janela={_window.TryGetPlatformHandle()?.HandleDescriptor ?? "?"} modo={_native?.Name ?? "normal"} " +
         $"transparência={_window.ActualTransparencyLevel} escala={_window.RenderScaling}";
 
     private void Start(DragKind kind, PointerPressedEventArgs e)
@@ -117,12 +121,10 @@ public sealed class OsdWindowSupport : IDisposable
         e.Pointer.Capture(e.Source as IInputElement);
     }
 
-    private bool _disposed;
-
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
-        _x11?.Dispose();
+        _native?.Dispose();
     }
 }

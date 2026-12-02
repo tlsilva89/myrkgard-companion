@@ -65,7 +65,58 @@ public sealed class X11OverlayInterop : IDisposable
         XFlush(_display);
     }
 
+    /// <summary>Janela ativa agora (lê _NET_ACTIVE_WINDOW da raiz). IntPtr.Zero se não houver.</summary>
+    public IntPtr GetActiveWindow()
+    {
+        var root = XDefaultRootWindow(_display);
+        var atom = XInternAtom(_display, "_NET_ACTIVE_WINDOW", true);
+        if (atom == IntPtr.Zero) return IntPtr.Zero;
+
+        if (XGetWindowProperty(_display, root, atom, 0, 1, false, XA_WINDOW,
+                out _, out var format, out var count, out _, out var data) != 0 || data == IntPtr.Zero)
+            return IntPtr.Zero;
+        try
+        {
+            if (count < 1 || format != 32) return IntPtr.Zero;
+            return Marshal.ReadIntPtr(data);
+        }
+        finally { XFree(data); }
+    }
+
+    /// <summary>WM_CLASS da janela (a "classe", 2º campo). Vazio se não der para ler.</summary>
+    public string GetWindowClass(IntPtr window)
+    {
+        if (window == IntPtr.Zero) return string.Empty;
+        if (XGetClassHint(_display, window, out var hint) == 0) return string.Empty;
+        try
+        {
+            return hint.res_class != IntPtr.Zero ? Marshal.PtrToStringAnsi(hint.res_class) ?? string.Empty : string.Empty;
+        }
+        finally
+        {
+            if (hint.res_name != IntPtr.Zero) XFree(hint.res_name);
+            if (hint.res_class != IntPtr.Zero) XFree(hint.res_class);
+        }
+    }
+
     public void Dispose() => XCloseDisplay(_display);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct XClassHint
+    {
+        public IntPtr res_name;
+        public IntPtr res_class;
+    }
+
+    private static readonly IntPtr XA_WINDOW = 33;
+
+    [DllImport(LibX11)] private static extern IntPtr XDefaultRootWindow(IntPtr display);
+    [DllImport(LibX11)] private static extern int XFree(IntPtr data);
+    [DllImport(LibX11)] private static extern int XGetClassHint(IntPtr display, IntPtr window, out XClassHint hint);
+    [DllImport(LibX11)]
+    private static extern int XGetWindowProperty(IntPtr display, IntPtr window, IntPtr property, long offset,
+        long length, bool delete, IntPtr reqType, out IntPtr actualType, out int actualFormat,
+        out IntPtr nItems, out IntPtr bytesAfter, out IntPtr prop);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct XRectangle

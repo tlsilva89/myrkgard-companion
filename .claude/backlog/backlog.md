@@ -23,7 +23,8 @@ Status: `TODO` · `DOING` · `DONE` · `BLOCKED`. Prioridade: P0 (bloqueia a fas
 | B-011 | P2 | Testes xUnit da plataforma (seleção de interface, dedupe com pcap sintético) | TODO |
 | B-012 | P3 | Extrator: parse sequencial completo do `TSetupHeader` (hoje é por varredura) | TODO |
 | B-014 | P0 | Portar os handlers de eventos do `MainViewModel` para o `CombatIngestionService`. **Feito:** dano, nickname, nome de mob, template de NPC, invocações, vida de entidades, HP. **Falta:** filtros BossOnly/instância, treino, boss labels e links, troca de personagem, servidor local, enrage/stagger/buffs/defesa | DOING |
-| B-019 | P1 | Jogador local quando o app abre com o personagem já logado (hoje exige relog ou troca de mapa); mostrar aviso como o original | TODO |
+| B-019 | P1 | Jogador local quando o app abre com o personagem já logado — **aviso entregue** (achados/08 T14) | DONE 2026-12-01 |
+| B-077 | P2 | Cache de `entidade → nome` em disco para sobreviver a reinício no meio da sessão (com validação de servidor + TTL; risco de nome errado) | TODO |
 | B-013 | P3 | Desligar o `UpdateService` e substituir por aviso + `update <setup.exe>` | TODO |
 
 ## Lote 2 — chefes e mecânicas
@@ -33,6 +34,18 @@ Status: `TODO` · `DOING` · `DONE` · `BLOCKED`. Prioridade: P0 (bloqueia a fas
 | B-051 | P1 | Alerta de mecânica + "saia daí" (dano no chão): `MechanicAlertMonitor`, som (speech-dispatcher/arquivo), contexto de instância. Pro (MechanicsAlerts) | TODO |
 | B-052 | P2 | Medidor de stagger (`StaggerTracker`) — aba/painel. Pro (StaggerMeter) | TODO |
 | B-053 | P2 | TTS do guia de chefe via speech-dispatcher (substitui System.Speech). Pro | TODO |
+
+## Lote 4b — livres restantes
+| ID | P | Item | Status |
+|---|---|---|---|
+| B-070 | P1 | Painel do Myrkgard (Estado/Configurações/Sobre) + bandeja + idioma ligado | DONE 2026-12-01 |
+| B-071 | P1 | Tema próprio centralizado (`Styles/Myrkgard*.axaml`) e remoção de estilos duplicados nas janelas | DOING (Dashboard migrado; faltam Overlay/Breakdown/Events) |
+| B-078 | P1 | Overlays somem quando o jogo perde o foco (`GameFocusWatcher`, X11) | DONE 2026-12-01 |
+| B-072 | P1 | Atalhos globais (portal GlobalShortcuts / X11) — equivalem ao Alt+E/Alt+R do QuestLog | TODO |
+| B-076 | P2 | Suporte real a Windows (hoje só Linux): captura via Npcap e overlay sem o X11OverlayInterop. Só então o Sobre pode falar em Windows como pronto | TODO |
+| B-073 | P2 | Painel de Roster (personagens, kina, pontos) — livre | TODO |
+| B-074 | P2 | Pets e sessão de farm — livre | TODO |
+| B-075 | P2 | Party check — livre | TODO |
 
 ## Lote 3 — eventos e timers
 | ID | P | Item | Status |

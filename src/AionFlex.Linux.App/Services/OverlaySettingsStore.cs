@@ -18,6 +18,10 @@ public sealed class OverlaySettings
     public bool RiftAlertEnabled { get; set; } = true;
     /// <summary>Minutos de antecedência do alerta de rift (1–60).</summary>
     public int RiftAlertMinutes { get; set; } = 10;
+    /// <summary>Idioma dos nomes de skills e classes: English, Korean, Chinese.</summary>
+    public string Language { get; set; } = "English";
+    /// <summary>Esconder os overlays quando o jogo não está em foco (Alt+Tab).</summary>
+    public bool HideWhenUnfocused { get; set; } = true;
 }
 
 /// <summary>Lê/grava ~/.config/myrkgard/overlay.json (XDG_CONFIG_HOME respeitado).</summary>

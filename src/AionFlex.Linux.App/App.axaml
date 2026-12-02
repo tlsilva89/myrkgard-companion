@@ -2,63 +2,21 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="AionFlex.Linux.App.App"
              RequestedThemeVariant="Dark">
-  <Application.Styles>
-    <FluentTheme />
-  </Application.Styles>
-
   <!--
-    Identidade visual: inspirada no tema "Elyos" do overlay original (dourado/creme sobre placas
-    escuras) e na tipografia dos temas originais. Ver .claude/styles/identidade-visual.md
+    Identidade visual própria do Myrkgard (ver .claude/styles/identidade-visual.md).
+    Tokens em Styles/MyrkgardTheme.axaml; estilos de controle em Styles/MyrkgardControls.axaml.
+    As janelas usam essas chaves — nada de cor ou fonte solta nas views.
   -->
   <Application.Resources>
-    <!-- Tipografia (OFL, Assets/Fonts) -->
-    <FontFamily x:Key="AfTitleFont">avares://AionFlexLinux/Assets/Fonts#Cinzel</FontFamily>
-    <FontFamily x:Key="AfUiFont">avares://AionFlexLinux/Assets/Fonts#Barlow Semi Condensed</FontFamily>
-    <FontFamily x:Key="AfNumFont">avares://AionFlexLinux/Assets/Fonts#Saira Condensed</FontFamily>
-
-    <!-- Ouro / creme (tema Elyos) -->
-    <SolidColorBrush x:Key="AfGoldBrush" Color="#FFE9C46A" />
-    <SolidColorBrush x:Key="AfGoldBrightBrush" Color="#FFF4DC96" />
-    <SolidColorBrush x:Key="AfCreamBrush" Color="#FFFFF6DA" />
-    <SolidColorBrush x:Key="AfCreamDimBrush" Color="#B3E3C98C" />
-    <SolidColorBrush x:Key="AfCreamFaintBrush" Color="#66E3C98C" />
-    <SolidColorBrush x:Key="AfGoldDimBrush" Color="#88CBA135" />
-    <SolidColorBrush x:Key="AfGoldLineBrush" Color="#33CBA135" />
-
-    <!-- Estado -->
-    <SolidColorBrush x:Key="AfDpsBrush" Color="#FF29FF6F" />
-    <SolidColorBrush x:Key="AfGreenBrush" Color="#FF6BD4A4" />
-    <SolidColorBrush x:Key="AfRedBrush" Color="#FFE23B4E" />
-    <SolidColorBrush x:Key="AfBlueBrush" Color="#FF5B9BFF" />
-
-    <!-- Superfícies -->
-    <SolidColorBrush x:Key="AfBgBrush" Color="#E60A0D14" />
-    <SolidColorBrush x:Key="AfPanelBrush" Color="#FF0F1620" />
-    <SolidColorBrush x:Key="AfTextBrush" Color="#FFE6EDF3" />
-    <SolidColorBrush x:Key="AfMutedBrush" Color="#FF8B949E" />
-
-    <LinearGradientBrush x:Key="AfFrameBrush" StartPoint="0%,0%" EndPoint="0%,100%">
-      <GradientStop Offset="0" Color="#F2141C29" />
-      <GradientStop Offset="0.45" Color="#F00D121B" />
-      <GradientStop Offset="1" Color="#F0080B11" />
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="AfFrameBorderBrush" StartPoint="0%,0%" EndPoint="0%,100%">
-      <GradientStop Offset="0" Color="#99E3C98C" />
-      <GradientStop Offset="0.5" Color="#33B38A3A" />
-      <GradientStop Offset="1" Color="#55B38A3A" />
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="AfFiligreeBrush" StartPoint="0%,0%" EndPoint="100%,0%">
-      <GradientStop Offset="0" Color="#00E9C46A" />
-      <GradientStop Offset="0.5" Color="#AAF4DC96" />
-      <GradientStop Offset="1" Color="#00E9C46A" />
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="AfTitleBrush" StartPoint="0%,0%" EndPoint="0%,100%">
-      <GradientStop Offset="0" Color="#FFFFF1C4" />
-      <GradientStop Offset="1" Color="#FFD9AE52" />
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="AfRowPlateBrush" StartPoint="0%,0%" EndPoint="0%,100%">
-      <GradientStop Offset="0" Color="#16FFFFFF" />
-      <GradientStop Offset="1" Color="#06FFFFFF" />
-    </LinearGradientBrush>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://AionFlexLinux/Styles/MyrkgardTheme.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
   </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://AionFlexLinux/Styles/MyrkgardControls.axaml" />
+  </Application.Styles>
 </Application>

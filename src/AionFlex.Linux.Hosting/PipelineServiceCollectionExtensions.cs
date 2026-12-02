@@ -6,6 +6,7 @@ using AionFlex.Application.RiftScheduler;
 using AionFlex.Application.Skills;
 using AionFlex.Core.Interfaces;
 using AionFlex.Core.Network;
+using AionFlex.Infrastructure.Localization;
 using AionFlex.Infrastructure.PacketCapture;
 using AionFlex.Infrastructure.PacketParsing;
 using AionFlex.Infrastructure.PacketParsing.Diagnostics;
@@ -48,8 +49,18 @@ public static class PipelineServiceCollectionExtensions
 
         services.AddSingleton(options);
         services.AddSingleton<IDataRepository, DataRepository>();
-        services.AddSingleton<ISkillRepository>(sp => new SkillRepository(sp.GetRequiredService<ILogger<SkillRepository>>()));
-        services.AddSingleton<IMobRepository>(sp => new MobRepository(sp.GetRequiredService<ILogger<MobRepository>>()));
+        // Idioma de skills/mobs: os repositórios recebem um provedor, como no App.ConfigureServices original (:921-944)
+        services.AddSingleton<LocalizationService>();
+        services.AddSingleton<ISkillRepository>(sp =>
+        {
+            var loc = sp.GetRequiredService<LocalizationService>();
+            return new SkillRepository(sp.GetRequiredService<ILogger<SkillRepository>>(), () => loc.CurrentLanguage);
+        });
+        services.AddSingleton<IMobRepository>(sp =>
+        {
+            var loc = sp.GetRequiredService<LocalizationService>();
+            return new MobRepository(sp.GetRequiredService<ILogger<MobRepository>>(), () => loc.CurrentLanguage);
+        });
         services.AddSingleton<GameLatencyEstimator>();
 
         if (options.UseOriginalCapture)

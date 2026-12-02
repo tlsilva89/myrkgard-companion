@@ -219,3 +219,101 @@ janela mostrando o aviso "CERCO, ABISMO, SHUGO E INVASÃO · PRO". Validado em s
 
 **Lição para os próximos lotes:** verificar o gate de CADA recurso antes de construir, não por lote.
 Vários `IsAvailable` ficam nos *controllers* da UI (`AionFlex.UI.Services`), não no Core.
+
+## T13 — Lote 4b (livres restantes): Dashboard, Configurações, bandeja e tema próprio (2026-12-01 22:31)
+
+Depois de descobrir que o Lote 4 original é todo Pro (achados/10, mapa de gating), o plano foi reordenado
+para entregar o que é livre. Entregue:
+
+* **Painel do Myrkgard** (`DashboardWindow`): navegação Estado / Configurações / Sobre, selo do plano atual.
+  **Não é porta do DashboardWindow original** (5039 linhas, quase tudo Pro) — é casca própria com o que o
+  plano gratuito permite.
+  * *Estado*: situação da captura, modo, interfaces, pacotes · eventos, skills carregadas.
+  * *Configurações*: datacenter (7 regiões), alerta da Fenda (liga/desliga + 1–60 min), transparência do
+    overlay (30–100%), idioma de skills/classes (Inglês/Coreano/Chinês).
+  * *Sobre*: aviso de port não oficial, versão, plano, licença OFL das fontes.
+* **Idioma ligado de verdade**: `LocalizationService` registrado no DI e passado como `Func<Language>` para
+  `SkillRepository`/`MobRepository`, como no `App.ConfigureServices` original (:921-944). Antes ficava fixo
+  em inglês.
+* **Ícone na bandeja** (`TrayIcon`, StatusNotifierItem): mostrar/esconder overlay, painel, eventos, zerar
+  medidor, sair. `ShutdownMode = OnExplicitShutdown` — fechar o overlay não encerra o app, como o original
+  que vive na bandeja.
+* **Tema próprio centralizado** (pedido do usuário: "estilização própria como no overlay de dano"):
+  `Styles/MyrkgardTheme.axaml` (tokens: fontes, ouro/creme, estado, superfícies, gradientes) e
+  `Styles/MyrkgardControls.axaml` (classes `num`, `h`, `lbl`, `val`, `card`, `frame`, `filigree`, `chrome`
+  + ComboBox/CheckBox/ToolTip na paleta escura). O `App.axaml` passou a ser só a inclusão dos dois.
+  Os controles padrão foram retingidos pelos tokens de acento (`SystemAccentColor*`) — sliders, checkbox e
+  combo saíram do azul do Fluent para o dourado. As janelas deixam de repetir Setters locais.
+
+Validado em snapshot (Estado e Configurações) e com o app ao vivo: dados carregados, captura ativa em
+eno1+lo, overlay em modo OSD, sem erros. Falta a validação do usuário (bandeja e painel na sessão real).
+
+### T13b — Identidade do painel (2026-12-01)
+
+Pedido do usuário: tirar a referência ao AionFlex do painel, tirar o selo "AO VIVO" e o "Plano: Gratuito".
+
+* **"AO VIVO" removido** do cabeçalho do overlay: o selo agora só aparece em **demonstração**
+  (`IsVisible="{Binding IsDemo}"`). Ao vivo o cabeçalho fica limpo.
+* **Selo de plano removido** do painel (não haverá plano pago neste app); no lugar, "companion de AION 2".
+  A linha "Plano atual" do Sobre virou "Plataforma". O `FreeTierFeatureGate` **continua valendo** por baixo:
+  tirar o selo é mudança de interface, não de comportamento — nada de Pro foi liberado.
+* **Sobre reescrito**: o Myrkgard se apresenta como companion de AION 2 feito para a comunidade, com o que
+  ele faz, a leitura passiva de rede e a base multiplataforma.
+
+**Atribuição mantida (decisão minha, avisada ao usuário):** uma linha discreta de créditos no rodapé do
+Sobre diz que a leitura do protocolo vem de componentes do AionFlex extraídos do instalador oficial na
+máquina do usuário. O Myrkgard **roda sobre esses componentes**; apresentá-lo como totalmente próprio seria
+falso. A linha é factual e pequena, não é o destaque.
+
+**Dois ajustes de precisão no texto:**
+1. Não afirmei "duas ferramentas" — o QuestLog **não está integrado**; hoje o Myrkgard usa só o AionFlex.
+2. "Multiplataforma Linux/Windows" virou "base multiplataforma — hoje roda no Linux, com o Windows no
+   caminho": o app **nunca foi compilado nem testado no Windows**, e a captura (libpcap) e o overlay OSD
+   (X11) precisariam de trabalho lá. Ver B-076.
+
+## T14 — Nomes dos jogadores: diagnóstico (2026-12-01 22:50)
+
+Sintoma do usuário: linhas da party com ID em vez de nome, inclusive depois de trocar de mapa.
+
+**Não é bug de ligação.** Só existem 4 chamadas de `SetNickname` no app original e **3 estão dentro do
+`DpsPacketParser`** (automáticas, gravam direto no `DataRepository`); a 4ª é o handler
+`NicknameDiscovered` do MainViewModel, que já está portado. Confirmado ao vivo:
+
+```
+22:48:54  LOCAL PLAYER ID SET: null -> 1995 (nickname '<local>')
+22:48:54  NICKNAME STORED: Player 14305 / 15034 / 9912 / 7880  → todos resolvidos
+22:50:25  [linhas] local=1995  <5 jogadores, todos com nome e classe>
+```
+
+**Causa real do que o usuário viu:** os pacotes de identidade (`0x04 0x8d` e o registro `33 36`) só chegam
+em **login / troca de mapa**. O que o app aprende fica **só em memória**. Como eu reiniciei o Myrkgard a
+cada ajuste, cada reinício zerava os nomes até o jogo mandar os pacotes de novo. A captura de tela do
+usuário foi tirada **antes** das 22:48:54; depois disso os nomes apareceram sozinhos.
+
+Isso é fiel ao original, que mostra "⚠ Please relog character" no mesmo caso (MainViewModel.cs:2644).
+
+**Entregue:** aviso no overlay — "Aguardando os nomes — chegam ao trocar de mapa ou relogar" — enquanto
+`GetLocalPlayerName()` estiver vazio (`OverlayViewModel.NeedsIdentity`). Antes o usuário via IDs sem
+explicação.
+
+**Recomendação de uso:** subir o Myrkgard pela Steam (`packaging/steam-launch.sh`), que o inicia junto com
+o jogo — assim ele já está ouvindo quando o login acontece e os nomes vêm desde o início.
+
+**Em aberto (B-077):** cache de `entidade → nome` em disco para sobreviver a reinícios no meio da sessão.
+Tem risco: IDs de entidade são reaproveitados pelo servidor, e mostrar o nome errado é pior que mostrar o
+ID. Só com validação (mesmo servidor + TTL curto + confirmação do parser).
+
+## T15 — Marca no texto e foco do jogo (2026-12-01 23:01)
+
+**Referências de texto.** Sobraram 3 menções ao app de origem na interface; 2 eram comentários de código.
+A única visível fora do Sobre — o aviso da janela de Eventos — virou "Esses horários exigem o plano pago
+do app de origem". **Mantida** apenas a linha de créditos no rodapé do Sobre: o Myrkgard carrega os
+componentes de leitura do protocolo em tempo de execução, e omitir isso seria apresentar o motor de
+terceiros como nosso. É uma linha pequena, factual, fora do destaque.
+
+**Recurso novo (inspirado no QuestLog, implementação própria): foco do jogo.**
+`Services/GameFocusWatcher.cs` lê `_NET_ACTIVE_WINDOW` + `WM_CLASS` pelo X11 a cada 400 ms e esconde os
+overlays quando o jogo sai de foco (Alt+Tab), trazendo de volta ao voltar. Considera "em foco" tanto o
+jogo (`steam_app_3393110`) quanto qualquer janela nossa (todas compartilham a WM_CLASS `AionFlexLinux`),
+para o painel e a janela de eventos não fazerem o overlay sumir. Respeita o "esconder" manual da bandeja.
+Liga/desliga em Configurações → Overlay (padrão ligado). Sem X11 o recurso se desativa sozinho.

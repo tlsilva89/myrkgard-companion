@@ -1,0 +1,113 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Estilos de controle do Myrkgard, aplicados ao app inteiro.
+    Use as classes daqui nas janelas em vez de repetir Setters locais.
+    Especificação: .claude/styles/identidade-visual.md
+  -->
+
+  <!-- Texto numérico (DPS, dano, contagens) -->
+  <Style Selector="TextBlock.num">
+    <Setter Property="FontFamily" Value="{StaticResource AfNumFont}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextAlignment" Value="Right" />
+  </Style>
+
+  <!-- Título de seção -->
+  <Style Selector="TextBlock.h">
+    <Setter Property="FontFamily" Value="{StaticResource AfTitleFont}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="1.4" />
+    <Setter Property="Foreground" Value="{StaticResource AfCreamFaintBrush}" />
+    <Setter Property="Margin" Value="0,0,0,6" />
+  </Style>
+
+  <!-- Rótulo e valor em linhas de dados -->
+  <Style Selector="TextBlock.lbl">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{StaticResource AfCreamDimBrush}" />
+  </Style>
+  <Style Selector="TextBlock.val">
+    <Setter Property="FontFamily" Value="{StaticResource AfNumFont}" />
+    <Setter Property="FontSize" Value="13.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{StaticResource AfCreamBrush}" />
+  </Style>
+
+  <!-- Cartão -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{StaticResource AfCardBrush}" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="Padding" Value="14,12" />
+  </Style>
+
+  <!-- Moldura das janelas (fundo + borda dourada + sombra) -->
+  <Style Selector="Border.frame">
+    <Setter Property="Background" Value="{StaticResource AfFrameBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource AfFrameBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="BoxShadow" Value="0 6 22 0 #B0000000" />
+  </Style>
+
+  <!-- Filete dourado (separador) -->
+  <Style Selector="Border.filigree">
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Background" Value="{StaticResource AfFiligreeBrush}" />
+  </Style>
+
+  <!-- Botão de cabeçalho (ícone) -->
+  <Style Selector="Button.chrome">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="4" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Width" Value="22" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.chrome:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#26E9C46A" />
+  </Style>
+  <Style Selector="Button.chrome PathIcon">
+    <Setter Property="Width" Value="13" />
+    <Setter Property="Height" Value="13" />
+    <Setter Property="Foreground" Value="{StaticResource AfGoldBrightBrush}" />
+  </Style>
+
+  <!-- Caixa de combinação na paleta escura -->
+  <Style Selector="ComboBox">
+    <Setter Property="Background" Value="#14FFFFFF" />
+    <Setter Property="BorderBrush" Value="#44E9C46A" />
+    <Setter Property="Foreground" Value="{StaticResource AfCreamBrush}" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="9,5" />
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="CornerRadius" Value="5" />
+  </Style>
+  <Style Selector="ComboBox:pointerover /template/ Border#Background">
+    <Setter Property="BorderBrush" Value="{StaticResource AfGoldBrush}" />
+  </Style>
+
+  <!-- Caixa de seleção -->
+  <Style Selector="CheckBox">
+    <Setter Property="Foreground" Value="{StaticResource AfCreamBrush}" />
+    <Setter Property="FontSize" Value="12.5" />
+  </Style>
+
+  <!-- Dica (tooltip) na moldura escura -->
+  <Style Selector="ToolTip">
+    <Setter Property="Background" Value="#F00D121B" />
+    <Setter Property="BorderBrush" Value="#55B38A3A" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Foreground" Value="{StaticResource AfCreamBrush}" />
+    <Setter Property="FontFamily" Value="{StaticResource AfUiFont}" />
+    <Setter Property="FontSize" Value="11.5" />
+  </Style>
+</Styles>

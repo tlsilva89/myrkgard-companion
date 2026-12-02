@@ -1,0 +1,192 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:AionFlex.Linux.App.ViewModels"
+        xmlns:v="using:AionFlex.Linux.App.Views"
+        x:Class="AionFlex.Linux.App.Views.DashboardWindow"
+        x:DataType="vm:DashboardViewModel"
+        Title="Myrkgard" Icon="avares://AionFlexLinux/Assets/myrkgard.png"
+        Width="620" Height="470" MinWidth="520" MinHeight="380"
+        WindowDecorations="None" Background="Transparent" TransparencyLevelHint="Transparent"
+        WindowStartupLocation="CenterScreen" FontFamily="{StaticResource AfUiFont}">
+
+  <Window.Resources>
+    <StreamGeometry x:Key="IconClose">M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z</StreamGeometry>
+  </Window.Resources>
+
+  <Window.Styles>
+    <Style Selector="Button.nav">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="2,0,0,0" />
+      <Setter Property="BorderBrush" Value="Transparent" /><Setter Property="CornerRadius" Value="0,5,5,0" />
+      <Setter Property="Padding" Value="12,7" /><Setter Property="FontSize" Value="13" /><Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Foreground" Value="{StaticResource AfCreamDimBrush}" />
+    </Style>
+    <Style Selector="Button.nav:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="#14E9C46A" /></Style>
+    <Style Selector="Button.nav.on">
+      <Setter Property="BorderBrush" Value="{StaticResource AfGoldBrush}" />
+      <Setter Property="Foreground" Value="{StaticResource AfGoldBrightBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.nav.on /template/ ContentPresenter"><Setter Property="Background" Value="#1AE9C46A" /></Style>
+    <Style Selector="Button.close">
+      <Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Width" Value="24" /><Setter Property="Height" Value="24" /><Setter Property="Padding" Value="5" />
+      <Setter Property="CornerRadius" Value="4" /><Setter Property="Cursor" Value="Hand" /><Setter Property="Opacity" Value="0.65" />
+    </Style>
+    <Style Selector="Button.close:pointerover"><Setter Property="Opacity" Value="1" /></Style>
+    <Style Selector="Button.close PathIcon"><Setter Property="Width" Value="12" /><Setter Property="Height" Value="12" />
+      <Setter Property="Foreground" Value="{StaticResource AfGoldBrightBrush}" /></Style>
+  </Window.Styles>
+
+  <Border Margin="10" CornerRadius="11" Background="{StaticResource AfFrameBrush}"
+          BorderBrush="{StaticResource AfFrameBorderBrush}" BorderThickness="1" BoxShadow="0 8 26 0 #B0000000">
+    <Grid RowDefinitions="Auto,*">
+      <Border Grid.Row="0" Height="1" Margin="28,0" VerticalAlignment="Top" Background="{StaticResource AfFiligreeBrush}" />
+
+      <!-- Cabeçalho -->
+      <Border Grid.Row="0" Background="Transparent" Padding="16,10,8,8" Cursor="SizeAll"
+              PointerPressed="OnHeaderPointerPressed" PointerMoved="OnPointerMovedDrag" PointerReleased="OnPointerReleasedDrag">
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+          <Path Grid.Column="0" Data="M4,0 L8,4 L4,8 L0,4 Z" Width="9" Height="9" Stretch="Uniform"
+                Fill="{StaticResource AfTitleBrush}" VerticalAlignment="Center" Margin="0,0,8,1" />
+          <TextBlock Grid.Column="1" Text="MYRKGARD" FontFamily="{StaticResource AfTitleFont}" FontWeight="Bold"
+                     FontSize="14" LetterSpacing="2.4" Foreground="{StaticResource AfTitleBrush}" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="3" Text="companion de AION 2" FontSize="11" VerticalAlignment="Center"
+                     Margin="0,1,10,0" Foreground="{StaticResource AfCreamFaintBrush}" />
+          <Button Grid.Column="4" Classes="close" ToolTip.Tip="Fechar" Click="OnCloseClick" VerticalAlignment="Top">
+            <PathIcon Data="{StaticResource IconClose}" />
+          </Button>
+        </Grid>
+      </Border>
+
+      <Grid Grid.Row="1" ColumnDefinitions="150,*" Margin="0,4,0,0">
+        <!-- Navegação -->
+        <StackPanel Grid.Column="0" Margin="0,4,0,0" Spacing="2">
+          <Button Classes="nav" Classes.on="{Binding IsStatus}" Content="Estado" Command="{Binding ShowCommand}" CommandParameter="status" />
+          <Button Classes="nav" Classes.on="{Binding IsSettings}" Content="Configurações" Command="{Binding ShowCommand}" CommandParameter="settings" />
+          <Button Classes="nav" Classes.on="{Binding IsAbout}" Content="Sobre" Command="{Binding ShowCommand}" CommandParameter="about" />
+        </StackPanel>
+
+        <Border Grid.Column="1" Width="1" HorizontalAlignment="Left" Margin="0,2,0,10" Background="#22E9C46A" />
+
+        <ScrollViewer Grid.Column="1" Margin="16,2,14,12" VerticalScrollBarVisibility="Auto">
+          <StackPanel Spacing="12">
+
+            <!-- ESTADO -->
+            <StackPanel IsVisible="{Binding IsStatus}" Spacing="10">
+              <TextBlock Text="CAPTURA" Classes="h" />
+              <Border Classes="card">
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
+                  <TextBlock Grid.Row="0" Classes="lbl" Text="Situação" />
+                  <TextBlock Grid.Row="0" Grid.Column="1" Classes="val" Text="{Binding CaptureState}" />
+                  <TextBlock Grid.Row="1" Classes="lbl" Text="Modo" Margin="0,6,0,0" />
+                  <TextBlock Grid.Row="1" Grid.Column="1" Classes="val" Text="{Binding ModeText}" Margin="0,6,0,0" />
+                  <TextBlock Grid.Row="2" Classes="lbl" Text="Interfaces" Margin="0,6,0,0" />
+                  <TextBlock Grid.Row="2" Grid.Column="1" Classes="val" Text="{Binding Devices}" Margin="0,6,0,0" />
+                  <TextBlock Grid.Row="3" Classes="lbl" Text="Pacotes · eventos" Margin="0,6,0,0" />
+                  <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="5" Margin="0,6,0,0">
+                    <TextBlock Classes="val" Text="{Binding Packets}" />
+                    <TextBlock Classes="lbl" Text="·" />
+                    <TextBlock Classes="val" Text="{Binding Events}" Foreground="{StaticResource AfDpsBrush}" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+
+              <TextBlock Text="DADOS DO JOGO" Classes="h" />
+              <Border Classes="card">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Classes="lbl" Text="Skills carregadas" />
+                  <TextBlock Grid.Column="1" Classes="val" Text="{Binding SkillCount}" />
+                </Grid>
+              </Border>
+            </StackPanel>
+
+            <!-- CONFIGURAÇÕES -->
+            <StackPanel IsVisible="{Binding IsSettings}" Spacing="10">
+              <TextBlock Text="EVENTOS" Classes="h" />
+              <Border Classes="card">
+                <StackPanel Spacing="10">
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="lbl" Text="Datacenter (define o fuso dos horários)" />
+                    <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Regions}" SelectedItem="{Binding SelectedRegion}">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RegionOption"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                  </StackPanel>
+                  <CheckBox IsChecked="{Binding RiftAlertEnabled}" Content="Avisar antes da Fenda Espaço-Temporal"
+                            Foreground="{StaticResource AfCreamBrush}" FontSize="12.5" />
+                  <Grid ColumnDefinitions="*,Auto,60" IsEnabled="{Binding RiftAlertEnabled}">
+                    <TextBlock Classes="lbl" Text="Antecedência do aviso" />
+                    <Slider Grid.Column="1" Width="150" Minimum="1" Maximum="60" TickFrequency="1" IsSnapToTickEnabled="True"
+                            Value="{Binding RiftAlertMinutes}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="val" TextAlignment="Right">
+                      <Run Text="{Binding RiftAlertMinutes}" /><Run Text=" min" />
+                    </TextBlock>
+                  </Grid>
+                </StackPanel>
+              </Border>
+
+              <TextBlock Text="OVERLAY" Classes="h" />
+              <Border Classes="card">
+                <StackPanel Spacing="10">
+                  <Grid ColumnDefinitions="*,Auto,60">
+                    <TextBlock Classes="lbl" Text="Transparência" />
+                    <Slider Grid.Column="1" Width="150" Minimum="30" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                            Value="{Binding OpacityPercent}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="val" TextAlignment="Right">
+                      <Run Text="{Binding OpacityPercent}" /><Run Text="%" />
+                    </TextBlock>
+                  </Grid>
+                  <CheckBox IsChecked="{Binding HideWhenUnfocused}" Content="Esconder quando o jogo não estiver em foco"
+                            ToolTip.Tip="Os overlays somem no Alt+Tab e voltam ao entrar no jogo" />
+                </StackPanel>
+              </Border>
+
+              <TextBlock Text="IDIOMA" Classes="h" />
+              <Border Classes="card">
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="lbl" Text="Nomes de skills e classes" />
+                  <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:LanguageOption"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+
+            <!-- SOBRE -->
+            <StackPanel IsVisible="{Binding IsAbout}" Spacing="10">
+              <TextBlock Text="SOBRE" Classes="h" />
+              <Border Classes="card">
+                <StackPanel Spacing="8">
+                  <TextBlock FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{StaticResource AfCreamBrush}"
+                             Text="Um companion de AION 2 feito com dedicação para a comunidade." />
+                  <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource AfCreamDimBrush}"
+                             Text="O Myrkgard acompanha o seu combate em tempo real: medidor de dano e cura, detalhamento por skill, guia de mecânicas de chefe e os horários da Fenda Espaço-Temporal — tudo numa sobreposição leve, que fica acima do jogo sem roubar o foco." />
+                  <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource AfCreamDimBrush}"
+                             Text="Funciona por leitura passiva da rede: nada é injetado no jogo e nenhum arquivo dele é alterado. Construído em Avalonia, base multiplataforma — hoje roda no Linux, com o Windows no caminho." />
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="lbl" Text="Versão" />
+                    <TextBlock Grid.Column="1" Classes="val" Text="{Binding Version}" />
+                  </Grid>
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="lbl" Text="Plataforma" />
+                    <TextBlock Grid.Column="1" Classes="val" Text="{Binding Platform}" />
+                  </Grid>
+
+                  <Border Height="1" Background="#22E9C46A" Margin="0,2" />
+                  <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource AfCreamFaintBrush}"
+                             Text="{Binding Credits}" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </Grid>
+  </Border>
+</Window>

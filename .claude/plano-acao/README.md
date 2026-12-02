@@ -27,6 +27,10 @@ Detalhes: [fase-2-plataforma.md](fase-2-plataforma.md), [fase-3-4-ui.md](fase-3-
 
 | Data | Sessão | Resultado |
 |---|---|---|
+| 2026-12-01 | #7 | Texto: aviso de Pro sem marca; créditos mantidos no rodapé do Sobre (o app roda sobre o motor de terceiros). Recurso do QuestLog trazido com implementação própria: overlays somem no Alt+Tab (`GameFocusWatcher`) |
+| 2026-12-01 | #6 | Nomes da party: investigado e **não era bug de ligação** — os pacotes de identidade só vêm em login/troca de mapa e o app perdia tudo a cada reinício meu. Confirmado ao vivo com os 5 nomes resolvidos. Adicionado aviso "aguardando os nomes" no overlay |
+| 2026-12-01 | #5 | Identidade do painel: "AO VIVO" só em demo, selo de plano removido, Sobre reescrito como companion da comunidade. Créditos ao AionFlex mantidos em linha discreta (o app roda sobre componentes dele). Texto ajustado: Windows ainda não é suportado |
+| 2026-12-01 | #4 | **Lote 4b**: Painel do Myrkgard (Estado/Config/Sobre), bandeja, idioma ligado ao LocalizationService e **tema próprio centralizado** (`Styles/Myrkgard*.axaml`) retingindo os controles padrão. Usuário decidiu focar no Myrkgard como app pessoal; QuestLog (gratuito) fica como caminho livre para os recursos que o AionFlex cobra |
 | 2026-12-01 | #3 | **Correção de licenciamento**: a janela de Eventos listava cerco/Abismo/Shugo/Invasão no plano gratuito; são Pro (`PerBossHistory`). Agora só Fenda + aviso. Mapa de gating por recurso em achados/10. Descoberto que o Lote 4 inteiro é Pro → plano reordenado (lote 4b: livres restantes) |
 | 2026-12-01 | #2 | **Lote 3 parcial**: `EventsService` (relógio do servidor + agenda), janela de Eventos (7 datacenters, agora/a seguir, fuso) e chip de alerta da Fenda no overlay — tudo livre. Banners Pro de cerco/Abismo e timers dinâmicos de chefe de campo deferidos |
 | 2026-11-30 | #1j | **Lote 2 parcial**: banner de guia de chefe (livre) + chip de enrage bloqueado (Pro), via BossEncounterService espelhando o MainViewModel. EntityLifeRebaser → DI compartilhado. Alerta de mecânica/stagger deferidos (Pro) |

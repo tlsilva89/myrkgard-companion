@@ -27,7 +27,7 @@ AionFlex, não oficial" onde couber.
 | Descompilação | ILSpy 11.2. 182.820 linhas C#, 58 XAML, em `build/decompiled/` (não versionado) |
 | Backend original no Linux | ✅ Core/Application/Infrastructure (net8.0) carregam e montam o pipeline sem mudanças |
 | Captura Linux | ✅ **Validada ao vivo com o AION 2** (148 eventos de dano, nickname e spawns decodificados). ⏳ Revalidar após correção de snaplen e DPS (achados/08 T6) |
-| UI | 🟡 **Myrkgard — Lotes 1, 2 e 3 (parciais)**: overlay (dano/cura, Chefe/Todos, alvos, detalhamento por skill, transparência, persistência, click-through), banner de guia de chefe + enrage (Pro), janela de Eventos + alerta da Fenda. Próximo: Lote 4 (procs/cooldowns) ou os itens Pro pendentes. Ver `plano-acao/lotes-funcionalidades.md` |
+| UI | 🟡 **Myrkgard — Lotes 1, 2, 3 e 4b (parciais)**: overlay (dano/cura, Chefe/Todos, alvos, detalhamento por skill, transparência, persistência, click-through), guia de chefe + enrage (Pro), Eventos + alerta da Fenda, **Painel + Configurações + bandeja + tema próprio**. Próximo: atalhos globais, Roster/Pets/Party check. Ver `plano-acao/lotes-funcionalidades.md` |
 | Instalação | ✅ **Instalado como o QuestLog**: launcher `bin/aionflex` (caps ambient), atalho no menu, update automático. Integração com a Steam: o usuário precisa colar a opção de inicialização (roteiro/05) |
 | Decisões pendentes do usuário | ADR-004 (como substituir os pontos Windows-only). Ver `tech/adr/` |
 

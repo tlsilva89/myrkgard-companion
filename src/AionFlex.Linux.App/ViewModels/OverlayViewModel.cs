@@ -82,6 +82,9 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     /// <summary>A view abre a janela de eventos.</summary>
     public event EventHandler? EventsRequested;
 
+    /// <summary>O App abre o painel principal.</summary>
+    public event EventHandler? DashboardRequested;
+
     /// <summary>Região da agenda: do relógio ao vivo do jogo quando houver, senão a preferência salva.</summary>
     public GameRegion Region =>
         _events.LiveRegion ?? (Enum.TryParse<GameRegion>(_settings.Current.Region, out var r) ? r : GameRegion.LA);
@@ -103,6 +106,14 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _canCycleTargets;
     [ObservableProperty] private bool _isTargetFocused;
     [ObservableProperty] private double _overlayOpacity = 1.0;
+
+    /// <summary>
+    /// Verdadeiro enquanto o jogo não disse quem é o seu personagem. Os nomes (seu e da party) chegam em
+    /// pacotes de login/troca de mapa; subindo o Myrkgard no meio da sessão, eles não vêm e as linhas ficam
+    /// com o ID da entidade. O original mostra "⚠ Please relog character" no mesmo caso
+    /// (MainViewModel.cs:2644).
+    /// </summary>
+    [ObservableProperty] private bool _needsIdentity;
 
     public string TargetModeText => IsBossOnly ? "CHEFE" : "TODOS";
 
@@ -153,6 +164,9 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private void OpenEvents() => EventsRequested?.Invoke(this, EventArgs.Empty);
+
+    [RelayCommand]
+    private void OpenDashboard() => DashboardRequested?.Invoke(this, EventArgs.Empty);
 
     [RelayCommand]
     private void ToggleBossOnly() => IsBossOnly = !IsBossOnly;
@@ -256,7 +270,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     }
 
     private sealed record Frame(DpsSnapshot Damage, DpsSnapshot? Healing, int? LocalId, string TargetName,
-        bool Focused, int TargetCount, BossEncounter Boss, RiftAlert Rift);
+        bool Focused, int TargetCount, BossEncounter Boss, RiftAlert Rift, string? LocalName);
 
     private Frame ComputeFrame()
     {
@@ -298,7 +312,8 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var boss = IsDemo ? _demo.SampleEncounter(nowMs) : _bossEncounter.Evaluate(nowMs);
         var rift = _events.GetRiftAlertOnly(Region, _settings.Current.RiftAlertEnabled, _settings.Current.RiftAlertMinutes);
-        return new Frame(damage, healing, _repo.GetLocalPlayerEntityId(), targetName, focus >= 0, targets.Count, boss, rift);
+        return new Frame(damage, healing, _repo.GetLocalPlayerEntityId(), targetName, focus >= 0, targets.Count, boss, rift,
+            _repo.GetLocalPlayerName());
     }
 
     private string BuildStatus()
@@ -314,7 +329,8 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     private void Apply(Frame frame, string status)
     {
         if (!IsDemo) StatusText = status;
-        Banner.Apply(frame.Boss, frame.Rift);
+        NeedsIdentity = !IsDemo && string.IsNullOrEmpty(frame.LocalName);
+        Banner.Apply(frame.Boss, frame.Rift, NeedsIdentity);
         LastDamageSnapshot = frame.Damage;
         CanCycleTargets = frame.TargetCount > 0;
         IsTargetFocused = frame.Focused;

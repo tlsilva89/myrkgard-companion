@@ -68,3 +68,18 @@ Feiticeiro `#5A86F0`, Elementalista `#C077E8`, Clérigo `#E8C766`, Chanter `#8CC
   Cópia de 256 px em `src/AionFlex.Linux.App/Assets/myrkgard.png` (ícone da janela).
 * **Substitui** o `app.ico` do AionFlex, que não é mais usado em lugar nenhum.
 * Texto de apoio: "Medidor de DPS e companion para AION 2 — port Linux do AionFlex".
+
+## Tema centralizado (2026-12-01)
+
+A identidade deixou de viver espalhada nas janelas. Fonte única:
+
+| Arquivo | Conteúdo |
+|---|---|
+| `src/AionFlex.Linux.App/Styles/MyrkgardTheme.axaml` | **Tokens**: fontes (`AfTitleFont`/`AfUiFont`/`AfNumFont`), ouro/creme, estado, superfícies, gradientes (`AfFrameBrush`, `AfFiligreeBrush`, `AfTitleBrush`, `AfRowPlateBrush`) e os **tokens de acento** (`SystemAccentColor*`) que retingem os controles padrão do Fluent |
+| `src/AionFlex.Linux.App/Styles/MyrkgardControls.axaml` | **Classes**: `TextBlock.num/.h/.lbl/.val`, `Border.card/.frame/.filigree`, `Button.chrome`, e ComboBox/CheckBox/ToolTip na paleta escura |
+| `App.axaml` | Só inclui os dois |
+
+**Regra:** nenhuma janela define cor ou fonte solta — usa as chaves acima. Ao criar uma janela nova,
+comece por `Border.frame` + `Border.filigree` no topo e as classes de texto.
+
+Acento dourado: base `#E9C46A`, claros `#F0D184/#F4DC96/#F8E7B5`, escuros `#C9A452/#A8863C/#866A2B`.

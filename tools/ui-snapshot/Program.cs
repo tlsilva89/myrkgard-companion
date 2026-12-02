@@ -32,6 +32,7 @@ services.AddAionFlexPipeline();
 services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
 services.AddSingleton<OverlaySettingsStore>();
 services.AddSingleton<OverlayViewModel>();
+services.AddSingleton<DashboardViewModel>();
 using var sp = services.BuildServiceProvider();
 PipelineStartup.LoadGameDataAsync(sp).GetAwaiter().GetResult();
 
@@ -48,6 +49,15 @@ Pump(seconds);
 
 
 Window target = overlay;
+if (view is "dashboard" or "settings" or "about")
+{
+    var vmDash = sp.GetRequiredService<DashboardViewModel>();
+    vmDash.Section = view == "dashboard" ? "status" : view;
+    var dash = new DashboardWindow { DataContext = vmDash };
+    dash.Show();
+    Pump(1.5);
+    target = dash;
+}
 if (view == "events")
 {
     var ev = new EventsWindow { DataContext = new EventsViewModel(sp.GetRequiredService<EventsService>(), sp.GetRequiredService<OverlaySettingsStore>()) };

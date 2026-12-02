@@ -90,7 +90,7 @@
                 <TextBlock Text="CERCO, ABISMO, SHUGO E INVASÃO · PRO" FontSize="10" FontWeight="SemiBold" LetterSpacing="0.8"
                            Foreground="{StaticResource AfGoldBrightBrush}" VerticalAlignment="Center" />
               </StackPanel>
-              <TextBlock Text="Esses horários fazem parte do AionFlex Pro. A Fenda Espaço-Temporal é gratuita e aparece abaixo."
+              <TextBlock Text="Esses horários exigem o plano pago do app de origem. A Fenda Espaço-Temporal é gratuita e aparece abaixo."
                          FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource AfCreamDimBrush}" />
             </StackPanel>
           </Border>

@@ -13,7 +13,7 @@ Até lá, o `FreeTierFeatureGate` responde "não" para todos e o recurso fica oc
 | 5 — Sessões e progresso | Lutas salvas, histórico por chefe, recorde pessoal, relatório de luta, defesa/precisão, rotação | `SessionHistory`/`PerBossHistory`/`DefenseAnalytics`/`AccuracyAnalytics`/`SkillRotation` (Pro) | ⬜ |
 | 6 — Treino | Boneco de treino, runs, comparação A/B, comparar dois jogadores | `Training` (Pro) | ⬜ |
 | 7 — Personagem e rotina | Roster/carteira, checklist, pets/farm, detalhes do jogador, inspeção de gear, party check | `Checklist`/`PlayerDetails`/`GearInspect` (Pro) | ⬜ |
-| **4b — Livres restantes (reordenado)** | Casca do Dashboard + Configurações, bandeja, atalhos globais, idioma, Roster, Pets/farm, Party check | livre | ⬜ **próximo** |
+| **4b — Livres restantes (reordenado)** | **Painel + Configurações + bandeja + idioma + tema próprio** ✅. Falta: atalhos globais, Roster, Pets/farm, Party check | livre | 🟡 parcial 2026-12-01 (achados/08 T13) |
 | 8 — Dashboard e sistema | Busca Ctrl K, temas de overlay | `OverlayAppearance` (Pro) | ⬜ |
 | 9 — Conta | Login Firebase, plano/entitlement, upload com consentimento | — | ⬜ depende do ADR-004 |
 | 10 — PvP | Placar, rivais, sessões PvP, boards | `PvpMode` (Pro) | ⬜ |

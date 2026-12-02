@@ -53,6 +53,17 @@ public partial class DashboardWindow : Window
             vm.Pets.SelectPetCommand.Execute(row);
     }
 
+    private async void OnAuthorGitHubClick(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var launcher = TopLevel.GetTopLevel(this)?.Launcher;
+            if (launcher is not null)
+                await launcher.LaunchUriAsync(new Uri("https://github.com/tlsilva89"));
+        }
+        catch { }
+    }
+
     private void ToggleMaximize() =>
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 }

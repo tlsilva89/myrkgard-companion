@@ -649,6 +649,9 @@
                       <Border Height="1" Background="#22E9C46A" Margin="0,2" />
                       <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource AfCreamFaintBrush}"
                                  Text="Fontes Cinzel, Barlow Semi Condensed e Saira Condensed sob a licença SIL Open Font. Projeto independente, sem relação com a NCSoft." />
+                      <TextBlock FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{StaticResource AfGoldBrightBrush}"
+                                 Margin="0,2,0,0"
+                                 Text="Powered by Thiago Luciano (https://github.com/tlsilva89)" />
                     </StackPanel>
                   </Border>
                 </StackPanel>

@@ -388,12 +388,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     {
         if (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() <= Interlocked.Read(ref _copiedUntilMs))
             return "Resumo copiado!";
-        if (IsDemo) return StatusText;
-        var devices = _ingestion.Capture.ActiveDeviceNames.Count > 0
-            ? string.Join(", ", _ingestion.Capture.ActiveDeviceNames)
-            : _ingestion.Capture.GetType().Name;
-        return string.Create(CultureInfo.InvariantCulture,
-            $"{devices} · {_ingestion.PayloadCount:N0} pacotes · {_ingestion.EventCount:N0} eventos");
+        return IsDemo ? StatusText : string.Empty;
     }
 
     private void Apply(Frame frame, string status)

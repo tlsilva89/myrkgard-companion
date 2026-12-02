@@ -37,11 +37,14 @@ public partial class App : Avalonia.Application
 
         services.AddMyrkgardBackend();
         services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
+        services.AddSingleton<ClipboardService>();
         services.AddSingleton<OverlaySettingsStore>();
         services.AddSingleton<CustomEventsStore>();
         services.AddSingleton<ScheduleViewModel>();
         services.AddSingleton<PetsViewModel>();
         services.AddSingleton<OverlayViewModel>();
+        services.AddSingleton<FightsViewModel>();
+        services.AddSingleton<TrainingViewModel>();
         services.AddSingleton<DashboardViewModel>();
 
         _services = services.BuildServiceProvider();

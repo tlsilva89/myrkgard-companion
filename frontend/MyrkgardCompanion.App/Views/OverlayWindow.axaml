@@ -29,6 +29,7 @@
     <v:ClassRingBrushConverter x:Key="ClassRing" />
     <v:EventKindBrushConverter x:Key="KindBrush" />
     <StreamGeometry x:Key="IconReset">M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z</StreamGeometry>
+    <StreamGeometry x:Key="IconCopy">M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z</StreamGeometry>
     <StreamGeometry x:Key="IconClose">M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z</StreamGeometry>
     <StreamGeometry x:Key="IconLock">M12,17A2,2 0 0,0 14,15C14,13.89 13.1,13 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V10C4,8.89 4.9,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z</StreamGeometry>
     <StreamGeometry x:Key="IconPrev">M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z</StreamGeometry>
@@ -196,6 +197,7 @@
           <MenuItem Header="30%" Command="{Binding SetOpacityCommand}" CommandParameter="30" />
         </MenuItem>
         <Separator />
+        <MenuItem Header="Copiar resumo de DPS/HPS" Command="{Binding CopySummaryCommand}" />
         <MenuItem Header="Zerar medidor" Command="{Binding ResetCommand}" />
         <MenuItem Header="Travar (o mouse atravessa)" Command="{Binding ToggleLockCommand}" />
       </ContextMenu>
@@ -206,31 +208,31 @@
       <Border Grid.Row="0" Height="1" Margin="24,0" VerticalAlignment="Top" Background="{StaticResource AfFiligreeBrush}" />
 
       <!-- Cabeçalho (arrastar por aqui) -->
-      <Border Grid.Row="0" x:Name="DragHandle" Background="Transparent" Padding="12,7,6,3" Cursor="SizeAll"
+      <Border Grid.Row="0" x:Name="DragHandle" Background="Transparent" Padding="10,7,6,3" Cursor="SizeAll"
               PointerPressed="OnHeaderPointerPressed" PointerMoved="OnDragPointerMoved" PointerReleased="OnDragPointerReleased">
         <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
           <!-- Losango + título -->
           <Path Grid.Column="0" Data="M4,0 L8,4 L4,8 L0,4 Z" Width="8" Height="8" Stretch="Uniform"
-                Fill="{StaticResource AfTitleBrush}" VerticalAlignment="Center" Margin="0,0,7,1" />
+                Fill="{StaticResource AfTitleBrush}" VerticalAlignment="Center" Margin="0,0,6,1" />
           <TextBlock Grid.Column="1" Text="MYRKGARD" FontFamily="{StaticResource AfTitleFont}" FontWeight="Bold"
-                     FontSize="12.5" LetterSpacing="2.2" Foreground="{StaticResource AfTitleBrush}" VerticalAlignment="Center" />
+                     FontSize="12" LetterSpacing="1.6" Foreground="{StaticResource AfTitleBrush}" VerticalAlignment="Center" />
 
           <!-- Selo de modo: só aparece em demonstração; ao vivo o cabeçalho fica limpo -->
-          <Border Grid.Column="2" HorizontalAlignment="Left" Margin="10,0,0,0" CornerRadius="8" Padding="6,1,7,1"
+          <Border Grid.Column="2" HorizontalAlignment="Left" Margin="6,0,4,0" CornerRadius="8" Padding="5,1,6,1"
                   VerticalAlignment="Center" BorderThickness="1" IsVisible="{Binding IsDemo}"
                   Background="{Binding IsDemo, Converter={x:Static v:BoolGlyph.ModePill}}"
                   BorderBrush="{Binding IsDemo, Converter={x:Static v:BoolGlyph.ModeStroke}}">
-            <StackPanel Orientation="Horizontal" Spacing="5">
+            <StackPanel Orientation="Horizontal" Spacing="4">
               <Ellipse Width="5" Height="5" VerticalAlignment="Center"
                        Fill="{Binding IsDemo, Converter={x:Static v:BoolGlyph.ModeDot}}" />
-              <TextBlock Text="{Binding ModeText}" FontSize="9.5" FontWeight="SemiBold" LetterSpacing="1"
+              <TextBlock Text="{Binding ModeText}" FontSize="9" FontWeight="SemiBold" LetterSpacing="0.8"
                          Foreground="{Binding IsDemo, Converter={x:Static v:BoolGlyph.ModeText}}" VerticalAlignment="Center" />
             </StackPanel>
           </Border>
 
           <!-- Cronômetro -->
-          <TextBlock Grid.Column="3" Classes="num" Text="{Binding ElapsedText}" FontSize="13" FontWeight="SemiBold"
-                     Foreground="{StaticResource AfCreamDimBrush}" Margin="0,0,6,0" />
+          <TextBlock Grid.Column="3" Classes="num" Text="{Binding ElapsedText}" FontSize="12.5" FontWeight="SemiBold"
+                     Foreground="{StaticResource AfCreamDimBrush}" Margin="0,0,4,0" />
 
           <!-- Controles -->
           <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="0" VerticalAlignment="Center">
@@ -240,7 +242,10 @@
             <Button Classes="chrome" ToolTip.Tip="Eventos (Fenda, cerco, chefes)" Command="{Binding OpenEventsCommand}" IsVisible="{Binding !IsLocked}">
               <PathIcon Data="{StaticResource IconEvents}" />
             </Button>
-            <Button Classes="chrome" ToolTip.Tip="Zerar medidor" Command="{Binding ResetCommand}" IsVisible="{Binding !IsLocked}">
+            <Button Classes="chrome" ToolTip.Tip="Copiar resumo" Command="{Binding CopySummaryCommand}" IsVisible="{Binding !IsLocked}">
+              <PathIcon Data="{StaticResource IconCopy}" />
+            </Button>
+            <Button Classes="chrome" ToolTip.Tip="Zerar medidor (salva luta no histórico)" Command="{Binding ResetCommand}" IsVisible="{Binding !IsLocked}">
               <PathIcon Data="{StaticResource IconReset}" />
             </Button>
             <Button Classes="chrome" Classes.locked="{Binding IsLocked}" x:Name="LockButton"
@@ -288,8 +293,18 @@
       <!-- Separador -->
       <Border Grid.Row="2" Height="1" Margin="10,0,10,5" Background="{StaticResource AfFiligreeBrush}" Opacity="0.55" />
 
-      <!-- Banner de guia de chefe + enrage (Lote 2) + alerta de rift (Lote 3) -->
+      <!-- Banner de guia de chefe + enrage + alertas + novo recorde pessoal -->
       <StackPanel Grid.Row="3" Margin="8,0,8,4" Spacing="3" IsVisible="{Binding Banner.IsVisible}">
+        <!-- Novo Recorde Pessoal (PB) -->
+        <Border IsVisible="{Binding Banner.PbVisible}" CornerRadius="5" Padding="8,4" Background="#28E9C46A"
+                BorderBrush="#CCE9C46A" BorderThickness="1">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Path Data="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z"
+                  Width="13" Height="13" Stretch="Uniform" Fill="{StaticResource AfGoldBrightBrush}" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding Banner.PbText}" FontSize="12" FontWeight="SemiBold"
+                       VerticalAlignment="Center" Foreground="{StaticResource AfGoldBrightBrush}" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Border>
         <!-- Identidade ainda desconhecida: os nomes chegam em pacotes de login/troca de mapa -->
         <Border IsVisible="{Binding Banner.NeedsIdentity}" CornerRadius="5" Padding="8,3" Background="#1AE9A23B"
                 BorderBrush="#55E9A23B" BorderThickness="1">

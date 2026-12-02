@@ -27,9 +27,13 @@ public sealed partial class DashboardViewModel : ObservableObject
         OverlaySettingsStore settings,
         ILocalizationService localization,
         ISkillRepository skills,
+        FightsViewModel fights,
+        TrainingViewModel training,
         ScheduleViewModel schedule,
         PetsViewModel pets)
     {
+        Fights = fights;
+        Training = training;
         Schedule = schedule;
         Pets = pets;
         _overlay = overlay;
@@ -66,6 +70,9 @@ public sealed partial class DashboardViewModel : ObservableObject
     public ObservableCollection<RegionOption> Regions { get; }
     public ObservableCollection<LanguageOption> Languages { get; }
 
+    public FightsViewModel Fights { get; }
+    public TrainingViewModel Training { get; }
+
     /// <summary>Agenda própria do Myrkgard (eventos cadastrados pelo usuário).</summary>
     public ScheduleViewModel Schedule { get; }
 
@@ -94,6 +101,8 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private bool _hideWhenUnfocused;
 
     public bool IsStatus => Section == "status";
+    public bool IsFights => Section == "fights";
+    public bool IsTraining => Section == "training";
     public bool IsSchedule => Section == "schedule";
     public bool IsPets => Section == "pets";
     public bool IsSettings => Section == "settings";
@@ -105,10 +114,14 @@ public sealed partial class DashboardViewModel : ObservableObject
     partial void OnSectionChanged(string value)
     {
         OnPropertyChanged(nameof(IsStatus));
+        OnPropertyChanged(nameof(IsFights));
+        OnPropertyChanged(nameof(IsTraining));
         OnPropertyChanged(nameof(IsSchedule));
         OnPropertyChanged(nameof(IsPets));
         OnPropertyChanged(nameof(IsSettings));
         OnPropertyChanged(nameof(IsAbout));
+        if (value == "fights") Fights.Refresh();
+        if (value == "training") Training.RefreshRuns();
     }
 
     partial void OnSelectedRegionChanged(RegionOption value)
@@ -158,5 +171,6 @@ public sealed partial class DashboardViewModel : ObservableObject
         SkillCount = _skills.GetSkillCount().ToString("N0", CultureInfo.CurrentCulture);
         OpacityPercent = Math.Round(_overlay.OverlayOpacity * 100);
         if (IsSchedule) Schedule.RefreshAll();
+        if (IsTraining || Training.IsRunning) Training.Tick();
     }
 }

@@ -47,19 +47,24 @@ public sealed partial class BossBannerViewModel : ObservableObject
     [ObservableProperty] private string _enrageText = string.Empty;
     [ObservableProperty] private string _enrageTone = "Neutral";
 
+    [ObservableProperty] private bool _pbVisible;
+    [ObservableProperty] private string _pbText = string.Empty;
+
     public void Apply(BossEncounter encounter, RiftAlert rift, bool needsIdentity,
-        (string Name, string Kind, string Countdown)? scheduled)
+        (string Name, string Kind, string Countdown)? scheduled, PersonalBestRecord? pb = null)
     {
         NeedsIdentity = needsIdentity;
         EventVisible = scheduled is not null;
         if (scheduled is { } sc) { EventText = sc.Name; EventKind = sc.Kind; EventCountdown = sc.Countdown; }
+        PbVisible = pb is not null;
+        if (pb is not null) PbText = $"Novo recorde pessoal em {pb.TargetName}: {Core.Shared.NumberFormat.Compact(pb.BestDps)} DPS!";
         ApplyGuide(encounter.Guide);
         ApplyEnrage(encounter.Enrage);
         RiftVisible = rift.Visible;
         RiftOpen = rift.IsOpen;
         RiftText = rift.Text;
         RiftCountdown = rift.Countdown;
-        IsVisible = HasNow || Upcoming.Count > 0 || EnrageVisible || RiftVisible || NeedsIdentity || EventVisible;
+        IsVisible = HasNow || Upcoming.Count > 0 || EnrageVisible || RiftVisible || NeedsIdentity || EventVisible || PbVisible;
     }
 
     private void ApplyGuide(BossGuideView guide)

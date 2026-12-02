@@ -65,6 +65,8 @@
         <!-- Navegação -->
         <StackPanel Grid.Column="0" Margin="0,4,0,0" Spacing="2">
           <Button Classes="nav" Classes.on="{Binding IsStatus}" Content="Estado" Command="{Binding ShowCommand}" CommandParameter="status" />
+          <Button Classes="nav" Classes.on="{Binding IsFights}" Content="Lutas" Command="{Binding ShowCommand}" CommandParameter="fights" />
+          <Button Classes="nav" Classes.on="{Binding IsTraining}" Content="Treino (A/B)" Command="{Binding ShowCommand}" CommandParameter="training" />
           <Button Classes="nav" Classes.on="{Binding IsPets}" Content="Pets" Command="{Binding ShowCommand}" CommandParameter="pets" />
           <Button Classes="nav" Classes.on="{Binding IsSchedule}" Content="Agenda" Command="{Binding ShowCommand}" CommandParameter="schedule" />
           <Button Classes="nav" Classes.on="{Binding IsSettings}" Content="Configurações" Command="{Binding ShowCommand}" CommandParameter="settings" />
@@ -103,6 +105,149 @@
                   <TextBlock Grid.Column="1" Classes="val" Text="{Binding SkillCount}" />
                 </Grid>
               </Border>
+            </StackPanel>
+
+            <!-- LUTAS (histórico salvo no SQLite + Recordes Pessoais) -->
+            <StackPanel IsVisible="{Binding IsFights}" Spacing="10">
+              <Grid ColumnDefinitions="*,Auto,Auto">
+                <TextBox Grid.Column="0" Text="{Binding Fights.Search}" PlaceholderText="filtrar por chefe ou jogador…" FontSize="12" Margin="0,0,8,0" />
+                <Button Grid.Column="1" Classes="chip" Content="Salvar luta atual" Command="{Binding Fights.SaveCurrentCommand}" />
+              </Grid>
+
+              <TextBlock Text="{Binding Fights.Feedback}" FontSize="11.5" Foreground="{StaticResource AfGoldBrightBrush}"
+                         IsVisible="{Binding Fights.Feedback, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+              <StackPanel IsVisible="{Binding Fights.HasPersonalBests}" Spacing="6">
+                <TextBlock Text="RECORDES PESSOAIS (PB)" Classes="h" />
+                <ItemsControl ItemsSource="{Binding Fights.PersonalBests}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PersonalBestRowViewModel">
+                      <Border CornerRadius="6" Padding="10,6" Background="#16E9C46A" BorderBrush="#44E9C46A" BorderThickness="1">
+                        <Grid ColumnDefinitions="*,Auto,Auto">
+                          <StackPanel Grid.Column="0">
+                            <TextBlock Text="{Binding TargetName}" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AfGoldBrightBrush}" />
+                            <TextBlock Text="{Binding Job}" FontSize="10.5" Foreground="{StaticResource AfCreamDimBrush}" />
+                          </StackPanel>
+                          <TextBlock Grid.Column="1" Text="{Binding DurationText}" Classes="num" FontSize="11.5"
+                                     Foreground="{StaticResource AfCreamDimBrush}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="2" Text="{Binding BestDpsText, StringFormat='{}{0} DPS'}" Classes="num"
+                                     FontSize="13" FontWeight="Bold" Foreground="{StaticResource AfDpsBrush}" VerticalAlignment="Center" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+
+              <TextBlock Text="HISTÓRICO DE LUTAS" Classes="h" />
+              <TextBlock IsVisible="{Binding !Fights.HasFights}" FontSize="12" Foreground="{StaticResource AfCreamFaintBrush}"
+                         Text="Nenhuma luta salva ainda. As lutas são gravadas ao encerrar combate, ao zerar o medidor ou clicando em 'Salvar luta atual'."
+                         TextWrapping="Wrap" />
+
+              <ItemsControl ItemsSource="{Binding Fights.Fights}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:FightRowViewModel">
+                    <Border Classes="card">
+                      <StackPanel Spacing="4">
+                        <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="{Binding TargetName}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource AfCreamBrush}" />
+                            <Border IsVisible="{Binding IsNewPersonalBest}" CornerRadius="4" Padding="5,1" Background="#33E9C46A">
+                              <TextBlock Text="PB" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource AfGoldBrightBrush}" />
+                            </Border>
+                          </StackPanel>
+                          <TextBlock Grid.Column="1" Text="{Binding DateText}" FontSize="10.5" Foreground="{StaticResource AfCreamFaintBrush}"
+                                     VerticalAlignment="Center" Margin="0,0,8,0" />
+                          <Button Grid.Column="2" Classes="chip" Content="Copiar" Margin="0,0,4,0"
+                                  Command="{Binding $parent[ItemsControl].((vm:DashboardViewModel)DataContext).Fights.CopyFightCommand}"
+                                  CommandParameter="{Binding}" />
+                          <Button Grid.Column="3" Classes="chrome" ToolTip.Tip="Remover"
+                                  Command="{Binding $parent[ItemsControl].((vm:DashboardViewModel)DataContext).Fights.DeleteFightCommand}"
+                                  CommandParameter="{Binding}">
+                            <PathIcon Data="{StaticResource IconClose}" />
+                          </Button>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto">
+                          <TextBlock Grid.Column="0" Text="{Binding PlayersSummary}" FontSize="11" Foreground="{StaticResource AfCreamDimBrush}"
+                                     TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="1" Classes="num" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AfGoldBrightBrush}">
+                            <Run Text="{Binding GroupDpsText}" /><Run Text=" DPS · " /><Run Text="{Binding DurationText}" />
+                          </TextBlock>
+                        </Grid>
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+
+            <!-- TREINO (Dummy com cronômetro e comparação A/B) -->
+            <StackPanel IsVisible="{Binding IsTraining}" Spacing="10">
+              <TextBlock Text="SESSÃO DE TREINO" Classes="h" />
+              <Border Classes="card">
+                <StackPanel Spacing="8">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBox Grid.Column="0" Text="{Binding Training.RunLabel}" PlaceholderText="Rótulo (ex.: Build Fogo + Stigma B)" FontSize="12" Margin="0,0,10,0" />
+                    <TextBlock Grid.Column="1" Text="{Binding Training.TimerText}" Classes="num" FontSize="20" FontWeight="Bold"
+                               Foreground="{StaticResource AfGoldBrightBrush}" VerticalAlignment="Center" />
+                  </Grid>
+                  <WrapPanel>
+                    <Button Classes="chip" Classes.boss="{Binding Training.IsDur30}" Margin="0,0,5,5" Content="30s" Command="{Binding Training.SelectDurationCommand}" CommandParameter="30" />
+                    <Button Classes="chip" Classes.boss="{Binding Training.IsDur60}" Margin="0,0,5,5" Content="1m" Command="{Binding Training.SelectDurationCommand}" CommandParameter="60" />
+                    <Button Classes="chip" Classes.boss="{Binding Training.IsDur120}" Margin="0,0,5,5" Content="2m" Command="{Binding Training.SelectDurationCommand}" CommandParameter="120" />
+                    <Button Classes="chip" Classes.boss="{Binding Training.IsDur180}" Margin="0,0,5,5" Content="3m" Command="{Binding Training.SelectDurationCommand}" CommandParameter="180" />
+                    <Button Classes="chip" Classes.boss="{Binding Training.IsDur300}" Margin="0,0,5,5" Content="5m" Command="{Binding Training.SelectDurationCommand}" CommandParameter="300" />
+                    <Button Classes="chip" Classes.boss="{Binding Training.IsDurFree}" Margin="0,0,5,5" Content="∞ Livre" Command="{Binding Training.SelectDurationCommand}" CommandParameter="0" />
+                  </WrapPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="chip" Content="Iniciar treino" IsVisible="{Binding !Training.IsRunning}" Command="{Binding Training.StartTrainingCommand}" />
+                    <Button Classes="chip" Classes.boss="True" Content="Parar e salvar" IsVisible="{Binding Training.IsRunning}" Command="{Binding Training.StopTrainingCommand}" />
+                    <TextBlock Text="{Binding Training.StatusText}" FontSize="11.5" Foreground="{StaticResource AfCreamDimBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              <TextBlock Text="COMPARAÇÃO A / B" Classes="h" />
+              <Border Classes="card" IsVisible="{Binding Training.HasRuns}">
+                <StackPanel Spacing="8">
+                  <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <StackPanel Grid.Column="0" Spacing="3">
+                      <TextBlock Classes="lbl" Text="Sessão A (base)" />
+                      <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Training.Runs}" SelectedItem="{Binding Training.SelectedRunA}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="3">
+                      <TextBlock Classes="lbl" Text="Sessão B (teste)" />
+                      <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Training.Runs}" SelectedItem="{Binding Training.SelectedRunB}" />
+                    </StackPanel>
+                  </Grid>
+
+                  <StackPanel IsVisible="{Binding Training.HasComparison}" Spacing="6">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0" Text="{Binding Training.ComparisonSummary}" FontSize="11.5" Foreground="{StaticResource AfCreamDimBrush}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding Training.ComparisonDeltaText}" Classes="num" FontSize="14" FontWeight="Bold"
+                                 Foreground="{Binding Training.ComparisonPositive, Converter={x:Static v:BoolGlyph.DeltaBrush}}" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Training.SkillDeltas}">
+                      <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TrainingSkillDeltaRow">
+                          <Grid ColumnDefinitions="*,60,60,96">
+                            <TextBlock Grid.Column="0" Text="{Binding SkillName}" FontSize="11.5" Foreground="{StaticResource AfCreamBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="1" Text="{Binding DpsAText}" Classes="num" FontSize="11" Foreground="{StaticResource AfCreamDimBrush}" />
+                            <TextBlock Grid.Column="2" Text="{Binding DpsBText}" Classes="num" FontSize="11" Foreground="{StaticResource AfCreamBrush}" />
+                            <TextBlock Grid.Column="3" Text="{Binding DeltaText}" Classes="num" FontSize="11" FontWeight="SemiBold"
+                                       Foreground="{Binding IsPositive, Converter={x:Static v:BoolGlyph.DeltaBrush}}" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+              <TextBlock IsVisible="{Binding !Training.HasRuns}" FontSize="12" Foreground="{StaticResource AfCreamFaintBrush}"
+                         Text="Grave pelo menos duas sessões de treino para comparar o ganho de DPS por skill." TextWrapping="Wrap" />
             </StackPanel>
 
             <!-- PETS: coleção ao vivo do jogo + catálogo (quais faltam, onde achar) -->

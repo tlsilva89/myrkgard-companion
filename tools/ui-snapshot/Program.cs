@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using MyrkgardCompanion.App;
 using MyrkgardCompanion.App.Core.Config;
+using MyrkgardCompanion.App.Core.Services;
 using MyrkgardCompanion.App.Core.Shared;
 using MyrkgardCompanion.App.ViewModels;
 using MyrkgardCompanion.App.Views;
@@ -31,13 +32,16 @@ AppBuilder.Configure<App>()
 
 var services = new ServiceCollection();
 services.AddLogging(b => b.ClearProviders().SetMinimumLevel(LogLevel.Warning).AddSimpleConsole());
-services.AddMyrkgardBackend();
+services.AddMyrkgardBackend(new CompanionOptions { DatabasePath = Path.Combine(tempConfig, "snapshot.db") });
 services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
+services.AddSingleton<ClipboardService>();
 services.AddSingleton<OverlaySettingsStore>();
 services.AddSingleton<CustomEventsStore>();
 services.AddSingleton<ScheduleViewModel>();
 services.AddSingleton<PetsViewModel>();
 services.AddSingleton<OverlayViewModel>();
+services.AddSingleton<FightsViewModel>();
+services.AddSingleton<TrainingViewModel>();
 services.AddSingleton<DashboardViewModel>();
 
 using var sp = services.BuildServiceProvider();
@@ -60,9 +64,10 @@ overlay.Show();
 Pump(seconds);
 
 Window target = overlay;
-if (view is "dashboard" or "settings" or "about" or "schedule" or "pets")
+if (view is "dashboard" or "fights" or "training" or "settings" or "about" or "schedule" or "pets")
 {
     var vmDash = sp.GetRequiredService<DashboardViewModel>();
+    if (view == "fights") sp.GetRequiredService<CombatSessionManager>().CommitCurrentFight(isDemo: true);
     vmDash.Section = view == "dashboard" ? "status" : view;
     if (view == "pets") vmDash.Pets.SetFilterCommand.Execute("all");
     if (view == "schedule" && vmDash.Schedule.Rows.Count == 0)

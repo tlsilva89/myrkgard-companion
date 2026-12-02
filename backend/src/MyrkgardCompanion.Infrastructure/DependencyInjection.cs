@@ -6,6 +6,7 @@ using MyrkgardCompanion.Infrastructure.Capture;
 using MyrkgardCompanion.Infrastructure.Data;
 using MyrkgardCompanion.Infrastructure.External;
 using MyrkgardCompanion.Infrastructure.Localization;
+using MyrkgardCompanion.Infrastructure.Persistence;
 using MyrkgardCompanion.Infrastructure.Protocol;
 
 namespace MyrkgardCompanion.Infrastructure;
@@ -21,6 +22,11 @@ public static class DependencyInjection
         services.AddSingleton(options);
         services.AddSingleton<GameDataPathResolver>();
         services.AddSingleton<ILocalizationService, LocalizationService>();
+
+        // Persistência local (SQLite)
+        services.AddSingleton<SqliteCompanionDatabase>();
+        services.AddSingleton<IFightHistoryRepository, SqliteFightHistoryRepository>();
+        services.AddSingleton<ITrainingRepository, SqliteTrainingRepository>();
 
         // Repositórios de catálogo
         services.AddSingleton<ISkillRepository, JsonSkillRepository>();
@@ -40,6 +46,9 @@ public static class DependencyInjection
         services.AddSingleton<IDpsCalculator, DpsCalculatorService>();
         services.AddSingleton<HpTrackerService>();
         services.AddSingleton<CombatIngestionService>();
+        services.AddSingleton<DeathRecapService>();
+        services.AddSingleton<CombatSessionManager>();
+        services.AddSingleton<TrainingSessionService>();
         services.AddSingleton<BossEncounterService>();
         services.AddSingleton<EventsService>();
         services.AddSingleton<PetsService>();

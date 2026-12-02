@@ -20,6 +20,9 @@ public static class BoolGlyph
 
     public static readonly IValueConverter StatusBrush =
         new FuncValueConverter<bool, IBrush>(error => error ? B("#FFE86A78") : B("#66E3C98C"));
+
+    public static readonly IValueConverter DeltaBrush =
+        new FuncValueConverter<bool, IBrush>(positive => positive ? B("#FF6BFFA8") : B("#FFFF8A92"));
 }
 
 /// <summary>Caminho de arquivo (ícone de skill) → Bitmap, com cache.</summary>

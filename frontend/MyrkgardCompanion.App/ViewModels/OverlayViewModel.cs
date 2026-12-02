@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using MyrkgardCompanion.App.Core.Config;
+using MyrkgardCompanion.App.Core.Services;
 using MyrkgardCompanion.App.Core.Shared;
 using MyrkgardCompanion.Application.Common;
 using MyrkgardCompanion.Application.DTOs;
@@ -41,6 +42,10 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     private readonly EventsService _events;
     private readonly CustomEventsStore _schedule;
     private readonly IKiskTimersClient _timers;
+    private readonly CombatSessionManager _sessions;
+    private readonly TrainingSessionService _training;
+    private readonly ClipboardService _clipboard;
+    private long _copiedUntilMs;
 
     public OverlayViewModel(
         CombatIngestionService ingestion,
@@ -51,6 +56,9 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         EventsService events,
         CustomEventsStore schedule,
         IKiskTimersClient timers,
+        CombatSessionManager sessions,
+        TrainingSessionService training,
+        ClipboardService clipboard,
         OverlaySettingsStore settings,
         IUiDispatcher ui,
         ILogger<OverlayViewModel> logger)
@@ -63,6 +71,9 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         _events = events;
         _schedule = schedule;
         _timers = timers;
+        _sessions = sessions;
+        _training = training;
+        _clipboard = clipboard;
         _settings = settings;
         _ui = ui;
         _logger = logger;
@@ -158,6 +169,10 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void Reset()
     {
+        // Salva automaticamente a luta antes de zerar (se teve duração mínima)
+        if (!_training.IsRunning)
+            _sessions.CommitCurrentFight(IsDemo);
+
         _ingestion.ResetCombat();
         _calculator.Reset();
         Interlocked.Exchange(ref _focusIndex, -1);
@@ -166,6 +181,17 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         TargetName = "Aguardando combate…";
         ElapsedText = "00:00";
         TotalText = "0";
+    }
+
+    [RelayCommand]
+    private async Task CopySummary()
+    {
+        var snap = _healingView ? _calculator.CalculateHealing(HealingFightWindow.Unbounded) : (LastDamageSnapshot ?? _calculator.CalculateDps());
+        var text = CombatSummaryFormatter.FormatLiveSnapshot(snap, _healingView);
+        if (string.IsNullOrWhiteSpace(text)) return;
+        await _clipboard.CopyTextAsync(text);
+        Interlocked.Exchange(ref _copiedUntilMs, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 2500);
+        StatusText = "Resumo copiado!";
     }
 
     [RelayCommand]
@@ -280,10 +306,15 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
 
     private sealed record Frame(DpsSnapshot Damage, DpsSnapshot? Healing, int? LocalId, string TargetName,
         bool Focused, int TargetCount, BossEncounter Boss, RiftAlert Rift, string? LocalName,
-        (string Name, string Kind, string Countdown)? Scheduled);
+        (string Name, string Kind, string Countdown)? Scheduled, PersonalBestRecord? PersonalBest);
 
     private Frame ComputeFrame()
     {
+        var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        _training.Tick(nowMs);
+        if (!IsDemo && !_training.IsRunning)
+            _sessions.TryAutoCommitOnIdle(nowMs, isDemo: false);
+
         var targets = _calculator.GetKnownTargetIds();
         _knownTargets = targets;
         var focus = Volatile.Read(ref _focusIndex);
@@ -319,9 +350,9 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
             healing = _calculator.CalculateHealing(window);
         }
 
-        var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var boss = IsDemo ? _demo.SampleEncounter(nowMs) : _bossEncounter.Evaluate(nowMs);
         var rift = _events.GetRiftAlertOnly(Region, _settings.Current.RiftAlertEnabled, _settings.Current.RiftAlertMinutes);
+        var pb = _sessions.ActivePersonalBestBanner(nowMs);
         // Aviso de evento: o mais próximo entre a agenda pública e a agenda do próprio usuário.
         var lead = TimeSpan.FromMinutes(Math.Clamp(_settings.Current.RiftAlertMinutes, 1, 180));
         _timers.RefreshInBackground(Region);
@@ -340,7 +371,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         (string, string, string)? scheduled = soonest is { } sn ? (sn.Name, sn.Kind, FormatLeft(sn.In)) : null;
 
         return new Frame(damage, healing, _store.GetLocalPlayerEntityId(), targetName, focus >= 0, targets.Count, boss, rift,
-            _store.GetLocalPlayerName(), scheduled);
+            _store.GetLocalPlayerName(), scheduled, pb);
     }
 
     private static string FormatLeft(TimeSpan t)
@@ -351,6 +382,8 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
 
     private string BuildStatus()
     {
+        if (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() <= Interlocked.Read(ref _copiedUntilMs))
+            return "Resumo copiado!";
         if (IsDemo) return StatusText;
         var devices = _ingestion.Capture.ActiveDeviceNames.Count > 0
             ? string.Join(", ", _ingestion.Capture.ActiveDeviceNames)
@@ -361,9 +394,9 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
 
     private void Apply(Frame frame, string status)
     {
-        if (!IsDemo) StatusText = status;
+        if (!IsDemo || status == "Resumo copiado!") StatusText = status;
         NeedsIdentity = !IsDemo && string.IsNullOrEmpty(frame.LocalName);
-        Banner.Apply(frame.Boss, frame.Rift, NeedsIdentity, frame.Scheduled);
+        Banner.Apply(frame.Boss, frame.Rift, NeedsIdentity, frame.Scheduled, frame.PersonalBest);
         LastDamageSnapshot = frame.Damage;
         CanCycleTargets = frame.TargetCount > 0;
         IsTargetFocused = frame.Focused;

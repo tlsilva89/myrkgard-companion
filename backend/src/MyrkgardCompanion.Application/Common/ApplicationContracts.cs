@@ -13,6 +13,12 @@ public sealed class CompanionOptions
 
     /// <summary>Diretório opcional de arquivos JSON de catálogo (skills, mobs, pets, guias).</summary>
     public string? DataDirectory { get; init; }
+
+    /// <summary>Caminho do banco SQLite local (default: ~/.local/share/myrkgard-companion/myrkgard.db).</summary>
+    public string DatabasePath { get; init; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "myrkgard-companion",
+        "myrkgard.db");
 }
 
 public interface IBossGuideRepository

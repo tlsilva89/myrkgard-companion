@@ -35,7 +35,7 @@ Configuração do usuário (posição do overlay, opções, agenda) fica em `con
 | Entrega | ✅ **Binário único** por sistema (single-file). CI em `.github/workflows/ci.yml`: build/testes Linux+Windows, artefatos e Release em tag `v*`. Configuração portátil em `config/` ao lado do executável |
 | Instalação Linux | ✅ Launcher `bin/myrkgard-companion` (caps ambient), atalho no menu, update automático (roteiro/05). Ou o `.tar.gz` do release + `setcap` (roteiro/06) |
 | Instalação Windows | 🟡 `.zip` do release + Npcap (roteiro/06). Binário testado localmente (demo, click-through, foco). Falta o primeiro run do CI e o teste com o jogo |
-| Decisões pendentes do usuário | **B-045**: o que fazer com os recursos ainda marcados "Pro" (sem entitlement no backend próprio). ADR-004 ficou obsoleto |
+| Decisões pendentes do usuário | Nenhuma pendente no momento (**B-045** decidido em 2026-12-02: implementar do zero como recurso próprio, sem dados/arquivos do AionFlex). ADR-004 obsoleto |
 
 ## 2. Regras do projeto (não negociáveis)
 

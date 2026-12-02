@@ -16,7 +16,7 @@ Status: `TODO` · `DOING` · `DONE` · `BLOCKED` · `OBSOLETO`. Prioridade: P0 (
 | B-084 | P0 | **Overlay só aparece com o AION 2 em foco** (overlay + detalhamento + eventos); Painel sempre visível; opção "Esconder no Alt+Tab" removida | DONE 2026-12-02 |
 | B-085 | P1 | Lembrar o modo Dano/Cura do overlay entre execuções (`HealingView`) | DONE 2026-12-02 |
 | B-082 | P0 | **Validar no Windows com o AION 2 real**: nome do processo (`AION2.exe`), captura via Npcap, overlay sobre o jogo em tela cheia sem bordas, regra de foco. **Usuário** | TODO |
-| B-086 | P0 | Conferir o primeiro run do CI no GitHub (jobs Linux/Windows verdes, artefatos baixáveis) e criar a primeira tag de release | TODO |
+| B-086 | P0 | Conferir o primeiro run do CI no GitHub (jobs Linux/Windows verdes, artefatos baixáveis) e criar a primeira tag de release | DOING |
 | B-087 | P1 | Log em arquivo (`<LocalAppData>/myrkgard-companion/logs`): no Windows o app é `WinExe` e não tem console | TODO |
 | B-088 | P2 | Linux pelo release: validar `setcap cap_net_raw,cap_net_admin+eip` direto no binário single-file self-contained (sem o launcher) | TODO |
 | B-089 | P2 | Instância única multiplataforma (mutex nomeado no Windows; lock em `$XDG_RUNTIME_DIR` no Linux). Substitui B-008 | TODO |
@@ -47,7 +47,7 @@ Status: `TODO` · `DOING` · `DONE` · `BLOCKED` · `OBSOLETO`. Prioridade: P0 (
 |---|---|---|---|
 | B-060 | P1 | Janela de Eventos (regiões, agora/a seguir, fuso) + chip de alerta da Fenda | DONE 2026-12-01 |
 | B-080 | P1 | Agenda de eventos pelo proxy do usuário (`KiskTimersService`) + aviso no overlay | DONE 2026-12-01 |
-| B-061 | P1 | Banners de cerco/Abismo/Shugo/Invasão no overlay (`EventAlerts`) | TODO (ver decisão B-045) |
+| B-061 | P1 | Banners de cerco/Abismo/Shugo/Invasão no overlay (`EventAlerts`) — implementar como recurso próprio (decisão B-045) | TODO |
 | B-062 | P2 | Timers dinâmicos de chefe de campo (`FieldBossTimerTracker.KnownSpawnTimes` no agendador) | TODO |
 | B-063 | P2 | Sons de alerta (Fenda/cerco/mecânica) — Linux speech-dispatcher/arquivo, Windows `SoundPlayer` | TODO |
 
@@ -87,7 +87,7 @@ Status: `TODO` · `DOING` · `DONE` · `BLOCKED` · `OBSOLETO`. Prioridade: P0 (
 ## Decisões do usuário
 | ID | P | Item | Status |
 |---|---|---|---|
-| B-045 | P1 | **Recursos marcados "Pro"**: o código ainda bloqueia/oculta o que era pago no AionFlex (chip de enrage, banners de cerco/Abismo/Shugo/Invasão na janela de Eventos — `BossBannerViewModel`, `EventsViewModel`). Com o backend próprio não existe entitlement por trás disso. Decidir: manter oculto, implementar do zero como recurso próprio, ou remover da interface. Atenção (achados/08 T16): usar dados ou arquivos do AionFlex para isso continua fora de questão; só fonte própria ou pública | TODO (decisão do usuário) |
+| B-045 | P1 | **Recursos marcados "Pro"** (`BossBannerViewModel` enrage, `EventsViewModel` banners de cerco/Abismo/Shugo/Invasão): **decidido em 2026-12-02 — implementar do zero como recurso próprio**, usando apenas código e fontes próprias/públicas (sem dados ou arquivos do AionFlex, regra 2 / achados/08 T16) | DONE 2026-12-02 (decisão; implementação em B-061 e lotes seguintes) |
 | B-030 | P3 | Contato com os desenvolvedores do AionFlex (era para o port com DLLs originais). Rever se ainda faz sentido | TODO (rever) |
 
 ## Concluídos (histórico)

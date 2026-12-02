@@ -40,6 +40,58 @@ public sealed class NicknameRecordDecoder : IPacketRecordDecoder
     }
 }
 
+/// <summary>
+/// Decodificador 0x3336: pacote de entrada no mundo / jogador local (EntityId + nickname).
+/// Layout observado no AION 2: [varint entityId][4B cabeçalho][0x37][nameLen][UTF-8 name][uint16 serverId][uint32 classInfo][1B facção][uint32 level]...
+/// </summary>
+public sealed class LocalPlayerRecordDecoder : IPacketRecordDecoder
+{
+    public ushort Opcode => 0x3336;
+
+    public void Decode(ReadOnlySpan<byte> body, long timestampMs, IPacketEventSink sink)
+    {
+        var pos = 0;
+        if (!VarintReader.TryReadInt32(body, ref pos, out var entityId) || entityId <= 0) return;
+
+        var limit = Math.Min(pos + 24, body.Length - 2);
+        string? fallbackName = null;
+
+        for (var i = pos; i < limit; i++)
+        {
+            var marker = body[i];
+            if ((marker & 0x0F) != 0x07) continue;
+
+            var nameLen = body[i + 1];
+            if (nameLen < 2 || nameLen > 40 || i + 2 + nameLen > body.Length) continue;
+
+            var name = NicknameRecordDecoder.SanitizeName(Encoding.UTF8.GetString(body.Slice(i + 2, nameLen)));
+            if (name is null) continue;
+
+            // Passo preferencial: confirma a assinatura estrutural imediatamente após o nome
+            // ([uint16 serverId > 0][uint32 classInfo <= 255][1B facção 1..4][uint32 level 1..200]).
+            var after = i + 2 + nameLen;
+            if (after + 11 <= body.Length)
+            {
+                var serverId = BinaryPrimitives.ReadUInt16LittleEndian(body.Slice(after, 2));
+                var classInfo = BinaryPrimitives.ReadUInt32LittleEndian(body.Slice(after + 2, 4));
+                var faction = body[after + 6];
+                var level = BinaryPrimitives.ReadUInt32LittleEndian(body.Slice(after + 7, 4));
+                if (serverId > 0 && classInfo <= 255 && faction is >= 1 and <= 4 && level is >= 1 and <= 200)
+                {
+                    sink.EmitLocalPlayer(new LocalPlayerDiscoveredEvent(entityId, name));
+                    return;
+                }
+            }
+
+            if (fallbackName is null && marker is 0x37 or 0x07 or 0x17)
+                fallbackName = name;
+        }
+
+        if (fallbackName is not null)
+            sink.EmitLocalPlayer(new LocalPlayerDiscoveredEvent(entityId, fallbackName));
+    }
+}
+
 /// <summary>Decodificador 0x4436 / 0x4536: spawn/informação de jogador (nome confirmado).</summary>
 public sealed class PlayerInfoRecordDecoder : IPacketRecordDecoder
 {

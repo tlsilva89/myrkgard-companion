@@ -235,6 +235,42 @@ public sealed class ProtocolTests
     }
 
     [Fact]
+    public void LocalPlayerRecordDecoder_Decodes0x3336AndSetsLocalPlayerName()
+    {
+        var (parser, store, _) = CreateParser();
+        LocalPlayerDiscoveredEvent? local = null;
+        parser.LocalPlayerDiscovered += (_, e) =>
+        {
+            local = e;
+            store.SetLocalPlayer(e.EntityId, e.Nickname);
+        };
+
+        // 0x3336: entityId(varint=10506), 4B header (com byte 0x37 espúrio para testar anti-falso-positivo),
+        // 0x37, nameLen, UTF-8 name, uint16 serverId, uint32 classInfo, 1B facção, uint32 level
+        using var body = new MemoryStream();
+        WriteVarint(body, 10506);
+        body.Write([0x37, 0x02, 0xE9, 0x2A]); // 0x37 espúrio antes do marcador real
+        body.WriteByte(0x37);
+        var nameBytes = Encoding.UTF8.GetBytes("Valyria");
+        body.WriteByte((byte)nameBytes.Length);
+        body.Write(nameBytes);
+        body.Write([0x65, 0x09]);             // serverId = 2405
+        body.Write([0x24, 0x00, 0x00, 0x00]); // classInfo = 36
+        body.WriteByte(0x02);                 // faction = 2
+        body.Write([0x2D, 0x00, 0x00, 0x00]); // level = 45
+
+        var record = BuildAion2Record(0x3336, body.ToArray());
+        parser.ProcessPayload(new CapturedPayload(Aion2PacketParser.DefaultGamePort, 61767, record, "wifi"), 40_000);
+
+        Assert.NotNull(local);
+        Assert.Equal(10506, local!.EntityId);
+        Assert.Equal("Valyria", local.Nickname);
+        Assert.Equal(10506, store.GetLocalPlayerEntityId());
+        Assert.Equal("Valyria", store.GetLocalPlayerName());
+        Assert.True(store.IsConfirmedPlayer(10506));
+    }
+
+    [Fact]
     public void CaptureRecorder_RoundTripsPayloadsToMcap()
     {
         var tempFile = Path.Combine(Path.GetTempPath(), $"myrkgard_test_{Guid.NewGuid():N}.mcap");
@@ -274,6 +310,7 @@ public sealed class ProtocolTests
             new SkillCastRecordDecoder(),
             new BatchContainerDecoder(),
             new NicknameRecordDecoder(),
+            new LocalPlayerRecordDecoder(),
             new PlayerInfoRecordDecoder(0x4436),
             new PlayerInfoRecordDecoder(0x4536),
             new NpcSpawnRecordDecoder(0x4036),

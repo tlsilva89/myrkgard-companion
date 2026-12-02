@@ -15,8 +15,8 @@ Status: `TODO` · `DOING` · `DONE` · `BLOCKED` · `OBSOLETO`. Prioridade: P0 (
 | B-083 | P1 | Configuração portátil em `config/` ao lado do executável, com migração da pasta do usuário (`ConfigPaths`) | DONE 2026-12-02 |
 | B-084 | P0 | **Overlay só aparece com o AION 2 em foco** (overlay + detalhamento + eventos); Painel sempre visível; opção "Esconder no Alt+Tab" removida | DONE 2026-12-02 |
 | B-085 | P1 | Lembrar o modo Dano/Cura do overlay entre execuções (`HealingView`) | DONE 2026-12-02 |
-| B-082 | P0 | **Validar no Windows com o AION 2 real**: nome do processo (`AION2.exe`), captura via Npcap, overlay sobre o jogo em tela cheia sem bordas, regra de foco. **Usuário** | TODO |
-| B-086 | P0 | Conferir o primeiro run do CI no GitHub (jobs Linux/Windows verdes, artefatos baixáveis) e criar a primeira tag de release | DOING |
+| B-082 | P0 | **Validar no Windows com o AION 2 real**: processo `AION2`, captura via Npcap no Wi-Fi, overlay sobre o jogo e identidade local (`0x3336`) corrigida e validada em replay real | DONE 2026-12-02 |
+| B-086 | P0 | Conferir o primeiro run do CI no GitHub (jobs Linux/Windows verdes, artefatos baixáveis) e criar a primeira tag de release (`v0.1.0` publicada; `v0.1.1` com fix `0x3336`) | DONE 2026-12-02 |
 | B-087 | P1 | Log em arquivo (`<LocalAppData>/myrkgard-companion/logs`): no Windows o app é `WinExe` e não tem console | TODO |
 | B-088 | P2 | Linux pelo release: validar `setcap cap_net_raw,cap_net_admin+eip` direto no binário single-file self-contained (sem o launcher) | TODO |
 | B-089 | P2 | Instância única multiplataforma (mutex nomeado no Windows; lock em `$XDG_RUNTIME_DIR` no Linux). Substitui B-008 | TODO |

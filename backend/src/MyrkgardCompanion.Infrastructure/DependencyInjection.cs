@@ -45,6 +45,7 @@ public static class DependencyInjection
         services.AddSingleton<IPacketRecordDecoder, SkillCastRecordDecoder>();
         services.AddSingleton<IPacketRecordDecoder, BatchContainerDecoder>();
         services.AddSingleton<IPacketRecordDecoder, NicknameRecordDecoder>();
+        services.AddSingleton<IPacketRecordDecoder, LocalPlayerRecordDecoder>();
         services.AddSingleton<IPacketRecordDecoder>(_ => new PlayerInfoRecordDecoder(0x4436));
         services.AddSingleton<IPacketRecordDecoder>(_ => new PlayerInfoRecordDecoder(0x4536));
         services.AddSingleton<IPacketRecordDecoder>(_ => new NpcSpawnRecordDecoder(0x4036));

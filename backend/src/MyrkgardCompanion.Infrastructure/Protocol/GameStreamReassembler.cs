@@ -103,20 +103,22 @@ public sealed class GameStreamReassembler
         needMoreBytes = false;
 
         // Candidatos de tamanho comprimido conforme variação do cabeçalho varint:
-        //  1) actualLen = totalLen - 3 → compLen = totalLen - varLen - 9 (padrão para qualquer varLen)
-        //  2) legado compLen = totalLen - 10 (quando varLen > 1 mas servidor usa deslocamento fixo)
-        //  3) sem sobreposição +3 → compLen = totalLen - varLen - 6
-        Span<int> candidates = stackalloc int[3];
+        //  1) wire real AION 2: compLen = totalLen - varLen - 8 (para varLen=2 dá totalLen-10; funciona também para blocos grandes com varLen=3)
+        //  2) actualLen = totalLen - 3 → compLen = totalLen - varLen - 9
+        //  3) legado compLen = totalLen - 10
+        //  4) sem sobreposição +3 → compLen = totalLen - varLen - 6
+        Span<int> raw = [totalLen - varLen - 8, totalLen - varLen - 9, totalLen - 10, totalLen - varLen - 6];
+        Span<int> candidates = stackalloc int[4];
         var candidateCount = 0;
 
-        var c1 = totalLen - varLen - 9;
-        if (c1 > 0 && dsz <= c1 * 255) candidates[candidateCount++] = c1;
-
-        var c2 = totalLen - 10;
-        if (c2 != c1 && c2 > 0 && dsz <= c2 * 255) candidates[candidateCount++] = c2;
-
-        var c3 = totalLen - varLen - 6;
-        if (c3 != c1 && c3 != c2 && c3 > 0 && dsz <= c3 * 255) candidates[candidateCount++] = c3;
+        foreach (var c in raw)
+        {
+            if (c <= 0 || dsz > c * 255) continue;
+            var dup = false;
+            for (var k = 0; k < candidateCount; k++)
+                if (candidates[k] == c) { dup = true; break; }
+            if (!dup) candidates[candidateCount++] = c;
+        }
 
         for (var i = 0; i < candidateCount; i++)
         {
@@ -125,13 +127,14 @@ public sealed class GameStreamReassembler
             if (span.Length < needed)
             {
                 needMoreBytes = true;
-                return false;
+                continue;
             }
 
             if (TryDecompressLz4(span.Slice(varLen + 6, compLen), dsz, out var plain))
             {
                 ExtractRecordsFromBuffer(plain, frames);
                 consumed = needed;
+                needMoreBytes = false;
                 return true;
             }
         }

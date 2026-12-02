@@ -28,13 +28,13 @@ Configuração do usuário (posição do overlay, opções, agenda) fica em `con
 | SHA-256 do instalador | `ba9dbb89466a3208ff20b4bb37c4626421ebefbd31bb12779219e45763a7750d` |
 | Fase | Fases 0–1 concluídas (RE + viabilidade). Backend próprio. UI em andamento (lotes). **Multiplataforma + CI entregues** (sessão #12, ADR-006). Ver `plano-acao/` |
 | Extração / descompilação (histórico) | Extrator próprio `tools/inno67-extract/` (1457/1457 arquivos, SHA-256 OK). ILSpy 11.2 em `build/decompiled/` (não versionado). Usados só como referência de protocolo |
-| Backend | ✅ Próprio (`backend/src/MyrkgardCompanion.*`), 34 testes xUnit verdes no Windows (sessão #12); no Linux, a confirmar no primeiro run do CI |
+| Backend | ✅ Próprio (`backend/src/MyrkgardCompanion.*`), 35 testes xUnit verdes + CI verde em Linux e Windows (incluindo decodificador `0x3336` do jogador local) |
 | Captura Linux | ✅ **Validada ao vivo com o AION 2** (148 eventos de dano, nickname e spawns decodificados). ⏳ Revalidar após correção de snaplen e DPS (achados/08 T6) |
-| Captura Windows | 🟡 Npcap: seleção de interfaces corrigida e conferida (Wi-Fi ativo selecionado, achados/08 T19). ⏳ Falta validar com o AION 2 real (B-082) |
+| Captura Windows | ✅ **Validada ao vivo com o AION 2 real** (processo `AION2`, Npcap no Wi-Fi, DPS + nomes de jogadores + jogador local `0x3336` validados) |
 | UI | 🟡 **Lotes 1, 2, 3 e 4b (parciais)**: overlay (dano/cura, Chefe/Todos, alvos, detalhamento por skill, transparência, persistência, click-through), guia de chefe + enrage, Eventos + alerta da Fenda, Painel + Configurações + bandeja + tema próprio, Pets, Lutas salvas e Treino. **Overlay só aparece com o AION 2 em foco** (Linux X11 e Windows). Próximo: atalhos globais, Roster, Party check |
 | Entrega | ✅ **Binário único** por sistema (single-file). CI em `.github/workflows/ci.yml`: build/testes Linux+Windows, artefatos e Release em tag `v*`. Configuração portátil em `config/` ao lado do executável |
 | Instalação Linux | ✅ Launcher `bin/myrkgard-companion` (caps ambient), atalho no menu, update automático (roteiro/05). Ou o `.tar.gz` do release + `setcap` (roteiro/06) |
-| Instalação Windows | 🟡 `.zip` do release + Npcap (roteiro/06). Binário testado localmente (demo, click-through, foco). Falta o primeiro run do CI e o teste com o jogo |
+| Instalação Windows | ✅ `.zip` do release no GitHub (`v0.1.0` / `v0.1.1`) + Npcap (roteiro/06). Validado ao vivo com o AION 2 real |
 | Decisões pendentes do usuário | Nenhuma pendente no momento (**B-045** decidido em 2026-12-02: implementar do zero como recurso próprio, sem dados/arquivos do AionFlex). ADR-004 obsoleto |
 
 ## 2. Regras do projeto (não negociáveis)

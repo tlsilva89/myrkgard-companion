@@ -70,6 +70,8 @@ if (argv.Contains("--events"))
         e.ActorId, e.TargetId, e.SkillCode, e.Damage, e.IsDoT, e.IsHeal, e.Flags);
     parser.NicknameDiscovered += (_, e) => log.LogInformation("nick player={Id} name='{Name}' confirmed={C}",
         e.PlayerId, e.Nickname, e.IsConfirmedPlayer);
+    parser.LocalPlayerDiscovered += (_, e) => log.LogInformation("local entity={Id} name='{Name}'",
+        e.EntityId, e.Nickname);
     parser.NpcTemplateDiscovered += (_, e) => log.LogInformation("npc entity={Id} template={Tpl}",
         e.EntityId, e.TemplateCode);
 }

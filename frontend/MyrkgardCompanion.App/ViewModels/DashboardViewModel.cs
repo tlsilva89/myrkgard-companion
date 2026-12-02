@@ -12,7 +12,10 @@ namespace MyrkgardCompanion.App.ViewModels;
 
 public sealed record LanguageOption(Language Language, string Name);
 
-/// <summary>Janela principal do Myrkgard Companion: estado da captura, pets, agenda, configurações e sobre.</summary>
+/// <summary>
+/// ViewModel da aplicação desktop completa do Myrkgard Companion (pensada para ficar aberta no segundo monitor
+/// enquanto o overlay acompanha o jogo).
+/// </summary>
 public sealed partial class DashboardViewModel : ObservableObject
 {
     private readonly OverlayViewModel _overlay;
@@ -29,11 +32,13 @@ public sealed partial class DashboardViewModel : ObservableObject
         ISkillRepository skills,
         FightsViewModel fights,
         TrainingViewModel training,
+        EventsViewModel eventsVm,
         ScheduleViewModel schedule,
         PetsViewModel pets)
     {
         Fights = fights;
         Training = training;
+        Events = eventsVm;
         Schedule = schedule;
         Pets = pets;
         _overlay = overlay;
@@ -60,23 +65,20 @@ public sealed partial class DashboardViewModel : ObservableObject
         _hideWhenUnfocused = s.HideWhenUnfocused;
         _localization.SetLanguage(_selectedLanguage.Language);
 
-        Version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.1";
+        Version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0";
         Platform = System.Runtime.InteropServices.RuntimeInformation.OSDescription.Split(' ')[0];
     }
 
-    // Procedência (componentes de terceiros, extração do instalador) fica documentada no README.md
-    // e em .claude/claude.md — não na interface, por decisão do usuário (app pessoal).
+    public event EventHandler? ToggleOverlayRequested;
 
+    public OverlayViewModel Overlay => _overlay;
     public ObservableCollection<RegionOption> Regions { get; }
     public ObservableCollection<LanguageOption> Languages { get; }
 
     public FightsViewModel Fights { get; }
     public TrainingViewModel Training { get; }
-
-    /// <summary>Agenda própria do Myrkgard (eventos cadastrados pelo usuário).</summary>
+    public EventsViewModel Events { get; }
     public ScheduleViewModel Schedule { get; }
-
-    /// <summary>Coleção de pets (ao vivo do jogo + catálogo).</summary>
     public PetsViewModel Pets { get; }
 
     public string Version { get; }
@@ -84,13 +86,17 @@ public sealed partial class DashboardViewModel : ObservableObject
 
     [ObservableProperty] private string _section = "status";
 
-    // --- status ---
+    // --- status / sidebar ---
     [ObservableProperty] private string _captureState = "—";
     [ObservableProperty] private string _devices = "—";
     [ObservableProperty] private string _packets = "0";
-    [ObservableProperty] private string _events = "0";
+    [ObservableProperty] private string _eventsCount = "0";
     [ObservableProperty] private string _skillCount = "0";
     [ObservableProperty] private string _modeText = "—";
+    [ObservableProperty] private bool _isDemo;
+    [ObservableProperty] private bool _isOverlayVisible = true;
+
+    public string OverlayToggleText => IsOverlayVisible ? "Esconder Overlay" : "Mostrar Overlay";
 
     // --- configurações ---
     [ObservableProperty] private RegionOption _selectedRegion;
@@ -111,6 +117,17 @@ public sealed partial class DashboardViewModel : ObservableObject
     [RelayCommand]
     private void Show(string section) => Section = section;
 
+    [RelayCommand]
+    private void ToggleOverlay() => ToggleOverlayRequested?.Invoke(this, EventArgs.Empty);
+
+    [RelayCommand]
+    private void ResetMeter() => _overlay.ResetCommand.Execute(null);
+
+    [RelayCommand]
+    private void CopySummary() => _overlay.CopySummaryCommand.Execute(null);
+
+    partial void OnIsOverlayVisibleChanged(bool value) => OnPropertyChanged(nameof(OverlayToggleText));
+
     partial void OnSectionChanged(string value)
     {
         OnPropertyChanged(nameof(IsStatus));
@@ -122,6 +139,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         OnPropertyChanged(nameof(IsAbout));
         if (value == "fights") Fights.Refresh();
         if (value == "training") Training.RefreshRuns();
+        if (value == "schedule") Events.Refresh();
     }
 
     partial void OnSelectedRegionChanged(RegionOption value)
@@ -158,19 +176,23 @@ public sealed partial class DashboardViewModel : ObservableObject
     partial void OnOpacityPercentChanged(double value) =>
         _overlay.OverlayOpacity = Math.Clamp(value / 100.0, 0.3, 1.0);
 
-    /// <summary>Atualiza os números do estado (a janela chama por timer).</summary>
     public void Refresh()
     {
-        CaptureState = _overlay.IsDemo ? "Demonstração" : _ingestion.IsCapturing ? "Capturando" : "Parada";
+        IsDemo = _overlay.IsDemo;
+        CaptureState = _overlay.IsDemo ? "Modo demonstração" : _ingestion.IsCapturing ? "Capturando ao vivo" : "Parada";
         ModeText = _overlay.ModeText;
         Devices = _ingestion.Capture.ActiveDeviceNames.Count > 0
             ? string.Join(", ", _ingestion.Capture.ActiveDeviceNames)
             : "—";
         Packets = _ingestion.PayloadCount.ToString("N0", CultureInfo.CurrentCulture);
-        Events = _ingestion.EventCount.ToString("N0", CultureInfo.CurrentCulture);
+        EventsCount = _ingestion.EventCount.ToString("N0", CultureInfo.CurrentCulture);
         SkillCount = _skills.GetSkillCount().ToString("N0", CultureInfo.CurrentCulture);
         OpacityPercent = Math.Round(_overlay.OverlayOpacity * 100);
-        if (IsSchedule) Schedule.RefreshAll();
+        if (IsSchedule)
+        {
+            Schedule.RefreshAll();
+            Events.Refresh();
+        }
         if (IsTraining || Training.IsRunning) Training.Tick();
     }
 }

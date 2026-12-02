@@ -1,30 +1,58 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
-using MyrkgardCompanion.App.Core.Layout;
 using MyrkgardCompanion.App.ViewModels;
 
 namespace MyrkgardCompanion.App.Views;
 
-/// <summary>Janela principal do Myrkgard (estado, configurações, sobre).</summary>
+/// <summary>
+/// Janela desktop principal do Myrkgard Companion (pensada para ficar aberta na segunda tela
+/// enquanto o overlay acompanha o jogo).
+/// </summary>
 public partial class DashboardWindow : Window
 {
-    private readonly OsdWindowSupport _osd;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
 
     public DashboardWindow()
     {
         InitializeComponent();
-        // Janela normal (não é overlay): mesmo suporte só para arrastar sem decoração do sistema.
-        _osd = new OsdWindowSupport(this);
         _timer.Tick += (_, _) => (DataContext as DashboardViewModel)?.Refresh();
         Opened += (_, _) => { (DataContext as DashboardViewModel)?.Refresh(); _timer.Start(); };
         Closed += (_, _) => _timer.Stop();
     }
 
-    private void OnHeaderPointerPressed(object? sender, PointerPressedEventArgs e) => _osd.BeginMove(e);
-    private void OnPointerMovedDrag(object? sender, PointerEventArgs e) => _osd.OnPointerMoved(e);
-    private void OnPointerReleasedDrag(object? sender, PointerReleasedEventArgs e) => _osd.OnPointerReleased(e);
+    private void OnHeaderPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if (e.ClickCount == 2)
+        {
+            ToggleMaximize();
+            return;
+        }
+        BeginMoveDrag(e);
+    }
+
+    private void OnResizePointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            BeginResizeDrag(WindowEdge.SouthEast, e);
+    }
+
+    private void OnMinimizeClick(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void OnMaximizeClick(object? sender, RoutedEventArgs e) => ToggleMaximize();
+
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
+
+    private void OnPetRowPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if ((sender as Control)?.DataContext is PetRowViewModel row && DataContext is DashboardViewModel vm)
+            vm.Pets.SelectPetCommand.Execute(row);
+    }
+
+    private void ToggleMaximize() =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 }

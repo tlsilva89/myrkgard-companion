@@ -30,6 +30,7 @@ public interface IPetCatalogRepository
 {
     IReadOnlyList<PetInfo> GetAllPets();
     IReadOnlyList<PetSource> GetSources(int petId);
+    IReadOnlyList<PetMapDefinition> GetMaps();
     int GetSoulsForNextLevel(int currentLevel);
     string? GetPetIconPath(int petId);
     void Reload();

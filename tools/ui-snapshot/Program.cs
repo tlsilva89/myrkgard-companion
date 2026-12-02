@@ -37,6 +37,7 @@ services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
 services.AddSingleton<ClipboardService>();
 services.AddSingleton<OverlaySettingsStore>();
 services.AddSingleton<CustomEventsStore>();
+services.AddSingleton<EventsViewModel>();
 services.AddSingleton<ScheduleViewModel>();
 services.AddSingleton<PetsViewModel>();
 services.AddSingleton<OverlayViewModel>();

@@ -19,31 +19,54 @@ public sealed partial class PetRowViewModel : ObservableObject
     [ObservableProperty] private bool _owned;
     [ObservableProperty] private bool _maxed;
     [ObservableProperty] private string _whereText = "";
+    [ObservableProperty] private string _mapBadge = "";
     [ObservableProperty] private string? _iconPath;
+    [ObservableProperty] private bool _isSelected;
+}
+
+public sealed partial class PetMapTabViewModel : ObservableObject
+{
+    public PetMapDefinition Map { get; init; } = null!;
+    public int MapId => Map.MapId;
+    public string Name => Map.Name;
+    [ObservableProperty] private bool _isSelected;
 }
 
 /// <summary>
-/// Painel de pets: a sua coleção ao vivo (do próprio jogo), o que falta e onde caçar.
-/// Filtros: todos · só os meus · faltando · quase lá (perto de subir de nível).
+/// Atlas completo de Pets: coleção ao vivo, filtros, busca, mapa interativo de spawns e Kibelisk mais próximo.
 /// </summary>
 public sealed partial class PetsViewModel : ObservableObject
 {
     private readonly PetsService _pets;
     private IReadOnlyList<PetStatus> _all = Array.Empty<PetStatus>();
+    private IReadOnlyList<PetMapDefinition> _maps = Array.Empty<PetMapDefinition>();
 
     public PetsViewModel(PetsService pets)
     {
         _pets = pets;
         _pets.Updated += (_, _) => Refresh();
+        LoadMaps();
         Refresh();
     }
 
     public ObservableCollection<PetRowViewModel> Rows { get; } = new();
+    public ObservableCollection<PetMapTabViewModel> MapTabs { get; } = new();
 
-    [ObservableProperty] private string _filter = "mine";
+    [ObservableProperty] private string _filter = "all";
     [ObservableProperty] private string _summary = "";
     [ObservableProperty] private string _search = "";
     [ObservableProperty] private bool _isEmpty;
+
+    // --- mapa interativo ---
+    [ObservableProperty] private PetMapDefinition? _selectedMap;
+    [ObservableProperty] private int? _selectedPetId;
+    [ObservableProperty] private string _selectedPetName = "Selecione um pet na lista";
+    [ObservableProperty] private string _selectedPetMeta = "Clique em um pet para localizar seus pontos de spawn no mapa.";
+    [ObservableProperty] private string _selectedPetNearestKibelisk = "";
+    [ObservableProperty] private string? _selectedPetIconPath;
+    [ObservableProperty] private bool _showKibelisks = true;
+    [ObservableProperty] private bool _showAllSpawns;
+    [ObservableProperty] private double _mapZoom = 1.0;
 
     public bool IsAll => Filter == "all";
     public bool IsMine => Filter == "mine";
@@ -57,6 +80,47 @@ public sealed partial class PetsViewModel : ObservableObject
         Refresh();
     }
 
+    [RelayCommand]
+    private void SelectMap(PetMapTabViewModel? tab)
+    {
+        if (tab is null) return;
+        SelectedMap = tab.Map;
+        foreach (var t in MapTabs) t.IsSelected = t.MapId == tab.MapId;
+        UpdateSelectedPetDetails();
+    }
+
+    [RelayCommand]
+    private void SelectPet(PetRowViewModel? row)
+    {
+        if (row is null) return;
+        SelectedPetId = row.PetId;
+        foreach (var r in Rows) r.IsSelected = r.PetId == row.PetId;
+
+        // Troca automaticamente para o mapa que possui mais spawns desse pet
+        var bestMap = _maps
+            .Select(m => (Map: m, Count: m.Spawns.Where(s => s.PetIds.Contains(row.PetId)).Sum(s => s.Points.Count)))
+            .Where(x => x.Count > 0)
+            .OrderByDescending(x => x.Count)
+            .FirstOrDefault();
+
+        if (bestMap.Map is not null)
+        {
+            SelectedMap = bestMap.Map;
+            foreach (var t in MapTabs) t.IsSelected = t.MapId == bestMap.Map.MapId;
+        }
+
+        UpdateSelectedPetDetails();
+    }
+
+    [RelayCommand]
+    private void ZoomIn() => MapZoom = Math.Clamp(MapZoom * 1.35, 1.0, 8.0);
+
+    [RelayCommand]
+    private void ZoomOut() => MapZoom = Math.Clamp(MapZoom / 1.35, 1.0, 8.0);
+
+    [RelayCommand]
+    private void ResetZoom() => MapZoom = 1.0;
+
     partial void OnFilterChanged(string value)
     {
         OnPropertyChanged(nameof(IsAll));
@@ -67,14 +131,27 @@ public sealed partial class PetsViewModel : ObservableObject
 
     partial void OnSearchChanged(string value) => Refresh();
 
+    private void LoadMaps()
+    {
+        _maps = _pets.GetMaps();
+        MapTabs.Clear();
+        foreach (var m in _maps) MapTabs.Add(new PetMapTabViewModel { Map = m });
+        if (MapTabs.Count > 0)
+        {
+            MapTabs[0].IsSelected = true;
+            SelectedMap = MapTabs[0].Map;
+        }
+    }
+
     public void Refresh()
     {
+        if (_maps.Count == 0) LoadMaps();
         _all = _pets.Snapshot();
         var owned = _all.Count(p => p.Owned);
         Summary = _pets.CatalogCount == 0
             ? "Catálogo de pets indisponível."
             : owned == 0
-                ? $"Nenhum pet lido ainda — entre no jogo com o Myrkgard aberto. Catálogo: {_pets.CatalogCount}."
+                ? $"Catálogo: {_pets.CatalogCount} pets · {_maps.Count} mapas — clique em um pet para ver os spawns."
                 : string.Create(CultureInfo.CurrentCulture,
                     $"{owned} de {_pets.CatalogCount} pets · faltam {_pets.CatalogCount - owned}");
 
@@ -83,12 +160,12 @@ public sealed partial class PetsViewModel : ObservableObject
         {
             "mine" => q.Where(p => p.Owned),
             "missing" => q.Where(p => !p.Owned),
-            // "quase lá": tem o pet, não está no máximo e já passou de 60% rumo ao próximo nível
             "close" => q.Where(p => p.Owned && p.SoulsForNext > 0 && p.Progress >= 0.6),
             _ => q,
         };
         if (!string.IsNullOrWhiteSpace(Search))
-            q = q.Where(p => p.Pet.Name.Contains(Search, StringComparison.CurrentCultureIgnoreCase));
+            q = q.Where(p => p.Pet.Name.Contains(Search, StringComparison.CurrentCultureIgnoreCase)
+                             || p.Pet.Family.Contains(Search, StringComparison.CurrentCultureIgnoreCase));
 
         var list = q.Take(400).ToList();
         while (Rows.Count < list.Count) Rows.Add(new PetRowViewModel());
@@ -111,16 +188,72 @@ public sealed partial class PetsViewModel : ObservableObject
             row.SoulsText = p.SoulsForNext > 0 ? $"{p.Souls}/{p.SoulsForNext}" : p.Owned ? "máx." : "";
             row.Progress = p.Owned ? p.Progress : 0;
             row.WhereText = Where(p);
+            row.MapBadge = BuildMapBadge(p.Pet.Id);
+            row.IsSelected = SelectedPetId == p.Pet.Id;
         }
         IsEmpty = Rows.Count == 0;
+
+        // Seleciona automaticamente o primeiro pet com spawns no mapa na primeira abertura
+        if (SelectedPetId is null && Rows.Count > 0)
+        {
+            var firstWithMap = Rows.FirstOrDefault(r => !string.IsNullOrEmpty(r.MapBadge)) ?? Rows[0];
+            SelectPet(firstWithMap);
+        }
+    }
+
+    private string BuildMapBadge(int petId)
+    {
+        var hit = _maps
+            .Select(m => (m.Name, Count: m.Spawns.Where(s => s.PetIds.Contains(petId)).Sum(s => s.Points.Count)))
+            .Where(x => x.Count > 0)
+            .OrderByDescending(x => x.Count)
+            .FirstOrDefault();
+        return hit.Count > 0 ? $"{hit.Name} · {hit.Count} pts" : "";
+    }
+
+    private void UpdateSelectedPetDetails()
+    {
+        if (SelectedPetId is not { } petId) return;
+        var status = _all.FirstOrDefault(p => p.Pet.Id == petId);
+        if (status is null) return;
+
+        SelectedPetName = status.Pet.Name;
+        SelectedPetIconPath = _pets.GetPetIconPath(petId);
+
+        var mapSpawns = SelectedMap?.Spawns.Where(s => s.PetIds.Contains(petId)).ToList() ?? new();
+        var totalPts = mapSpawns.Sum(s => s.Points.Count);
+        var monsters = string.Join(" · ",
+            status.Sources.OrderBy(s => s.MonsterLevel).Take(4)
+                .Select(s => s.MonsterLevel > 0 ? $"{s.MonsterName} (Nv {s.MonsterLevel})" : s.MonsterName));
+
+        SelectedPetMeta = totalPts > 0 && SelectedMap is not null
+            ? $"{status.Pet.Family} · {totalPts} spawns em {SelectedMap.Name} · {(string.IsNullOrEmpty(monsters) ? "ver mapa" : monsters)}"
+            : $"{status.Pet.Family} · {(string.IsNullOrEmpty(monsters) ? "Sem spawns mapeados neste mapa" : monsters)}";
+
+        SelectedPetNearestKibelisk = ComputeNearestKibelisk(SelectedMap, mapSpawns);
+    }
+
+    private static string ComputeNearestKibelisk(PetMapDefinition? map, List<PetMapSpawnGroup> groups)
+    {
+        if (map is null || map.Kibelisks.Count == 0 || groups.Count == 0) return "";
+        var allPts = groups.SelectMany(g => g.Points).ToList();
+        if (allPts.Count == 0) return "";
+
+        var avgX = allPts.Average(p => p.WorldX);
+        var avgY = allPts.Average(p => p.WorldY);
+        var nearest = map.Kibelisks
+            .OrderBy(k => double.Hypot(k.WorldX - avgX, k.WorldY - avgY))
+            .First();
+
+        return $"Teleporte mais próximo: {nearest.Name}";
     }
 
     private static string Where(PetStatus p)
     {
         if (p.Sources.Count == 0) return p.Owned ? "" : "origem desconhecida";
-        var top = p.Sources.OrderBy(s => s.MonsterLevel).Take(3)
-            .Select(s => s.MonsterLevel > 0 ? $"{s.MonsterName} (nv {s.MonsterLevel})" : s.MonsterName);
+        var top = p.Sources.OrderBy(s => s.MonsterLevel).Take(2)
+            .Select(s => s.MonsterLevel > 0 ? $"{s.MonsterName} (Nv {s.MonsterLevel})" : s.MonsterName);
         var text = string.Join(" · ", top);
-        return p.Sources.Count > 3 ? $"{text} +{p.Sources.Count - 3}" : text;
+        return p.Sources.Count > 2 ? $"{text} +{p.Sources.Count - 2}" : text;
     }
 }

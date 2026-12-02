@@ -46,5 +46,29 @@ public sealed record PetStatus(PetInfo Pet, int Level, int Souls, int SoulsForNe
     public double Progress => SoulsForNext <= 0 ? 1 : Math.Clamp((double)Souls / SoulsForNext, 0, 1);
 }
 
+/// <summary>Ponto de spawn projetado em coordenadas normalizadas [0..1] sobre a imagem do mapa.</summary>
+public readonly record struct PetSpawnPoint(double U, double V, int WorldX, int WorldY, int WorldZ);
+
+/// <summary>Conjunto de pontos de spawn de um monstro em um mapa específico.</summary>
+public sealed record PetMapSpawnGroup(
+    int MonsterId,
+    string MonsterName,
+    int MonsterLevel,
+    IReadOnlyList<int> PetIds,
+    IReadOnlyList<PetSpawnPoint> Points);
+
+/// <summary>Ponto de teleporte (Kibelisk) em um mapa.</summary>
+public sealed record MapKibelisk(string Name, string Race, double U, double V, int WorldX, int WorldY);
+
+/// <summary>Mapa do Atlas de Pets com imagem, spawns de monstros e Kibelisks.</summary>
+public sealed record PetMapDefinition(
+    int MapId,
+    string Key,
+    string Name,
+    int CanvasPx,
+    string? ImagePath,
+    IReadOnlyList<PetMapSpawnGroup> Spawns,
+    IReadOnlyList<MapKibelisk> Kibelisks);
+
 /// <summary>Metadados de um NPC/Mob carregados do catálogo.</summary>
 public sealed record MobDefinition(int NpcId, string Name, MobRole Role, int Level, int? EnrageSeconds = null);

@@ -8,7 +8,7 @@ using MyrkgardCompanion.Infrastructure.Localization;
 
 namespace MyrkgardCompanion.Infrastructure.Data;
 
-/// <summary>Repositório JSON do catálogo de pets e monstros de origem (data/pet_atlas.json).</summary>
+/// <summary>Repositório JSON do catálogo de pets, monstros de origem, mapas, spawns e Kibelisks (data/pet_atlas.json).</summary>
 public sealed class JsonPetCatalogRepository : IPetCatalogRepository
 {
     private readonly GameDataPathResolver _paths;
@@ -18,6 +18,7 @@ public sealed class JsonPetCatalogRepository : IPetCatalogRepository
 
     private Dictionary<int, PetInfo> _pets = new();
     private Dictionary<int, List<PetSource>> _sources = new();
+    private List<PetMapDefinition> _maps = new();
     private List<int> _soulsPerLevel = new();
 
     public JsonPetCatalogRepository(
@@ -39,6 +40,11 @@ public sealed class JsonPetCatalogRepository : IPetCatalogRepository
     public IReadOnlyList<PetSource> GetSources(int petId)
     {
         lock (_lock) return _sources.TryGetValue(petId, out var list) ? list : Array.Empty<PetSource>();
+    }
+
+    public IReadOnlyList<PetMapDefinition> GetMaps()
+    {
+        lock (_lock) return _maps.ToList();
     }
 
     public int GetSoulsForNextLevel(int currentLevel)
@@ -65,7 +71,9 @@ public sealed class JsonPetCatalogRepository : IPetCatalogRepository
 
             var pets = new Dictionary<int, PetInfo>();
             var sources = new Dictionary<int, List<PetSource>>();
+            var monsterMeta = new Dictionary<int, (string Name, int Level, List<int> PetIds)>();
             var soulsPerLevel = new List<int>();
+            var maps = new List<PetMapDefinition>();
 
             if (root.TryGetProperty("levels", out var levels) && levels.ValueKind == JsonValueKind.Array)
             {
@@ -94,13 +102,85 @@ public sealed class JsonPetCatalogRepository : IPetCatalogRepository
                     if (!m.Value.TryGetProperty("pets", out var drops) || drops.ValueKind != JsonValueKind.Array) continue;
                     var name = LocalizedName(m.Value, lang, $"NPC {monsterId}");
                     var level = m.Value.TryGetProperty("level", out var lv) && lv.TryGetInt32(out var lvv) ? lvv : 0;
+                    var droppedPets = new List<int>();
 
                     foreach (var d in drops.EnumerateArray())
                     {
                         if (!d.TryGetInt32(out var petId)) continue;
+                        droppedPets.Add(petId);
                         if (!sources.TryGetValue(petId, out var list)) sources[petId] = list = new();
                         list.Add(new PetSource(monsterId, name, level));
                     }
+
+                    monsterMeta[monsterId] = (name, level, droppedPets);
+                }
+            }
+
+            if (root.TryGetProperty("maps", out var mapsEl) && mapsEl.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var me in mapsEl.EnumerateObject())
+                {
+                    if (!int.TryParse(me.Name, out var mapId)) continue;
+                    var node = me.Value;
+                    var key = node.TryGetProperty("key", out var k) ? k.GetString() ?? me.Name : me.Name;
+                    var mapName = LocalizedName(node, lang, key);
+                    var canvasPx = node.TryGetProperty("canvasPx", out var cp) && cp.TryGetInt32(out var cpx) && cpx > 0 ? cpx : 8192;
+                    var worldSpan = canvasPx * 100.0; // 1 pixel no canvas = 100 cm (1 m) no UE5
+
+                    string? imagePath = null;
+                    if (node.TryGetProperty("image", out var imgEl) && imgEl.GetString() is { Length: > 0 } rel)
+                    {
+                        var resolved = _paths.Resolve(rel.Split('/'));
+                        if (File.Exists(resolved)) imagePath = resolved;
+                    }
+
+                    var spawnGroups = new List<PetMapSpawnGroup>();
+                    if (node.TryGetProperty("spawns", out var spawnsEl) && spawnsEl.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var sp in spawnsEl.EnumerateArray())
+                        {
+                            if (sp.ValueKind != JsonValueKind.Array || sp.GetArrayLength() < 2) continue;
+                            if (!sp[0].TryGetInt32(out var monsterId)) continue;
+
+                            var points = new List<PetSpawnPoint>();
+                            for (var i = 1; i < sp.GetArrayLength(); i++)
+                            {
+                                var pt = sp[i];
+                                if (pt.ValueKind != JsonValueKind.Array || pt.GetArrayLength() < 2) continue;
+                                var wx = pt[0].GetInt32();
+                                var wy = pt[1].GetInt32();
+                                var wz = pt.GetArrayLength() >= 3 ? pt[2].GetInt32() : 0;
+                                var u = Math.Clamp(0.5 + wx / worldSpan, 0.0, 1.0);
+                                var v = Math.Clamp(0.5 + wy / worldSpan, 0.0, 1.0);
+                                points.Add(new PetSpawnPoint(u, v, wx, wy, wz));
+                            }
+
+                            if (points.Count == 0) continue;
+                            var (mName, mLevel, mPets) = monsterMeta.TryGetValue(monsterId, out var mm)
+                                ? mm
+                                : ($"NPC #{monsterId}", 0, new List<int>());
+                            spawnGroups.Add(new PetMapSpawnGroup(monsterId, mName, mLevel, mPets, points));
+                        }
+                    }
+
+                    var kibelisks = new List<MapKibelisk>();
+                    if (node.TryGetProperty("kibelisks", out var kibEl) && kibEl.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var kb in kibEl.EnumerateArray())
+                        {
+                            if (!kb.TryGetProperty("pos", out var posEl) || posEl.ValueKind != JsonValueKind.Array || posEl.GetArrayLength() < 2)
+                                continue;
+                            var wx = posEl[0].GetInt32();
+                            var wy = posEl[1].GetInt32();
+                            var u = Math.Clamp(0.5 + wx / worldSpan, 0.0, 1.0);
+                            var v = Math.Clamp(0.5 + wy / worldSpan, 0.0, 1.0);
+                            var kbName = LocalizedName(kb, lang, "Kibelisk");
+                            var race = kb.TryGetProperty("race", out var r) ? r.GetString() ?? "" : "";
+                            kibelisks.Add(new MapKibelisk(kbName, race, u, v, wx, wy));
+                        }
+                    }
+
+                    maps.Add(new PetMapDefinition(mapId, key, mapName, canvasPx, imagePath, spawnGroups, kibelisks));
                 }
             }
 
@@ -108,10 +188,12 @@ public sealed class JsonPetCatalogRepository : IPetCatalogRepository
             {
                 _pets = pets;
                 _sources = sources;
+                _maps = maps;
                 _soulsPerLevel = soulsPerLevel;
             }
 
-            _logger.LogInformation("Atlas de pets carregado: {Pets} pets, {Sources} com origem", pets.Count, sources.Count);
+            _logger.LogInformation("Atlas de pets carregado: {Pets} pets, {Maps} mapas, {Sources} com origem",
+                pets.Count, maps.Count, sources.Count);
         }
         catch (Exception ex)
         {

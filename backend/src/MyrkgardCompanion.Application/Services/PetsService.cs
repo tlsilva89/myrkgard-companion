@@ -52,6 +52,8 @@ public sealed class PetsService
 
     public int CatalogCount => _catalog.GetAllPets().Count;
 
+    public IReadOnlyList<PetMapDefinition> GetMaps() => _catalog.GetMaps();
+
     public string? GetPetIconPath(int petId) => _catalog.GetPetIconPath(petId);
 
     public IReadOnlyList<PetStatus> Snapshot()

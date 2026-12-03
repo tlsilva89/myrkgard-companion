@@ -56,13 +56,22 @@ public sealed class DpsCalculatorService : IDpsCalculator
         if (_store.GetLocalPlayerEntityId() is not { } me) return null;
 
         var mine = new HashSet<int>();
+        var apareci = false;
         foreach (var e in events)
         {
-            if (e.IsHeal || e.Damage <= 0) continue;
+            if (e.Damage <= 0) continue;
+            // Levar pancada também conta como "estou aqui": serve para separar jogador parado de id velho.
+            if (e.TargetId == me) apareci = true;
             if (_store.ResolveOwner(e.ActorId) != me) continue;
-            mine.Add(e.TargetId);
+            apareci = true;
+            if (!e.IsHeal) mine.Add(e.TargetId);
         }
-        return mine;
+
+        // O id de entidade muda a cada mapa. Se o que temos não aparece em evento nenhum, ele ficou para
+        // trás: filtrar por ele esvaziaria o medidor — e medidor vazio, no modo sob demanda, esconde o
+        // overlay no meio da luta. Nesse caso não filtramos. Jogador parado é diferente: ele aparece
+        // (apanhando, curando), e aí o medidor vazio é a resposta certa.
+        return apareci ? mine : null;
     }
 
     public void Reset() => _lastPrimaryTargetId = null;

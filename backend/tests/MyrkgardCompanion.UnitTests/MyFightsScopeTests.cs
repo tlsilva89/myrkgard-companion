@@ -224,30 +224,56 @@ public sealed class SemIdentidadeTests
 }
 
 /// <summary>
-/// Troca de mapa: o id de entidade do jogador muda. Enquanto o novo não chega, é melhor não filtrar
-/// nada do que filtrar por um id velho e deixar o medidor vazio no meio da luta.
+/// O id de entidade do jogador muda a cada mapa. Um id que ficou para trás não pode esvaziar o medidor
+/// no meio da luta (medidor vazio, no modo sob demanda, esconde o overlay) — mas jogador parado deve
+/// mesmo dar medidor vazio. O que separa os dois casos é o id aparecer, ou não, em algum evento.
 /// </summary>
-public sealed class TrocaDeMapaTests
+public sealed class IdentidadeVelhaTests
 {
-    [Fact]
-    public void EsquecerJogadorLocal_SoltaOsFiltros()
+    private static (CombatDataStore Store, DpsCalculatorService Calc) CreateSut()
     {
         var loc = new LocalizationService();
         var paths = new GameDataPathResolver(new CompanionOptions { DataDirectory = Path.Combine(Path.GetTempPath(), "no-data-" + Guid.NewGuid()) });
         var skills = new JsonSkillRepository(paths, loc, NullLogger<JsonSkillRepository>.Instance);
         var mobs = new JsonMobRepository(paths, loc, NullLogger<JsonMobRepository>.Instance);
         var store = new CombatDataStore();
-        var calc = new DpsCalculatorService(store, skills, mobs);
+        return (store, new DpsCalculatorService(store, skills, mobs));
+    }
 
-        store.SetLocalPlayer(1092, "Syanna");                   // id do mapa anterior
+    [Fact]
+    public void IdQueNaoApareceEmLugarNenhum_NaoFiltra()
+    {
+        var (store, calc) = CreateSut();
+        calc.SetConfirmedPlayersOnly(false);
+        store.SetLocalPlayer(1092, "Syanna");            // id do mapa anterior, já morto
         store.AppendDamageEvent(new DamageEvent { Timestamp = 1000, ActorId = 7777, TargetId = 500, Damage = 5000, SkillCode = 15010000 });
 
-        Assert.Empty(calc.CalculateDps().PlayerStats);          // id velho: nada é meu, medidor vazio
-
-        store.ForgetLocalPlayer();
-
         Assert.Contains(7777, calc.CalculateDps().PlayerStats.Keys);
-        Assert.Null(store.GetLocalPlayerEntityId());
-        Assert.Null(store.GetLocalPlayerName());
+    }
+
+    [Fact]
+    public void JogadorParadoMasPresente_MedidorFicaVazio()
+    {
+        var (store, calc) = CreateSut();
+        calc.SetConfirmedPlayersOnly(false);
+        store.SetLocalPlayer(1092, "Syanna");
+        // Não ataquei nada, mas estou levando dano: meu id está vivo, só não estou lutando.
+        store.AppendDamageEvent(new DamageEvent { Timestamp = 1000, ActorId = 600, TargetId = 1092, Damage = 300, SkillCode = 15010000 });
+        store.AppendDamageEvent(new DamageEvent { Timestamp = 1100, ActorId = 7777, TargetId = 500, Damage = 5000, SkillCode = 15010000 });
+
+        Assert.Empty(calc.CalculateDps().PlayerStats);
+    }
+
+    [Fact]
+    public void EuLutando_SoAMinhaLuta()
+    {
+        var (store, calc) = CreateSut();
+        calc.SetConfirmedPlayersOnly(false);
+        store.SetLocalPlayer(1092, "Syanna");
+        store.AppendDamageEvent(new DamageEvent { Timestamp = 1000, ActorId = 1092, TargetId = 500, Damage = 4000, SkillCode = 15010000 });
+        store.AppendDamageEvent(new DamageEvent { Timestamp = 1100, ActorId = 7777, TargetId = 900, Damage = 5000, SkillCode = 15010000 });
+
+        Assert.Equal(new[] { 500 }, calc.GetKnownTargetIds());
+        Assert.DoesNotContain(7777, calc.CalculateDps().PlayerStats.Keys);
     }
 }

@@ -350,7 +350,16 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
 
         var inCombat = _lastCombatMs > 0 && nowMs - _lastCombatMs < ActivityGraceSeconds * 1000;
         // "Preciso saber quem é você" não conta: senão o overlay ficaria preso na tela até a troca de mapa.
+        var antes = HasActivity;
         HasActivity = inCombat || Banner.IsVisible || Banner.EventVisible || Banner.HasNow;
+
+        if (HasActivity != antes)
+        {
+            _logger.LogInformation("Atividade {Estado} (combate={Combate}, aviso={Aviso}, linhas={Linhas}, dano={Dano})",
+                HasActivity ? "começou" : "parou", inCombat,
+                Banner.IsVisible || Banner.EventVisible || Banner.HasNow,
+                frame.Damage.PlayerStats.Count, total);
+        }
     }
 
     private sealed record Frame(DpsSnapshot Damage, DpsSnapshot? Healing, int? LocalId, string TargetName,

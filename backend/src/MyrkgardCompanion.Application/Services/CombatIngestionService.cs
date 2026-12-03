@@ -128,9 +128,21 @@ public sealed class CombatIngestionService : IDisposable
         _cts = null;
     }
 
+    private long _ultimoDanoMs;
+
     public void Ingest(DamageEvent e)
     {
         Interlocked.Increment(ref _events);
+
+        // Primeiro dano depois de uma pausa: marca no log o começo do combate *antes* de qualquer
+        // filtro do medidor. Com isso dá para separar "não chegou dano" de "chegou e foi filtrado"
+        // quando alguém pergunta por que o overlay não apareceu.
+        var agora = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        if (agora - Interlocked.Exchange(ref _ultimoDanoMs, agora) > 15_000)
+        {
+            _logger.LogInformation("Dano chegando: ator {Ator} → alvo {Alvo} ({Dano}); jogador local={Local}",
+                e.ActorId, e.TargetId, e.Damage, _store.GetLocalPlayerEntityId()?.ToString() ?? "desconhecido");
+        }
 
         if (_entityNpcId.TryGetValue(e.TargetId, out var npcId) && _store.GetMobName(e.TargetId) is null)
         {

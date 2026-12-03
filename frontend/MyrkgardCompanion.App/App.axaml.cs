@@ -25,6 +25,7 @@ public partial class App : Avalonia.Application
     private TrayIcon? _tray;
     private NativeMenuItem? _overlayTrayItem;
     private OverlayViewModel? _overlayVm;
+    private bool _overlayShown;
     private OverlaySettingsStore? _settings;
     private GameFocusWatcher? _focus;
     /// <summary>Preferência do usuário (botão Mostrar/Esconder overlay e bandeja).</summary>
@@ -143,8 +144,23 @@ public partial class App : Avalonia.Application
     private void ApplyOverlayVisibility()
     {
         var wanted = _overlayEnabled && _gameFocused;
+        var motivo = !_overlayEnabled ? "desligado pelo usuário"
+            : !_gameFocused ? "jogo fora de foco"
+            : "jogo em foco";
+
         if (wanted && _settings?.Current.OverlayOnlyWhenActive == true && _overlayVm is { } vm)
+        {
             wanted = vm.HasActivity;
+            motivo = wanted ? "combate ou aviso na tela" : "sob demanda: sem combate nem aviso";
+        }
+
+        // Registrado só na mudança: é o que responde depois "por que o overlay não subiu?".
+        if (wanted != _overlayShown)
+        {
+            _overlayShown = wanted;
+            _services?.GetService<ILogger<App>>()?.LogInformation(
+                "Overlay {Estado} ({Motivo})", wanted ? "visível" : "oculto", motivo);
+        }
 
         _overlay?.SetGameVisible(wanted);
         SyncOverlayVisibilityUi();

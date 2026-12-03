@@ -25,6 +25,9 @@ Status: `TODO` · `DOING` · `DONE` · `BLOCKED` · `OBSOLETO`. Prioridade: P0 (
 | B-093 | P0 | Overlay voltava ao centro da tela a cada Alt+Tab e salvava essa posição por cima da do usuário (KWin recentra janela OSD a cada mapeamento) | DONE 2026-12-02 (achados/08 T21) |
 | B-094 | P1 | Marcador "você está aqui" no mapa de pets: `PrepareEnterMap_NT` (mapa + posição) e `rangeBase` do `AbnormalAdd_NT` (posição a cada skill), com botão "Onde estou" | DONE 2026-12-02 (achados/05 §posição) |
 | B-095 | P2 | Estimar a posição entre as referências (dead reckoning com `CharMoveStart/Stop` e facing), para o marcador andar junto enquanto se corre — hoje ele fica na última posição conhecida | TODO |
+| B-097 | P1 | Overlay sob demanda: aparece ao começar o combate ou com aviso na tela e some 12 s depois (opção `OverlayOnlyWhenActive`) | DONE 2026-12-02 |
+| B-098 | P2 | Mostrar CP e GS da party ao entrar em fila de DG/transcendência/raid (`PartyInfo_NT` 37376 e `PartyAddMember_NT` 37389 trazem `equipItemLevel` e `combatPower`) | TODO |
+| B-099 | P3 | Linhas `#id` no medidor: entidades que entram em combate sem a identidade ter chegado (o pacote de identidade só vem quando elas aparecem para você). **O QuestLog tem o mesmo comportamento** — é limitação do protocolo, não defeito. Avaliar esconder/agrupar essas linhas | TODO |
 | B-096 | P2 | Renomear decodificadores conforme os nomes reais das mensagens (`0x048D` é `CharDie_NT`, `0x008D` é `CharPointUpdate_NT`, `0x0438` é `SkillEffect_NT`): hoje os nomes do código enganam | TODO |
 | B-089 | P2 | Instância única multiplataforma (mutex nomeado no Windows; lock em `$XDG_RUNTIME_DIR` no Linux). Substitui B-008 | TODO |
 | B-090 | P3 | Documentar a origem dos catálogos JSON (`pet_atlas`, `boss_guides`…) antes de distribuí-los junto do binário (regra 2) | TODO |

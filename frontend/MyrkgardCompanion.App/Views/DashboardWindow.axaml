@@ -593,6 +593,9 @@
                           </ComboBox.ItemTemplate>
                         </ComboBox>
                       </StackPanel>
+                      <CheckBox IsChecked="{Binding OverlayOnlyWhenActive}" Content="Mostrar o overlay só em combate ou com aviso na tela"
+                                Foreground="{StaticResource AfCreamBrush}" FontSize="12.5"
+                                ToolTip.Tip="O overlay aparece quando a luta começa ou quando há aviso de evento, e some alguns segundos depois" />
                       <CheckBox IsChecked="{Binding RiftAlertEnabled}" Content="Avisar antes da Fenda Espaço-Temporal"
                                 Foreground="{StaticResource AfCreamBrush}" FontSize="12.5" />
                       <Grid ColumnDefinitions="*,Auto,60" IsEnabled="{Binding RiftAlertEnabled}">

@@ -23,6 +23,8 @@ public partial class App : Avalonia.Application
     private DashboardWindow? _dashboard;
     private TrayIcon? _tray;
     private NativeMenuItem? _overlayTrayItem;
+    private OverlayViewModel? _overlayVm;
+    private OverlaySettingsStore? _settings;
     private GameFocusWatcher? _focus;
     /// <summary>Preferência do usuário (botão Mostrar/Esconder overlay e bandeja).</summary>
     private bool _overlayEnabled = true;
@@ -77,8 +79,17 @@ public partial class App : Avalonia.Application
                 _dashboard.Hide();
             };
 
+            _overlayVm = overlayVm;
+            _settings = _services.GetRequiredService<OverlaySettingsStore>();
+            // No modo sob demanda o overlay acompanha o combate e os avisos, não só o foco do jogo.
+            overlayVm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(OverlayViewModel.HasActivity)) ApplyOverlayVisibility();
+            };
+
             overlayVm.DashboardRequested += (_, _) => ShowDashboard();
             dashboardVm.ToggleOverlayRequested += (_, _) => ToggleOverlayVisibility();
+            dashboardVm.OverlayVisibilityRuleChanged += (_, _) => ApplyOverlayVisibility();
 
             // A janela desktop principal abre de imediato (para segunda tela), junto com o overlay do jogo.
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -101,10 +112,18 @@ public partial class App : Avalonia.Application
         ApplyOverlayVisibility();
     }
 
-    /// <summary>Visível = o usuário quer o overlay E o AION 2 está em foco.</summary>
+    /// <summary>
+    /// Visível = o usuário quer o overlay E o AION 2 está em foco. No modo "só quando houver algo"
+    /// (OverlaySettings.OverlayOnlyWhenActive) ele ainda precisa de um combate em andamento ou de um
+    /// aviso na tela, e some sozinho alguns segundos depois que a luta acaba.
+    /// </summary>
     private void ApplyOverlayVisibility()
     {
-        _overlay?.SetGameVisible(_overlayEnabled && _gameFocused);
+        var wanted = _overlayEnabled && _gameFocused;
+        if (wanted && _settings?.Current.OverlayOnlyWhenActive == true && _overlayVm is { } vm)
+            wanted = vm.HasActivity;
+
+        _overlay?.SetGameVisible(wanted);
         SyncOverlayVisibilityUi();
     }
 

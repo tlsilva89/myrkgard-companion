@@ -60,6 +60,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         _selectedRegion = Regions.FirstOrDefault(r => r.Region.ToString() == s.Region) ?? Regions.First();
         _selectedLanguage = Languages.FirstOrDefault(l => l.Language.ToString() == s.Language) ?? Languages.First();
         _riftAlertEnabled = s.RiftAlertEnabled;
+        _overlayOnlyWhenActive = s.OverlayOnlyWhenActive;
         _riftAlertMinutes = s.RiftAlertMinutes;
         _opacityPercent = Math.Round(s.Opacity * 100);
         _localization.SetLanguage(_selectedLanguage.Language);
@@ -69,6 +70,9 @@ public sealed partial class DashboardViewModel : ObservableObject
     }
 
     public event EventHandler? ToggleOverlayRequested;
+
+    /// <summary>A regra de quando o overlay aparece mudou (modo sob demanda ligado/desligado).</summary>
+    public event EventHandler? OverlayVisibilityRuleChanged;
 
     public OverlayViewModel Overlay => _overlay;
     public ObservableCollection<RegionOption> Regions { get; }
@@ -101,6 +105,7 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private RegionOption _selectedRegion;
     [ObservableProperty] private LanguageOption _selectedLanguage;
     [ObservableProperty] private bool _riftAlertEnabled;
+    [ObservableProperty] private bool _overlayOnlyWhenActive;
     [ObservableProperty] private int _riftAlertMinutes;
     [ObservableProperty] private double _opacityPercent;
 
@@ -157,6 +162,13 @@ public sealed partial class DashboardViewModel : ObservableObject
     {
         _settings.Current.RiftAlertEnabled = value;
         _settings.Save();
+    }
+
+    partial void OnOverlayOnlyWhenActiveChanged(bool value)
+    {
+        _settings.Current.OverlayOnlyWhenActive = value;
+        _settings.Save();
+        OverlayVisibilityRuleChanged?.Invoke(this, EventArgs.Empty);
     }
 
     partial void OnRiftAlertMinutesChanged(int value)

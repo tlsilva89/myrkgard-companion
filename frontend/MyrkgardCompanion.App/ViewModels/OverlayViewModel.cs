@@ -308,6 +308,43 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>
+    /// Tem algo acontecendo: dano trocado nos últimos segundos, luta de chefe ou aviso de evento na tela.
+    /// É o que liga o overlay quando ele está no modo "só quando houver algo" (OverlayOnlyWhenActive).
+    /// </summary>
+    public bool HasActivity
+    {
+        get => _hasActivity;
+        private set
+        {
+            if (_hasActivity == value) return;
+            _hasActivity = value;
+            OnPropertyChanged();
+        }
+    }
+
+    private bool _hasActivity;
+    private long _lastCombatMs;
+    private long _lastTotalDamage = -1;
+
+    /// <summary>Segundos que o overlay continua à mostra depois que o combate para.</summary>
+    private const int ActivityGraceSeconds = 12;
+
+    private void UpdateActivity(Frame frame)
+    {
+        var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var total = frame.Damage.PlayerStats.Values.Sum(p => p.TotalDamage);
+        if (total != _lastTotalDamage)
+        {
+            _lastTotalDamage = total;
+            if (total > 0) _lastCombatMs = nowMs;
+        }
+
+        var inCombat = _lastCombatMs > 0 && nowMs - _lastCombatMs < ActivityGraceSeconds * 1000;
+        // "Preciso saber quem é você" não conta: senão o overlay ficaria preso na tela até a troca de mapa.
+        HasActivity = inCombat || Banner.IsVisible || Banner.EventVisible || Banner.HasNow;
+    }
+
     private sealed record Frame(DpsSnapshot Damage, DpsSnapshot? Healing, int? LocalId, string TargetName,
         bool Focused, int TargetCount, BossEncounter Boss, RiftAlert Rift, string? LocalName,
         (string Name, string Kind, string Countdown)? Scheduled, PersonalBestRecord? PersonalBest);
@@ -396,6 +433,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         if (!IsDemo || status == "Resumo copiado!") StatusText = status;
         NeedsIdentity = !IsDemo && string.IsNullOrEmpty(frame.LocalName);
         Banner.Apply(frame.Boss, frame.Rift, NeedsIdentity, frame.Scheduled, frame.PersonalBest);
+        UpdateActivity(frame);
         LastDamageSnapshot = frame.Damage;
         CanCycleTargets = frame.TargetCount > 0;
         IsTargetFocused = frame.Focused;

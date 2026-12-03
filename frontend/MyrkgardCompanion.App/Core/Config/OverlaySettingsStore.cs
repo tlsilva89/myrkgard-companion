@@ -22,6 +22,12 @@ public sealed class OverlaySettings
     public int RiftAlertMinutes { get; set; } = 10;
     /// <summary>Idioma dos nomes de skills e classes: English, Korean, Chinese.</summary>
     public string Language { get; set; } = "English";
+
+    /// <summary>
+    /// Overlay sob demanda: em vez de ficar na tela o tempo todo com o jogo em foco, ele aparece quando
+    /// começa um combate ou quando há um aviso de evento, e some alguns segundos depois que tudo passa.
+    /// </summary>
+    public bool OverlayOnlyWhenActive { get; set; }
 }
 
 /// <summary>Lê/grava overlay.json na pasta de configuração do usuário (ver <see cref="ConfigPaths"/>).</summary>

@@ -28,6 +28,8 @@ Status: `TODO` · `DOING` · `DONE` · `BLOCKED` · `OBSOLETO`. Prioridade: P0 (
 | B-097 | P1 | Overlay sob demanda: aparece ao começar o combate ou com aviso na tela e some 12 s depois (opção `OverlayOnlyWhenActive`) | DONE 2026-12-02 |
 | B-098 | P2 | Mostrar CP e GS da party ao entrar em fila de DG/transcendência/raid (`PartyInfo_NT` 37376 e `PartyAddMember_NT` 37389 trazem `equipItemLevel` e `combatPower`) | TODO |
 | B-099 | P3 | Linhas `#id` no medidor: entidades que entram em combate sem a identidade ter chegado (o pacote de identidade só vem quando elas aparecem para você). **O QuestLog tem o mesmo comportamento** — é limitação do protocolo, não defeito. Avaliar esconder/agrupar essas linhas | TODO |
+| B-104 | P0 | Alinhamento dos quadros: tamanho é `varint − (4 − bytes do varint)`, não `−3` fixo. Recuperou 46% dos eventos de combate numa captura real (os números do medidor estavam subestimados) | DONE 2026-12-03 |
+| B-105 | P2 | Enquadramento ainda sem as duas defesas do app oficial: consumo exato do corpo pelo leitor e ressincronização exigindo dois quadros válidos seguidos | TODO |
 | B-102 | P0 | Linhas `#1234` no medidor: só vira linha quem o jogo confirmou como jogador (como o app oficial); o próprio jogador é exceção | DONE 2026-12-03 |
 | B-103 | P1 | Identidade do jogador guardada entre execuções (`identity.json`, 6 h): sem isso, reabrir o app no meio da sessão deixava o medidor sem saber quem é você até a próxima troca de mapa | DONE 2026-12-03 |
 | B-101 | P0 | Medidor somava combates alheios ao redor (linhas `#id` com dano ínfimo sem o jogador estar lutando). Escopo "só as minhas lutas": um alvo só conta se eu (ou invocação minha) bati nele | DONE 2026-12-02 |

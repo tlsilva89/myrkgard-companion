@@ -11,7 +11,7 @@ namespace MyrkgardCompanion.Infrastructure.Protocol;
 public sealed class GameStreamReassembler
 {
     private const int MinPacketBytes = 3;
-    private const int MaxPacketBytes = 16384;
+    private const int MaxPacketBytes = 65536;   // o app oficial usa o mesmo teto de 64 KB por quadro
     private const int MaxDecompressedBytes = 1_000_000;
     private const int MaxCompressedBytes = 65_536;
     private const int MaxBufferBytes = 512 * 1024;
@@ -69,16 +69,26 @@ public sealed class GameStreamReassembler
                 }
             }
 
-            // Caso 2: quadro AION 2 padrão [varint totalLen][opHi][opLo][body...]
-            // No wire do AION 2, totalLen inclui +3 bytes do delimitador/sobreposição do quadro seguinte;
-            // logo o comprimento real do registro no fluxo é actualLen = totalLen - 3.
-            if (totalLen < MinPacketBytes + 3 || totalLen > MaxPacketBytes)
+            // Caso 2: quadro AION 2 padrão [varint totalLen][opLo][opHi][body...]
+            // O campo de tamanho ocupa 4 bytes no fio, mesmo quando o varint usa menos: o que sobra é
+            // preenchimento, e `totalLen` o conta. Então o tamanho real do quadro é
+            // totalLen - (4 - bytes do varint) — com varint de 1 byte dá o "-3" de antes, mas com 2 ou 3
+            // bytes (a maioria dos quadros) a conta antiga cortava 1 ou 2 bytes a mais e o fluxo saía do
+            // lugar, gerando registros com opcodes inexistentes e engolindo pacotes legítimos.
+            var padding = 4 - varLen;
+            if (padding < 0 || totalLen < (uint)padding || totalLen > MaxPacketBytes)
             {
                 _head++;
                 continue;
             }
 
-            var actualLen = (int)totalLen - 3;
+            var actualLen = (int)totalLen - padding;
+            if (actualLen < varLen + 2)      // não cabe nem o varint e os 2 bytes de opcode
+            {
+                _head++;
+                continue;
+            }
+
             if (span.Length < actualLen)
                 break; // aguarda próximos segmentos TCP
 
@@ -153,8 +163,10 @@ public sealed class GameStreamReassembler
             if (!VarintReader.TryReadUInt32(buffer, ref offset, out var len))
                 break;
 
-            var actualLen = (int)len - 3;
-            if (len < MinPacketBytes + 3 || len > MaxPacketBytes || pos + actualLen > buffer.Length)
+            var padding = 4 - (offset - pos);
+            var actualLen = (int)len - padding;
+            if (padding < 0 || len < (uint)padding || len > MaxPacketBytes
+                || actualLen < offset - pos + 2 || pos + actualLen > buffer.Length)
             {
                 pos++;
                 continue;

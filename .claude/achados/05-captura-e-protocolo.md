@@ -170,3 +170,31 @@ São **duas** janelas: o evento roda por 1 h, mas o **portal de entrada fecha em
 tínhamos a duração, e por isso o aviso contava até 1 h ("FENDA ABERTA 50:09"). Agora `RiftOccurrence`
 tem `LocalEntryEnd`/`IsEntryOpen`, o aviso conta até o portal fechar e some depois — e a lista de
 eventos só marca "AGORA" enquanto dá para entrar. Cadência e duração batem com o que já tínhamos.
+
+
+### Alinhamento dos quadros: o campo de tamanho ocupa 4 bytes (sessão #14)
+O cortador usava `tamanho do quadro = varint − 3`, fixo. O certo, conferido com o enquadramento do
+QuestLog, é **`varint − (4 − bytes do varint)`**: o campo de tamanho ocupa 4 bytes no fio mesmo quando
+o varint usa menos, e o valor conta esse preenchimento. Com varint de 1 byte as duas contas dão o
+mesmo; com 2 ou 3 bytes a antiga cortava 1 ou 2 bytes a mais, o fluxo saía do lugar e os quadros
+seguintes viravam registros com opcodes inexistentes — levando junto os pacotes legítimos que estavam
+ali (foi assim que `MyCharAppear_NT` sumiu e o medidor passou a filtrar por um id morto).
+
+Medido nas capturas reais, mesma entrada, só trocando a regra:
+
+| Captura | Quadros | Opcodes decodificados | Eventos de combate |
+|---|---|---|---|
+| `tp1` antes | 23.835 | 9.984 | 3.111 |
+| `tp1` depois | 33.293 | **14.179** | **4.536 (+46%)** |
+| `dg1` / `luta1` | praticamente iguais | iguais | iguais |
+
+E não é lixo: a tabela de jogadores do `tp1` continua com os **mesmos 8 nomes**, todos com mais dano
+(Maids 1,16 M → 2,99 M), e o tempo de luta passou de 55,2 s para 59,9 s. O que voltou é dano que a
+gente estava perdendo — ou seja, os números do medidor estavam **subestimados**.
+
+Teto por quadro subiu de 16 KB para 64 KB, igual ao do app oficial (neutro nas medições, mas evita
+descartar bundle grande).
+
+O que o QuestLog ainda faz e nós não: exigir que o leitor consuma o corpo **exatamente** (`exact`) e,
+ao ressincronizar, exigir **dois quadros válidos seguidos**. A cauda de opcodes inexistentes continua,
+só que agora ela convive com o fluxo bom em vez de engolir pedaços dele.

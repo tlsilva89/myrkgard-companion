@@ -52,7 +52,7 @@ public static class DependencyInjection
         services.AddSingleton<IPacketRecordDecoder>(_ => new CharMoveRecordDecoder(0x1B37));
         services.AddSingleton<IPacketRecordDecoder>(_ => new CharMoveRecordDecoder(0x1C37));
         services.AddSingleton<IPacketRecordDecoder>(_ => new PlayerInfoRecordDecoder(0x4436));
-        services.AddSingleton<IPacketRecordDecoder>(_ => new PlayerInfoRecordDecoder(0x4536));
+        services.AddSingleton<IPacketRecordDecoder>(_ => new CharAppearRecordDecoder(0x4536));
         services.AddSingleton<IPacketRecordDecoder>(_ => new NpcSpawnRecordDecoder(0x4036));
         services.AddSingleton<IPacketRecordDecoder>(_ => new NpcSpawnRecordDecoder(0x4136));
         services.AddSingleton<IPacketRecordDecoder, EntityRemovalRecordDecoder>();

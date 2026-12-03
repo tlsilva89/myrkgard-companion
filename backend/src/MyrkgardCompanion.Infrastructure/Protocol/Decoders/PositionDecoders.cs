@@ -122,3 +122,40 @@ internal static class WorldPosition
 
     private static bool Finite(float v) => !float.IsNaN(v) && !float.IsInfinity(v);
 }
+
+/// <summary>
+/// Decodificador 0x4536 (CharAppear_NT): um personagem entrou no seu campo de visão. É a fonte certa
+/// do apelido — o que a interface mostra como <c>#1234</c> é alguém de quem nunca recebemos esta
+/// mensagem (quem já estava em volta quando o app abriu, por exemplo).
+///
+/// Layout do começo, que é tudo o que interessa aqui:
+/// [varint key][uint32 flags][byte descFlags][string nickname se descFlags&amp;1][int32 pcId (classe)]…
+/// String = varint com o tamanho em bytes + UTF-8 (com NUL final opcional).
+/// O resto da mensagem (estado, guilda, efeitos, equipamentos) é ignorado de propósito.
+/// </summary>
+public sealed class CharAppearRecordDecoder(ushort opcode) : IPacketRecordDecoder
+{
+    public ushort Opcode { get; } = opcode;
+
+    public void Decode(ReadOnlySpan<byte> body, long timestampMs, IPacketEventSink sink)
+    {
+        var pos = 0;
+        if (!VarintReader.TryReadInt32(body, ref pos, out var entityId) || entityId <= 0) return;
+
+        pos += 4; // flags da mensagem
+        if (pos >= body.Length) return;
+
+        var descFlags = body[pos++];
+        if ((descFlags & 0x01) == 0) return;                       // veio sem apelido (personagem anônimo)
+
+        if (!VarintReader.TryReadInt32(body, ref pos, out var length)) return;
+        if (length is < 2 or > 64 || pos + length > body.Length) return;
+
+        var raw = body.Slice(pos, length);
+        if (raw[^1] == 0) raw = raw[..^1];                         // alguns nomes vêm com NUL no fim
+
+        var name = NicknameRecordDecoder.SanitizeName(System.Text.Encoding.UTF8.GetString(raw));
+        if (name is not null)
+            sink.EmitNickname(new NicknameDiscoveredEvent(entityId, name, IsConfirmedPlayer: true));
+    }
+}

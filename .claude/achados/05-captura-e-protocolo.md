@@ -130,3 +130,35 @@ imagem do mapa é a já usada nos spawns, `u = 0,5 + x / (canvasPx × 100)`.
 ### Mapas vistos
 `1110` = `World_D_A` (mundo asmodiano, bate com o atlas) e `510038` (instância, sem mapa no atlas — e por
 isso sem marcador). O atlas só tem `1010`, `1110`, `20` e `22`.
+
+
+### Apelidos e por que aparecem linhas `#id` (sessão #14)
+`CharAppear_NT` (nosso `0x4536`) é a fonte do apelido, e o começo dela basta:
+`[varint key][uint32 flags][byte descFlags][string nickname se descFlags&1][int32 pcId]`, com string =
+varint de tamanho + UTF-8 (NUL final opcional). Trocamos a heurística que varria os 24 primeiros bytes
+por essa leitura estruturada — nas três capturas as duas acham **exatamente os mesmos nomes**
+(29, 58 e 13), então não é ganho de cobertura, é só base sólida (e abre caminho para classe/nível).
+
+**As linhas `#1234` não são defeito de decodificação.** A identidade só chega quando a entidade
+*aparece* para você; quem já estava em volta quando o app abriu nunca manda `CharAppear_NT`, e por isso
+fica sem nome até a próxima troca de mapa (quando todos reaparecem). O **QuestLog tem o mesmo
+comportamento**, confirmado pelo usuário. Mitigação possível, B-099.
+
+### Party: nome + CP + GS num pacote só (ainda não implementado, B-098)
+`PartyInfo_NT` (37376, nosso `0x0092`) e `PartyAddMember_NT` (37389, nosso `0x0D92`) carregam, por
+membro (struct `co`):
+```text
+[byte flags][byte number][int32 key][u16 bornServerId][u16 currentServerId][string gameAccountId]
+[int64 dbid][string nickname][int32 pcId][varint64 hp][varint64 hpMax][int32 mp…dpMax ×6]
+[int64 mapKey][int32 subzoneId][float X][float Y][float Z][byte live]
+[string guildName se flags&1][int32 guildEmblemId se flags&2][int32 level][int32 conquerorLevel]
+[int32 equipItemLevel]  ← GS
+[byte canTakeDropItem][byte login][lista rebirthSkill se flags&4]
+[int64 combatPower]     ← CP
+[byte networkLatencyState]
+```
+`PartyInfo_NT` embrulha isso em `Io`, com quatro listas opcionais (`focusTarget`, `targetMarkerList`,
+`worldMarkerList`, `scanList`) antes de `members`. `PartyAddMember_NT` e `PartyReconnectMember_NT`
+(37410, nosso `0x2292`) trazem **um** `co` direto, sem embrulho — é por onde começar.
+Nenhuma das três apareceu nas capturas feitas até agora: elas só vêm quando o grupo se forma ou muda,
+então validar exige gravar no momento de entrar na fila/grupo.

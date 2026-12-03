@@ -7,7 +7,8 @@ using Xunit;
 namespace MyrkgardCompanion.UnitTests;
 
 /// <summary>
-/// Posição do jogador no mapa de pets. Os corpos de pacote abaixo são bytes reais gravados do AION 2
+/// Posição do jogador no mapa de pets e apelidos vindos do CharAppear_NT. Os corpos de pacote abaixo
+/// são bytes reais gravados do AION 2
 /// (`--record`), descritos em achados/05 §posição e achados/11.
 /// </summary>
 public sealed class PositionDecoderTests
@@ -84,16 +85,43 @@ public sealed class PositionDecoderTests
         Assert.Empty(sink.Maps);
     }
 
+    [Theory]
+    // Pacotes reais: [varint key][uint32 flags][byte descFlags=0x07][varint tam][UTF-8][int32 classe]
+    [InlineData("E1-11-03-20-A0-03-07-07-4E-6F-48-65-61-6C-73-20-00-00-00", 2273, "NoHeals")]
+    [InlineData("FF-4A-07-30-A0-01-07-05-44-61-72-6B-69-0F-00-00-00", 9599, "Darki")]
+    [InlineData("AF-43-03-20-A0-01-07-06-49-61-6F-6D-61-69-1F-00-00-00", 8623, "Iaomai")]
+    public void CharAppear_LeOApelidoDoPersonagem(string hex, int entityId, string nickname)
+    {
+        var sink = new CollectingSink();
+        new CharAppearRecordDecoder(0x4536).Decode(Hex(hex), 0, sink);
+
+        var e = Assert.Single(sink.Nicknames);
+        Assert.Equal(entityId, e.PlayerId);
+        Assert.Equal(nickname, e.Nickname);
+        Assert.True(e.IsConfirmedPlayer);
+    }
+
+    [Fact]
+    public void CharAppear_SemApelido_NaoInventaNome()
+    {
+        // descFlags sem o bit 1: personagem anônimo, a mensagem não traz apelido nenhum.
+        var sink = new CollectingSink();
+        new CharAppearRecordDecoder(0x4536).Decode(Hex("E1-11-03-20-A0-03-06-20-00-00-00"), 0, sink);
+
+        Assert.Empty(sink.Nicknames);
+    }
+
     private sealed class CollectingSink : IPacketEventSink
     {
         public List<MapEnteredEvent> Maps { get; } = new();
         public List<EntityPositionEvent> Positions { get; } = new();
+        public List<NicknameDiscoveredEvent> Nicknames { get; } = new();
 
         public void EmitMapEntered(MapEnteredEvent e) => Maps.Add(e);
         public void EmitEntityPosition(EntityPositionEvent e) => Positions.Add(e);
 
         public void EmitDamage(MyrkgardCompanion.Domain.Entities.DamageEvent e) { }
-        public void EmitNickname(NicknameDiscoveredEvent e) { }
+        public void EmitNickname(NicknameDiscoveredEvent e) => Nicknames.Add(e);
         public void EmitLocalPlayer(LocalPlayerDiscoveredEvent e) { }
         public void EmitMobName(MobNameDiscoveredEvent e) { }
         public void EmitNpcTemplate(NpcTemplateDiscoveredEvent e) { }

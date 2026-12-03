@@ -29,6 +29,7 @@ Status: `TODO` · `DOING` · `DONE` · `BLOCKED` · `OBSOLETO`. Prioridade: P0 (
 | B-098 | P2 | Mostrar CP e GS da party ao entrar em fila de DG/transcendência/raid (`PartyInfo_NT` 37376 e `PartyAddMember_NT` 37389 trazem `equipItemLevel` e `combatPower`) | TODO |
 | B-099 | P3 | Linhas `#id` no medidor: entidades que entram em combate sem a identidade ter chegado (o pacote de identidade só vem quando elas aparecem para você). **O QuestLog tem o mesmo comportamento** — é limitação do protocolo, não defeito. Avaliar esconder/agrupar essas linhas | TODO |
 | B-104 | P0 | Alinhamento dos quadros: tamanho é `varint − (4 − bytes do varint)`, não `−3` fixo. Recuperou 46% dos eventos de combate numa captura real (os números do medidor estavam subestimados) | DONE 2026-12-03 |
+| B-107 | P1 | Configurações do overlay completas: modo de apresentação (sempre / combate / chefe / aviso / combate ou aviso), tempo para sumir, limite de linhas, trava e reposicionar; seções reorganizadas (Medidor / Overlay / Eventos / Idioma) | DONE 2026-12-03 |
 | B-106 | P1 | Overlay responsivo: linhas acompanham a altura da janela, colunas numéricas somem quando estreita, e o aviso de chefe cede espaço para caberem ao menos 2 linhas | DONE 2026-12-03 |
 | B-105 | P2 | Enquadramento ainda sem as duas defesas do app oficial: consumo exato do corpo pelo leitor e ressincronização exigindo dois quadros válidos seguidos | TODO |
 | B-102 | P0 | Linhas `#1234` no medidor: só vira linha quem o jogo confirmou como jogador (como o app oficial); o próprio jogador é exceção | DONE 2026-12-03 |

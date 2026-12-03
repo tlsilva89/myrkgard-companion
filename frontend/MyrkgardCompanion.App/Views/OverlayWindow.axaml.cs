@@ -95,6 +95,24 @@ public partial class OverlayWindow : Window, IOverlayHostWindow
         DataContextChanged += (_, _) => AttachViewModel();
     }
 
+    /// <summary>
+    /// Devolve o overlay ao tamanho e à posição padrão. Serve quando ele acaba fora da área visível
+    /// (monitor desligado, resolução trocada) e não dá mais para arrastá-lo de volta.
+    /// </summary>
+    public void ResetBounds()
+    {
+        Width = 360;
+        Height = 280;
+        var tela = Screens.ScreenFromWindow(this)?.WorkingArea ?? Screens.Primary?.WorkingArea;
+        var destino = tela is { } area
+            ? new PixelPoint(area.X + 80, area.Y + 120)
+            : new PixelPoint(80, 120);
+
+        _osd.SetWantedPosition(destino);
+        Position = destino;
+        SaveBounds();
+    }
+
     /// <summary>Janela filha do overlay aberta (detalhamento, eventos): também só aparece com o jogo em foco.</summary>
     public event EventHandler<Window>? CompanionWindowOpened;
 

@@ -582,6 +582,74 @@
 
                 <!-- CONFIGURAÇÕES -->
                 <StackPanel IsVisible="{Binding IsSettings}" Spacing="12">
+                  <TextBlock Text="MEDIDOR" Classes="h" />
+                  <Border Classes="card">
+                    <StackPanel Spacing="10">
+                      <CheckBox IsChecked="{Binding MeterConfirmedPlayersOnly}" Content="Listar só jogadores identificados pelo jogo"
+                                Foreground="{StaticResource AfCreamBrush}" FontSize="12.5"
+                                ToolTip.Tip="Tira as linhas &quot;#1234&quot;: invocações alheias, NPCs aliados e gente de quem o jogo nunca enviou a identidade" />
+                      <CheckBox IsChecked="{Binding MeterMyFightsOnly}" Content="Medir só as lutas das quais eu participo"
+                                Foreground="{StaticResource AfCreamBrush}" FontSize="12.5"
+                                ToolTip.Tip="Ignora os combates de outras pessoas ao seu redor. Precisa que o jogo já tenha dito quem é você (login ou troca de mapa)" />
+                    </StackPanel>
+                  </Border>
+
+                  <TextBlock Text="OVERLAY DO JOGO" Classes="h" />
+                  <Border Classes="card">
+                    <StackPanel Spacing="12">
+                      <StackPanel Spacing="4">
+                        <TextBlock Classes="lbl" Text="Quando mostrar" />
+                        <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Appearances}" SelectedItem="{Binding SelectedAppearance}">
+                          <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:OverlayAppearanceOption"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                          </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Classes="lbl" Opacity="0.75" TextWrapping="Wrap" Text="{Binding AppearanceHint}" />
+                      </StackPanel>
+
+                      <Grid ColumnDefinitions="*,Auto,60" IsEnabled="{Binding HideDelayApplies}">
+                        <TextBlock Classes="lbl" Text="Sumir depois do combate"
+                                   ToolTip.Tip="Quanto tempo o overlay continua na tela depois do último dano" />
+                        <Slider Grid.Column="1" Width="180" Minimum="3" Maximum="120" TickFrequency="1" IsSnapToTickEnabled="True"
+                                Value="{Binding OverlayHideDelaySeconds}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Classes="val" TextAlignment="Right">
+                          <Run Text="{Binding OverlayHideDelaySeconds}" /><Run Text=" s" />
+                        </TextBlock>
+                      </Grid>
+
+                      <Grid ColumnDefinitions="*,Auto,60">
+                        <TextBlock Classes="lbl" Text="Transparência do overlay" />
+                        <Slider Grid.Column="1" Width="180" Minimum="30" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                                Value="{Binding OpacityPercent}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Classes="val" TextAlignment="Right">
+                          <Run Text="{Binding OpacityPercent}" /><Run Text="%" />
+                        </TextBlock>
+                      </Grid>
+
+                      <Grid ColumnDefinitions="*,Auto,60">
+                        <TextBlock Classes="lbl" Text="Limite de linhas"
+                                   ToolTip.Tip="0 deixa o overlay mostrar quantas linhas couberem na altura da janela" />
+                        <Slider Grid.Column="1" Width="180" Minimum="0" Maximum="24" TickFrequency="1" IsSnapToTickEnabled="True"
+                                Value="{Binding OverlayMaxRows}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Classes="val" TextAlignment="Right" FontSize="10.5"
+                                   Text="{Binding OverlayMaxRowsText}" />
+                      </Grid>
+
+                      <CheckBox IsChecked="{Binding OverlayLocked}" Content="Travar o overlay (clique atravessa para o jogo)"
+                                Foreground="{StaticResource AfCreamBrush}" FontSize="12.5"
+                                ToolTip.Tip="Travado, só o cadeado continua clicável; o resto do clique vai para o jogo" />
+
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="lbl" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   Text="Perdeu o overlay fora da tela? Volte ao tamanho e à posição padrão." />
+                        <Button Grid.Column="1" Classes="chip" Content="Reposicionar" Command="{Binding ResetOverlayBoundsCommand}" />
+                      </Grid>
+
+                      <TextBlock Classes="lbl" TextWrapping="Wrap" Opacity="0.75"
+                                 Text="Em qualquer modo o overlay só aparece com o AION 2 em foco e some no Alt+Tab. Esta janela continua visível (ex.: na segunda tela)." />
+                    </StackPanel>
+                  </Border>
+
                   <TextBlock Text="EVENTOS" Classes="h" />
                   <Border Classes="card">
                     <StackPanel Spacing="10">
@@ -593,15 +661,6 @@
                           </ComboBox.ItemTemplate>
                         </ComboBox>
                       </StackPanel>
-                      <CheckBox IsChecked="{Binding MeterConfirmedPlayersOnly}" Content="Listar só jogadores identificados pelo jogo"
-                                Foreground="{StaticResource AfCreamBrush}" FontSize="12.5"
-                                ToolTip.Tip="Tira as linhas &quot;#1234&quot;: invocações alheias, NPCs aliados e gente de quem o jogo nunca enviou a identidade" />
-                      <CheckBox IsChecked="{Binding MeterMyFightsOnly}" Content="Medir só as lutas das quais eu participo"
-                                Foreground="{StaticResource AfCreamBrush}" FontSize="12.5"
-                                ToolTip.Tip="Ignora os combates de outras pessoas ao seu redor. Precisa que o jogo já tenha dito quem é você (login ou troca de mapa)" />
-                      <CheckBox IsChecked="{Binding OverlayOnlyWhenActive}" Content="Mostrar o overlay só em combate ou com aviso na tela"
-                                Foreground="{StaticResource AfCreamBrush}" FontSize="12.5"
-                                ToolTip.Tip="O overlay aparece quando a luta começa ou quando há aviso de evento, e some alguns segundos depois" />
                       <CheckBox IsChecked="{Binding RiftAlertEnabled}" Content="Avisar antes da Fenda Espaço-Temporal"
                                 Foreground="{StaticResource AfCreamBrush}" FontSize="12.5" />
                       <Grid ColumnDefinitions="*,Auto,60" IsEnabled="{Binding RiftAlertEnabled}">
@@ -612,22 +671,6 @@
                           <Run Text="{Binding RiftAlertMinutes}" /><Run Text=" min" />
                         </TextBlock>
                       </Grid>
-                    </StackPanel>
-                  </Border>
-
-                  <TextBlock Text="OVERLAY DO JOGO" Classes="h" />
-                  <Border Classes="card">
-                    <StackPanel Spacing="10">
-                      <Grid ColumnDefinitions="*,Auto,60">
-                        <TextBlock Classes="lbl" Text="Transparência do overlay" />
-                        <Slider Grid.Column="1" Width="180" Minimum="30" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
-                                Value="{Binding OpacityPercent}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="2" Classes="val" TextAlignment="Right">
-                          <Run Text="{Binding OpacityPercent}" /><Run Text="%" />
-                        </TextBlock>
-                      </Grid>
-                      <TextBlock Classes="lbl" TextWrapping="Wrap" Opacity="0.75"
-                                 Text="O overlay aparece somente com o AION 2 em foco e some no Alt+Tab. Esta janela continua visível (ex.: na segunda tela)." />
                     </StackPanel>
                   </Border>
 

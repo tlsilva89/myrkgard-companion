@@ -97,6 +97,7 @@ public partial class App : Avalonia.Application
             overlayVm.DashboardRequested += (_, _) => ShowDashboard();
             dashboardVm.ToggleOverlayRequested += (_, _) => ToggleOverlayVisibility();
             dashboardVm.OverlayVisibilityRuleChanged += (_, _) => ApplyOverlayVisibility();
+            dashboardVm.OverlayResetRequested += (_, _) => _overlay?.ResetBounds();
 
             // A janela desktop principal abre de imediato (para segunda tela), junto com o overlay do jogo.
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -148,10 +149,11 @@ public partial class App : Avalonia.Application
             : !_gameFocused ? "jogo fora de foco"
             : "jogo em foco";
 
-        if (wanted && _settings?.Current.OverlayOnlyWhenActive == true && _overlayVm is { } vm)
+        // O modo de apresentação decide o resto: em "sempre visível" HasActivity é sempre verdadeiro.
+        if (wanted && _overlayVm is { } vm)
         {
             wanted = vm.HasActivity;
-            motivo = wanted ? "combate ou aviso na tela" : "sob demanda: sem combate nem aviso";
+            motivo = $"modo {vm.Appearance.ToKey()}: {(wanted ? "condição atendida" : "nada em tela")}";
         }
 
         // Registrado só na mudança: é o que responde depois "por que o overlay não subiu?".

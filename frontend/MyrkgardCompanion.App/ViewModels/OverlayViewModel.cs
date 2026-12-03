@@ -85,6 +85,9 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         _calculator.SetBossOnlyMode(s.BossOnly);
         _calculator.SetMyFightsOnly(s.MeterMyFightsOnly);
         _calculator.SetConfirmedPlayersOnly(s.MeterConfirmedPlayersOnly);
+        Appearance = OverlayAppearanceText.Parse(s.OverlayAppearance);
+        HideDelaySeconds = s.OverlayHideDelaySeconds;
+        RowCap = s.OverlayMaxRows;
         _isHealingView = _healingView = s.HealingView;
         _totalLabel = s.HealingView ? "HPS" : "DPS";
     }
@@ -130,7 +133,11 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     /// </summary>
     public void ApplyLayout(double rowsHeight, double width)
     {
-        if (rowsHeight > 0) MaxRows = Math.Clamp((int)Math.Floor(rowsHeight / RowPitch), 1, 24);
+        if (rowsHeight > 0)
+        {
+            var cabem = Math.Clamp((int)Math.Floor(rowsHeight / RowPitch), 1, 24);
+            MaxRows = RowCap > 0 ? Math.Min(cabem, RowCap) : cabem;
+        }
         ShowShareColumn = width >= 320;
         ShowDamageColumn = width >= 260;
     }
@@ -235,6 +242,15 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
 
     /// <summary>Liga/desliga "só jogadores confirmados" no medidor (opção do painel).</summary>
     public void ApplyConfirmedPlayersOnly(bool only) => _calculator.SetConfirmedPlayersOnly(only);
+
+    /// <summary>Troca o modo de apresentação (opção do painel).</summary>
+    public void ApplyAppearance(OverlayAppearance appearance) => Appearance = appearance;
+
+    /// <summary>Troca o tempo que o overlay fica à mostra depois do combate (opção do painel).</summary>
+    public void ApplyHideDelay(int seconds) => HideDelaySeconds = seconds;
+
+    /// <summary>Troca o teto de linhas do medidor; 0 = quantas couberem (opção do painel).</summary>
+    public void ApplyRowCap(int rows) => RowCap = rows;
 
     [RelayCommand]
     private void ToggleHealing() => IsHealingView = !IsHealingView;
@@ -355,8 +371,14 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     private long _lastCombatMs;
     private long _lastTotalDamage = -1;
 
+    /// <summary>Modo de apresentação escolhido nas configurações.</summary>
+    public OverlayAppearance Appearance { get; set; } = OverlayAppearance.CombatOrAlert;
+
     /// <summary>Segundos que o overlay continua à mostra depois que o combate para.</summary>
-    private const int ActivityGraceSeconds = 12;
+    public int HideDelaySeconds { get; set; } = 12;
+
+    /// <summary>Teto de linhas escolhido pelo usuário; 0 = quantas couberem na altura.</summary>
+    public int RowCap { get; set; }
 
     private void UpdateActivity(Frame frame)
     {
@@ -368,16 +390,27 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
             if (total > 0) _lastCombatMs = nowMs;
         }
 
-        var inCombat = _lastCombatMs > 0 && nowMs - _lastCombatMs < ActivityGraceSeconds * 1000;
-        // "Preciso saber quem é você" não conta: senão o overlay ficaria preso na tela até a troca de mapa.
+        var inCombat = _lastCombatMs > 0 && nowMs - _lastCombatMs < Math.Clamp(HideDelaySeconds, 3, 120) * 1000;
+        // "Preciso saber quem é você" não conta como aviso: senão, nos modos que dependem de aviso, o
+        // overlay ficaria preso na tela até a troca de mapa.
+        var aviso = Banner.RiftVisible || Banner.EventVisible || Banner.HasNow || Banner.EnrageVisible;
+        var chefe = frame.Boss.Guide.BossNpcId != 0 || Banner.EnrageVisible;
+
         var antes = HasActivity;
-        HasActivity = inCombat || Banner.IsVisible || Banner.EventVisible || Banner.HasNow;
+        HasActivity = Appearance switch
+        {
+            OverlayAppearance.Always => true,
+            OverlayAppearance.Combat => inCombat,
+            OverlayAppearance.BossCombat => inCombat && chefe,
+            OverlayAppearance.Alert => aviso,
+            _ => inCombat || aviso,
+        };
 
         if (HasActivity != antes)
         {
-            _logger.LogInformation("Atividade {Estado} (combate={Combate}, aviso={Aviso}, linhas={Linhas}, dano={Dano})",
-                HasActivity ? "começou" : "parou", inCombat,
-                Banner.IsVisible || Banner.EventVisible || Banner.HasNow,
+            _logger.LogInformation(
+                "Atividade {Estado} (modo={Modo}, combate={Combate}, chefe={Chefe}, aviso={Aviso}, linhas={Linhas}, dano={Dano})",
+                HasActivity ? "começou" : "parou", Appearance.ToKey(), inCombat, chefe, aviso,
                 frame.Damage.PlayerStats.Count, total);
         }
     }

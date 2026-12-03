@@ -36,10 +36,18 @@ public sealed class OverlaySettings
     public bool MeterMyFightsOnly { get; set; } = true;
 
     /// <summary>
-    /// Overlay sob demanda: em vez de ficar na tela o tempo todo com o jogo em foco, ele aparece quando
-    /// começa um combate ou quando há um aviso de evento, e some alguns segundos depois que tudo passa.
+    /// Overlay sob demanda (formato antigo, só para migração): virou <see cref="OverlayAppearance"/>.
     /// </summary>
     public bool OverlayOnlyWhenActive { get; set; }
+
+    /// <summary>Quando o overlay aparece: always, combat-or-alert, combat, boss, alert.</summary>
+    public string OverlayAppearance { get; set; } = "";
+
+    /// <summary>Segundos que o overlay continua à mostra depois que o combate para (3 a 120).</summary>
+    public int OverlayHideDelaySeconds { get; set; } = 12;
+
+    /// <summary>Teto de linhas do medidor; 0 = quantas couberem na altura da janela.</summary>
+    public int OverlayMaxRows { get; set; }
 }
 
 /// <summary>Lê/grava overlay.json na pasta de configuração do usuário (ver <see cref="ConfigPaths"/>).</summary>
@@ -62,6 +70,17 @@ public sealed class OverlaySettingsStore
             Current = new OverlaySettings(); // arquivo corrompido: volta ao padrão
         }
         Current.Opacity = Math.Clamp(Current.Opacity, 0.3, 1.0);
+        Current.OverlayHideDelaySeconds = Math.Clamp(Current.OverlayHideDelaySeconds, 3, 120);
+        Current.OverlayMaxRows = Math.Clamp(Current.OverlayMaxRows, 0, 24);
+
+        // Migração do formato antigo (um sim/não) para o modo de apresentação.
+        if (string.IsNullOrEmpty(Current.OverlayAppearance))
+        {
+            Current.OverlayAppearance = Current.OverlayOnlyWhenActive
+                ? Config.OverlayAppearance.CombatOrAlert.ToKey()
+                : Config.OverlayAppearance.Always.ToKey();
+        }
+
         return Current;
     }
 

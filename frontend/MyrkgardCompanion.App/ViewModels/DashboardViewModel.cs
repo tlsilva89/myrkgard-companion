@@ -63,6 +63,11 @@ public sealed partial class DashboardViewModel : ObservableObject
         _overlayOnlyWhenActive = s.OverlayOnlyWhenActive;
         _meterMyFightsOnly = s.MeterMyFightsOnly;
         _meterConfirmedPlayersOnly = s.MeterConfirmedPlayersOnly;
+        _overlayHideDelaySeconds = s.OverlayHideDelaySeconds;
+        _overlayMaxRows = s.OverlayMaxRows;
+        _overlayLocked = s.Locked;
+        _selectedAppearance = Appearances.FirstOrDefault(a => a.Value == OverlayAppearanceText.Parse(s.OverlayAppearance))
+                              ?? Appearances[0];
         _riftAlertMinutes = s.RiftAlertMinutes;
         _opacityPercent = Math.Round(s.Opacity * 100);
         _localization.SetLanguage(_selectedLanguage.Language);
@@ -110,6 +115,10 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private bool _overlayOnlyWhenActive;
     [ObservableProperty] private bool _meterMyFightsOnly;
     [ObservableProperty] private bool _meterConfirmedPlayersOnly;
+    [ObservableProperty] private OverlayAppearanceOption _selectedAppearance = null!;
+    [ObservableProperty] private int _overlayHideDelaySeconds;
+    [ObservableProperty] private int _overlayMaxRows;
+    [ObservableProperty] private bool _overlayLocked;
     [ObservableProperty] private int _riftAlertMinutes;
     [ObservableProperty] private double _opacityPercent;
 
@@ -174,6 +183,59 @@ public sealed partial class DashboardViewModel : ObservableObject
         _settings.Save();
         _overlay.ApplyMyFightsOnly(value);
     }
+
+    /// <summary>Modos de apresentação do overlay, na ordem em que aparecem na lista.</summary>
+    public IReadOnlyList<OverlayAppearanceOption> Appearances { get; } =
+        Enum.GetValues<OverlayAppearance>().Select(v => new OverlayAppearanceOption(v)).ToList();
+
+    /// <summary>Explicação do modo escolhido, mostrada embaixo da lista.</summary>
+    public string AppearanceHint => SelectedAppearance?.Value.Hint() ?? "";
+
+    /// <summary>O tempo para sumir só faz sentido nos modos que dependem de combate.</summary>
+    public bool HideDelayApplies =>
+        SelectedAppearance?.Value is OverlayAppearance.Combat or OverlayAppearance.BossCombat
+            or OverlayAppearance.CombatOrAlert;
+
+    partial void OnSelectedAppearanceChanged(OverlayAppearanceOption? value)
+    {
+        if (value is null) return;
+        _settings.Current.OverlayAppearance = value.Value.ToKey();
+        _settings.Current.OverlayOnlyWhenActive = value.Value != OverlayAppearance.Always;  // compatibilidade
+        _settings.Save();
+        _overlay.ApplyAppearance(value.Value);
+        OnPropertyChanged(nameof(AppearanceHint));
+        OnPropertyChanged(nameof(HideDelayApplies));
+        OverlayVisibilityRuleChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    partial void OnOverlayHideDelaySecondsChanged(int value)
+    {
+        var limitado = Math.Clamp(value, 3, 120);
+        _settings.Current.OverlayHideDelaySeconds = limitado;
+        _settings.Save();
+        _overlay.ApplyHideDelay(limitado);
+    }
+
+    /// <summary>Zero não é "nenhuma linha": é "quantas couberem".</summary>
+    public string OverlayMaxRowsText => OverlayMaxRows == 0 ? "automático" : OverlayMaxRows.ToString();
+
+    partial void OnOverlayMaxRowsChanged(int value)
+    {
+        var limitado = Math.Clamp(value, 0, 24);
+        _settings.Current.OverlayMaxRows = limitado;
+        _settings.Save();
+        _overlay.ApplyRowCap(limitado);
+        OnPropertyChanged(nameof(OverlayMaxRowsText));
+    }
+
+    partial void OnOverlayLockedChanged(bool value) => _overlay.IsLocked = value;
+
+    /// <summary>Devolve o overlay ao tamanho e à posição padrão (útil se ele sumiu fora da tela).</summary>
+    [RelayCommand]
+    private void ResetOverlayBounds() => OverlayResetRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Pedido de voltar o overlay à posição/tamanho padrão.</summary>
+    public event EventHandler? OverlayResetRequested;
 
     partial void OnMeterConfirmedPlayersOnlyChanged(bool value)
     {

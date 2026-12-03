@@ -252,16 +252,17 @@ public sealed class IdentidadeVelhaTests
     }
 
     [Fact]
-    public void JogadorParadoMasPresente_MedidorFicaVazio()
+    public void SemLutaMinhaNoRegistro_NaoFiltra()
     {
         var (store, calc) = CreateSut();
         calc.SetConfirmedPlayersOnly(false);
-        store.SetLocalPlayer(1092, "Syanna");
-        // Não ataquei nada, mas estou levando dano: meu id está vivo, só não estou lutando.
-        store.AppendDamageEvent(new DamageEvent { Timestamp = 1000, ActorId = 600, TargetId = 1092, Damage = 300, SkillCode = 15010000 });
-        store.AppendDamageEvent(new DamageEvent { Timestamp = 1100, ActorId = 7777, TargetId = 500, Damage = 5000, SkillCode = 15010000 });
+        store.SetLocalPlayer(1774, "Nittra");
+        // Caso real: o id guardado ficou para trás na troca de mapa e ainda aparece como alvo de alguém.
+        // Antes isso bastava para o filtro continuar valendo, e o medidor ficava vazio durante a luta.
+        store.AppendDamageEvent(new DamageEvent { Timestamp = 1000, ActorId = 600, TargetId = 1774, Damage = 300, SkillCode = 15010000 });
+        store.AppendDamageEvent(new DamageEvent { Timestamp = 1100, ActorId = 1265, TargetId = 22100, Damage = 2847, SkillCode = 15010000 });
 
-        Assert.Empty(calc.CalculateDps().PlayerStats);
+        Assert.Contains(1265, calc.CalculateDps().PlayerStats.Keys);
     }
 
     [Fact]

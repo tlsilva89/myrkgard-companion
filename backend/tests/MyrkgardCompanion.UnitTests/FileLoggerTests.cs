@@ -72,6 +72,47 @@ public sealed class FileLoggerTests : IDisposable
     }
 
     [Fact]
+    public void ViradaDeDia_AbreArquivoNovoEExpiraOsVelhos()
+    {
+        var agora = new DateTime(2026, 12, 3, 23, 59, 50);
+        using var provider = new FileLoggerProvider(_dir, TimeSpan.FromDays(7), clock: () => agora);
+        var log = provider.CreateLogger("x");
+
+        log.LogInformation("véspera");
+
+        // Passa da meia-noite: a próxima linha tem de ir para o arquivo do dia seguinte...
+        agora = new DateTime(2026, 12, 4, 0, 0, 10);
+        // ...e o arquivo de 8 dias atrás tem de sumir nessa virada.
+        var velho = Path.Combine(_dir, "myrkgard-2026-11-26.log");
+        File.WriteAllText(velho, "antigo");
+        File.SetLastWriteTimeUtc(velho, agora.ToUniversalTime().AddDays(-8));
+
+        log.LogInformation("madrugada");
+
+        Assert.Contains("véspera", File.ReadAllText(Path.Combine(_dir, "myrkgard-2026-12-03.log")));
+        Assert.Contains("madrugada", File.ReadAllText(Path.Combine(_dir, "myrkgard-2026-12-04.log")));
+        Assert.False(File.Exists(velho));
+    }
+
+    [Fact]
+    public void ArquivoGrandeDemais_ContinuaNoSeguinte()
+    {
+        var dia = new DateTime(2026, 12, 3, 10, 0, 0);
+        using (var provider = new FileLoggerProvider(_dir, TimeSpan.FromDays(7), clock: () => dia, maxFileBytes: 400))
+        {
+            var log = provider.CreateLogger("Categoria");
+            for (var i = 0; i < 40; i++) log.LogInformation("linha {N} com algum conteúdo para encher", i);
+        }
+
+        // Um provedor novo no mesmo dia encontra o arquivo cheio e segue no -2.
+        using (var provider = new FileLoggerProvider(_dir, TimeSpan.FromDays(7), clock: () => dia, maxFileBytes: 400))
+            provider.CreateLogger("Categoria").LogInformation("depois da rotação");
+
+        Assert.True(File.Exists(Path.Combine(_dir, "myrkgard-2026-12-03.log")));
+        Assert.Contains("depois da rotação", File.ReadAllText(Path.Combine(_dir, "myrkgard-2026-12-03-2.log")));
+    }
+
+    [Fact]
     public void RetencaoPadraoSaoSeteDias() =>
         Assert.Equal(TimeSpan.FromDays(7), FileLoggerExtensions.DefaultRetention);
 }

@@ -16,22 +16,27 @@ namespace MyrkgardCompanion.Infrastructure.Logging;
 /// </summary>
 public sealed class FileLoggerProvider : ILoggerProvider
 {
-    private const long MaxFileBytes = 16 * 1024 * 1024;
-
+    private readonly long _maxFileBytes;
     private readonly string _directory;
     private readonly TimeSpan _retention;
     private readonly LogLevel _minimum;
+    private readonly Func<DateTime> _clock;
     private readonly ConcurrentDictionary<string, FileLogger> _loggers = new();
     private readonly object _writeLock = new();
 
     private StreamWriter? _writer;
     private DateOnly _writerDay;
 
-    public FileLoggerProvider(string directory, TimeSpan retention, LogLevel minimum = LogLevel.Information)
+    /// <param name="clock">Relógio (injetável para testar virada de dia).</param>
+    /// <param name="maxFileBytes">Tamanho máximo de um arquivo antes de continuar no seguinte.</param>
+    public FileLoggerProvider(string directory, TimeSpan retention, LogLevel minimum = LogLevel.Information,
+        Func<DateTime>? clock = null, long maxFileBytes = 16 * 1024 * 1024)
     {
         _directory = directory;
         _retention = retention;
         _minimum = minimum;
+        _clock = clock ?? (() => DateTime.Now);
+        _maxFileBytes = maxFileBytes;
         Cleanup();
     }
 
@@ -54,7 +59,7 @@ public sealed class FileLoggerProvider : ILoggerProvider
         try
         {
             if (!Directory.Exists(_directory)) return;
-            var limite = DateTime.UtcNow - _retention;
+            var limite = _clock().ToUniversalTime() - _retention;
             foreach (var file in Directory.EnumerateFiles(_directory, "myrkgard-*.log"))
             {
                 if (File.GetLastWriteTimeUtc(file) < limite) File.Delete(file);
@@ -74,7 +79,7 @@ public sealed class FileLoggerProvider : ILoggerProvider
         {
             try
             {
-                var hoje = DateOnly.FromDateTime(DateTime.Now);
+                var hoje = DateOnly.FromDateTime(_clock());
                 if (_writer is null || _writerDay != hoje)
                 {
                     _writer?.Flush();
@@ -99,7 +104,7 @@ public sealed class FileLoggerProvider : ILoggerProvider
         var path = Path.Combine(_directory, baseName + ".log");
 
         // Arquivo do dia grande demais (sessão muito longa, log em Debug): continua num seguinte.
-        for (var i = 2; File.Exists(path) && new FileInfo(path).Length >= MaxFileBytes; i++)
+        for (var i = 2; File.Exists(path) && new FileInfo(path).Length >= _maxFileBytes; i++)
             path = Path.Combine(_directory, $"{baseName}-{i}.log");
 
         return new StreamWriter(new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite),
@@ -125,7 +130,7 @@ public sealed class FileLoggerProvider : ILoggerProvider
             if (!IsEnabled(logLevel)) return;
 
             var sb = new StringBuilder(160)
-                .Append(DateTime.Now.ToString("HH:mm:ss.fff"))
+                .Append(provider._clock().ToString("HH:mm:ss.fff"))
                 .Append(' ').Append(Level(logLevel))
                 .Append(' ').Append(category)
                 .Append(": ").Append(formatter(state, exception));

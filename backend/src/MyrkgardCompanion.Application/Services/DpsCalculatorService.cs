@@ -184,7 +184,16 @@ public sealed class DpsCalculatorService : IDpsCalculator
         var events = _store.GetHealEvents();
         if (events.Count == 0) return DpsSnapshot.Empty;
 
+        var exigente = BuildHealingSnapshot(events, window);
+        if (exigente.PlayerStats.Count > 0) return exigente;
 
+        // Mesma rede do medidor de dano: cura acontecendo e ninguém identificado não pode virar tela vazia.
+        return BuildHealingSnapshot(events, window, exigente: false);
+    }
+
+    private DpsSnapshot BuildHealingSnapshot(IReadOnlyList<DamageEvent> events, HealingFightWindow window,
+        bool exigente = true)
+    {
         var players = new Dictionary<int, PlayerStatistics>();
         var minTs = long.MaxValue;
         var maxTs = long.MinValue;
@@ -196,7 +205,7 @@ public sealed class DpsCalculatorService : IDpsCalculator
             if (e.Timestamp < window.StartMs || e.Timestamp > window.EndMs) continue;
 
             var ownerId = _store.ResolveOwner(e.ActorId);
-            if (!IsPlayerActor(ownerId)) continue;
+            if (!IsPlayerActor(ownerId, exigente)) continue;
 
             if (e.Timestamp < minTs) minTs = e.Timestamp;
             if (e.Timestamp > maxTs) maxTs = e.Timestamp;

@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using MyrkgardCompanion.Application.Common;
 using MyrkgardCompanion.Application.Services;
 using MyrkgardCompanion.Domain.Entities;
+using MyrkgardCompanion.Domain.ValueObjects;
 using MyrkgardCompanion.Infrastructure.Data;
 using MyrkgardCompanion.Infrastructure.Localization;
 using Xunit;
@@ -300,5 +301,43 @@ public sealed class IdentidadeVelhaTests
 
         Assert.Equal(new[] { 500 }, calc.GetKnownTargetIds());
         Assert.DoesNotContain(7777, calc.CalculateDps().PlayerStats.Keys);
+    }
+}
+
+/// <summary>Medidor de cura: mesmas regras do dano, inclusive a segunda passada contra tela vazia.</summary>
+public sealed class CuraTests
+{
+    private static (CombatDataStore Store, DpsCalculatorService Calc) CreateSut()
+    {
+        var loc = new LocalizationService();
+        var paths = new GameDataPathResolver(new CompanionOptions { DataDirectory = Path.Combine(Path.GetTempPath(), "no-data-" + Guid.NewGuid()) });
+        var skills = new JsonSkillRepository(paths, loc, NullLogger<JsonSkillRepository>.Instance);
+        var mobs = new JsonMobRepository(paths, loc, NullLogger<JsonMobRepository>.Instance);
+        var store = new CombatDataStore();
+        return (store, new DpsCalculatorService(store, skills, mobs));
+    }
+
+    [Fact]
+    public void SomaCuraPorJogadorIdentificado()
+    {
+        var (store, calc) = CreateSut();
+        store.SetNickname(300, "Clery", isConfirmedPlayer: true);
+        store.AppendHealEvent(new DamageEvent { Timestamp = 1000, ActorId = 300, TargetId = 400, Damage = 5000, SkillCode = 15010000, IsHeal = true });
+        store.AppendHealEvent(new DamageEvent { Timestamp = 3000, ActorId = 300, TargetId = 400, Damage = 3000, SkillCode = 15010000, IsHeal = true });
+        store.AppendHealEvent(new DamageEvent { Timestamp = 3500, ActorId = 34935, TargetId = 400, Damage = 90, SkillCode = 15010000, IsHeal = true });
+
+        var snap = calc.CalculateHealing(HealingFightWindow.Unbounded);
+
+        Assert.Equal(8000, snap.PlayerStats[300].HealAmount);
+        Assert.DoesNotContain(34935, snap.PlayerStats.Keys);   // sem nome não vira linha
+    }
+
+    [Fact]
+    public void SoCuradorDesconhecido_AindaApareceEmVezDeTelaVazia()
+    {
+        var (store, calc) = CreateSut();
+        store.AppendHealEvent(new DamageEvent { Timestamp = 1000, ActorId = 34935, TargetId = 400, Damage = 90, SkillCode = 15010000, IsHeal = true });
+
+        Assert.Contains(34935, calc.CalculateHealing(HealingFightWindow.Unbounded).PlayerStats.Keys);
     }
 }

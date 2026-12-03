@@ -53,6 +53,9 @@ public interface ICombatDataStore
     bool IsConfirmedPlayer(int playerId);
 
     void SetLocalPlayer(int entityId, string? nickname = null);
+
+    /// <summary>Esquece o jogador local (troca de mapa: o id muda e o novo vem logo a seguir).</summary>
+    void ForgetLocalPlayer();
     int? GetLocalPlayerEntityId();
     string? GetLocalPlayerName();
 

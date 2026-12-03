@@ -54,6 +54,13 @@ public sealed class CombatIngestionService : IDisposable
             _store.SetLocalPlayer(d.EntityId, d.Nickname);
             _logger.LogInformation("Jogador local identificado (entidade {Id})", d.EntityId);
         });
+        // Trocou de mapa: o id de entidade do jogador muda. O MyCharAppear_NT novo chega logo depois e
+        // reescreve; até lá é melhor não saber do que apostar no id antigo (ver ForgetLocalPlayer).
+        _parser.MapEntered += (_, d) => Guard("troca de mapa", () =>
+        {
+            _store.ForgetLocalPlayer();
+            _logger.LogInformation("Entrou no mapa {MapId}; aguardando a identidade do jogador", d.MapId);
+        });
         _parser.MobNameDiscovered += (_, d) => Guard("nome de mob", () => _store.SetMobName(d.TargetId, d.Name));
         _parser.NpcTemplateDiscovered += (_, d) => Guard("template de NPC", () => OnNpcTemplate(d.EntityId, d.TemplateCode));
         _parser.SummonDetected += (_, d) => Guard("invocação", () => _store.RegisterSummon(d.SummonId, d.SummonerId));

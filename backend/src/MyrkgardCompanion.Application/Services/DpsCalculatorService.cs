@@ -335,8 +335,12 @@ public sealed class DpsCalculatorService : IDpsCalculator
 
         // Desconhecido: ou é jogador de quem nunca recebemos a identidade, ou é um NPC/invocação alheia.
         // Com ConfirmedPlayersOnly tratamos como "não é linha de jogador" — é o que tira do medidor as
-        // linhas "#1234" de quem nem está no grupo. Desligado, volta a valer o palpite antigo.
-        if (ConfirmedPlayersOnly) return false;
+        // linhas "#1234" de quem nem está no grupo.
+        //
+        // Mas só dá para ser exigente quando o jogo já disse quem é o jogador. Sem isso, nada é
+        // confirmado, o medidor ficaria vazio e — no modo sob demanda — o overlay nunca apareceria.
+        // Então enquanto não sabemos quem você é, vale o palpite antigo e mostramos de mais.
+        if (ConfirmedPlayersOnly && _store.GetLocalPlayerEntityId() is not null) return false;
 
         // Se foi explicitamente classificado como NPC/mob e não é jogador confirmado, filtra das linhas de DPS.
         return _store.GetEntityNpcId(actorId) is null && _store.GetMobName(actorId) is null;

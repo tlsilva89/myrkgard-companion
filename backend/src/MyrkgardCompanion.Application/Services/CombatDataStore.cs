@@ -87,6 +87,17 @@ public sealed class CombatDataStore : ICombatDataStore
 
     public int? GetLocalPlayerEntityId() => _localPlayerEntityId;
 
+    /// <summary>
+    /// Esquece quem é o jogador. Usado na troca de mapa: o id de entidade muda, e o
+    /// <c>MyCharAppear_NT</c> que vem logo em seguida traz o novo. Se esse pacote se perder, é melhor o
+    /// medidor não filtrar nada do que filtrar por um id velho e ficar vazio durante a luta.
+    /// </summary>
+    public void ForgetLocalPlayer()
+    {
+        _localPlayerEntityId = null;
+        _localPlayerName = null;
+    }
+
     public string? GetLocalPlayerName() =>
         _localPlayerName ?? (_localPlayerEntityId is { } id ? GetNickname(id) : null);
 

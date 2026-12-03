@@ -198,3 +198,56 @@ public sealed class ConfirmedPlayersOnlyTests
         Assert.Contains(100, calc.CalculateDps().PlayerStats.Keys);
     }
 }
+
+/// <summary>
+/// Sem identidade do jogador, ser exigente esvaziaria o medidor — e no modo sob demanda o overlay
+/// nunca apareceria. Nesse estado o filtro afrouxa de propósito.
+/// </summary>
+public sealed class SemIdentidadeTests
+{
+    [Fact]
+    public void SemSaberQuemEuSou_DesconhecidoAindaAparece()
+    {
+        var loc = new LocalizationService();
+        var paths = new GameDataPathResolver(new CompanionOptions { DataDirectory = Path.Combine(Path.GetTempPath(), "no-data-" + Guid.NewGuid()) });
+        var skills = new JsonSkillRepository(paths, loc, NullLogger<JsonSkillRepository>.Instance);
+        var mobs = new JsonMobRepository(paths, loc, NullLogger<JsonMobRepository>.Instance);
+        var store = new CombatDataStore();
+        var calc = new DpsCalculatorService(store, skills, mobs);
+
+        // Nenhum SetLocalPlayer: o app abriu no meio da sessão.
+        store.AppendDamageEvent(new DamageEvent { Timestamp = 1000, ActorId = 26746, TargetId = 500, Damage = 719, SkillCode = 15010000 });
+
+        var snap = calc.CalculateDps();
+        Assert.Contains(26746, snap.PlayerStats.Keys);
+    }
+}
+
+/// <summary>
+/// Troca de mapa: o id de entidade do jogador muda. Enquanto o novo não chega, é melhor não filtrar
+/// nada do que filtrar por um id velho e deixar o medidor vazio no meio da luta.
+/// </summary>
+public sealed class TrocaDeMapaTests
+{
+    [Fact]
+    public void EsquecerJogadorLocal_SoltaOsFiltros()
+    {
+        var loc = new LocalizationService();
+        var paths = new GameDataPathResolver(new CompanionOptions { DataDirectory = Path.Combine(Path.GetTempPath(), "no-data-" + Guid.NewGuid()) });
+        var skills = new JsonSkillRepository(paths, loc, NullLogger<JsonSkillRepository>.Instance);
+        var mobs = new JsonMobRepository(paths, loc, NullLogger<JsonMobRepository>.Instance);
+        var store = new CombatDataStore();
+        var calc = new DpsCalculatorService(store, skills, mobs);
+
+        store.SetLocalPlayer(1092, "Syanna");                   // id do mapa anterior
+        store.AppendDamageEvent(new DamageEvent { Timestamp = 1000, ActorId = 7777, TargetId = 500, Damage = 5000, SkillCode = 15010000 });
+
+        Assert.Empty(calc.CalculateDps().PlayerStats);          // id velho: nada é meu, medidor vazio
+
+        store.ForgetLocalPlayer();
+
+        Assert.Contains(7777, calc.CalculateDps().PlayerStats.Keys);
+        Assert.Null(store.GetLocalPlayerEntityId());
+        Assert.Null(store.GetLocalPlayerName());
+    }
+}

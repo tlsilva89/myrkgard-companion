@@ -294,7 +294,10 @@
       <Border Grid.Row="2" Height="1" Margin="10,0,10,5" Background="{StaticResource AfFiligreeBrush}" Opacity="0.55" />
 
       <!-- Banner de guia de chefe + enrage + alertas + novo recorde pessoal -->
-      <StackPanel Grid.Row="3" Margin="8,0,8,4" Spacing="3" IsVisible="{Binding Banner.IsVisible}">
+      <!-- Avisos de chefe/evento: limitados em altura para nunca engolir as linhas do medidor -->
+      <ScrollViewer Grid.Row="3" x:Name="BannerArea" VerticalScrollBarVisibility="Hidden"
+                    IsVisible="{Binding Banner.IsVisible}">
+      <StackPanel Margin="8,0,8,4" Spacing="3">
         <!-- Novo Recorde Pessoal (PB) -->
         <Border IsVisible="{Binding Banner.PbVisible}" CornerRadius="5" Padding="8,4" Background="#28E9C46A"
                 BorderBrush="#CCE9C46A" BorderThickness="1">
@@ -394,9 +397,10 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
       </StackPanel>
+      </ScrollViewer>
 
       <!-- Linhas do medidor -->
-      <Panel Grid.Row="4" Margin="8,0,8,2">
+      <Panel Grid.Row="4" Margin="8,0,8,2" x:Name="RowsArea">
         <StackPanel IsVisible="{Binding !HasRows}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="3">
           <TextBlock Text="Aguardando combate" FontFamily="{StaticResource AfTitleFont}" FontSize="12" FontWeight="SemiBold"
                      LetterSpacing="1" Foreground="{StaticResource AfCreamDimBrush}" HorizontalAlignment="Center" />
@@ -436,9 +440,11 @@
                       <TextBlock Grid.Column="3" Classes="num" Text="{Binding DpsText}" FontSize="14.5" FontWeight="Bold"
                                  Foreground="White" MinWidth="44" />
                       <TextBlock Grid.Column="4" Classes="num" Text="{Binding DamageText}" FontSize="12" FontWeight="SemiBold"
-                                 Foreground="{StaticResource AfCreamDimBrush}" MinWidth="46" />
+                                 Foreground="{StaticResource AfCreamDimBrush}" MinWidth="46"
+                                 IsVisible="{Binding $parent[ItemsControl].((vm:OverlayViewModel)DataContext).ShowDamageColumn}" />
                       <TextBlock Grid.Column="5" Classes="num" Text="{Binding ShareText}" FontSize="11.5" FontWeight="SemiBold"
-                                 Foreground="{StaticResource AfCreamFaintBrush}" MinWidth="38" />
+                                 Foreground="{StaticResource AfCreamFaintBrush}" MinWidth="38"
+                                 IsVisible="{Binding $parent[ItemsControl].((vm:OverlayViewModel)DataContext).ShowShareColumn}" />
                     </Grid>
                   </Panel>
                 </Border>

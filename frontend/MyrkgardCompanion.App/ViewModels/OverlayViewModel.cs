@@ -113,7 +113,27 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     public GameRegion Region =>
         _events.LiveRegion ?? (Enum.TryParse<GameRegion>(_settings.Current.Region, out var r) ? r : GameRegion.LA);
 
-    public int MaxRows => 10;
+    /// <summary>Quantas linhas cabem na janela agora (ver <see cref="ApplyLayout"/>).</summary>
+    [ObservableProperty] private int _maxRows = 10;
+
+    /// <summary>Colunas que somem quando a janela fica estreita, da menos importante para a mais.</summary>
+    [ObservableProperty] private bool _showShareColumn = true;
+    [ObservableProperty] private bool _showDamageColumn = true;
+
+    /// <summary>Altura de uma linha mais o espaço entre elas, em unidades de layout.</summary>
+    public const double RowPitch = 28;
+
+    /// <summary>
+    /// Ajusta o conteúdo ao tamanho atual do overlay: mostra tantas linhas quantas couberem na altura e
+    /// esconde as colunas numéricas menos importantes quando a largura aperta. Sem isto, uma janela alta
+    /// ficava com um vão vazio embaixo e uma janela estreita espremia o nome contra os números.
+    /// </summary>
+    public void ApplyLayout(double rowsHeight, double width)
+    {
+        if (rowsHeight > 0) MaxRows = Math.Clamp((int)Math.Floor(rowsHeight / RowPitch), 1, 24);
+        ShowShareColumn = width >= 320;
+        ShowDamageColumn = width >= 260;
+    }
 
     [ObservableProperty] private string _targetName = "Aguardando combate…";
     [ObservableProperty] private string _elapsedText = "00:00";

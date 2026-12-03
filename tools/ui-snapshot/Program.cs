@@ -1,5 +1,5 @@
 // Renderiza janelas da UI em modo headless (Skia) para PNG, após N segundos de demo.
-// Uso: dotnet run --project tools/ui-snapshot -- <saida.png> [segundos] [overlay|healing|breakdown|boss|dashboard|events]
+// Uso: dotnet run --project tools/ui-snapshot -- <saida.png> [segundos] [overlay|healing|breakdown|boss|dashboard|events] [largura altura]
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -62,6 +62,13 @@ var overlay = new OverlayWindow(
     sp.GetRequiredService<EventsService>(),
     sp.GetRequiredService<IKiskTimersClient>(),
     sp.GetRequiredService<CustomEventsStore>()) { DataContext = vm };
+
+// Tamanho opcional (4º e 5º argumentos): serve para conferir o layout responsivo em várias larguras.
+if (args.Length > 4 && double.TryParse(args[3], out var w) && double.TryParse(args[4], out var h))
+{
+    overlay.Width = w;
+    overlay.Height = h;
+}
 overlay.Show();
 Pump(seconds);
 

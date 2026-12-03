@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Reactive;
 using Avalonia.Threading;
 using MyrkgardCompanion.App.Core.Config;
 using MyrkgardCompanion.App.Core.Platform;
@@ -59,6 +60,11 @@ public partial class OverlayWindow : Window, IOverlayHostWindow
             _saveDebounce.Stop();
             _saveDebounce.Start();
         };
+        // A altura útil só existe depois que o layout roda: acompanhar o Bounds da área das linhas é o
+        // que dá o número certo de linhas (SizeChanged da janela chega cedo demais, com altura zero).
+        var rowsArea = this.FindControl<Panel>("RowsArea");
+        rowsArea?.GetObservable(BoundsProperty).Subscribe(new AnonymousObserver<Rect>(_ => ApplyResponsiveLayout()));
+
         var firstOpen = true;
         Opened += (_, _) =>
         {
@@ -71,8 +77,15 @@ public partial class OverlayWindow : Window, IOverlayHostWindow
                 if (_settings?.Current is not { X: not null, Y: not null }) _osd.RememberPosition();
             }
             ApplyInputRegion();
+            ApplyResponsiveLayout();
         };
-        SizeChanged += (_, _) => { ApplyInputRegion(); _saveDebounce.Stop(); _saveDebounce.Start(); };
+        SizeChanged += (_, _) =>
+        {
+            ApplyInputRegion();
+            ApplyResponsiveLayout();
+            _saveDebounce.Stop();
+            _saveDebounce.Start();
+        };
         Closing += (_, _) =>
         {
             SaveBounds();
@@ -140,6 +153,25 @@ public partial class OverlayWindow : Window, IOverlayHostWindow
     }
 
     /// <summary>Travado: só o botão de cadeado recebe mouse; o resto atravessa para o jogo.</summary>
+    /// <summary>Repassa o tamanho disponível ao view model, que decide linhas e colunas visíveis.</summary>
+    private void ApplyResponsiveLayout()
+    {
+        if (Vm is not { } vm) return;
+
+        var area = this.FindControl<Panel>("RowsArea");
+
+        // O medidor vem primeiro: o aviso de chefe cede altura até caberem duas linhas inteiras. Sem
+        // isto, numa janela baixa o aviso ocupava tudo e sobrava meia linha cortada no rodapé.
+        if (this.FindControl<ScrollViewer>("BannerArea") is { IsVisible: true } banner && area is not null)
+        {
+            var moldura = Bounds.Height - area.Bounds.Height - banner.Bounds.Height;   // cabeçalho + rodapé
+            var tetoDoAviso = Bounds.Height - moldura - 2 * OverlayViewModel.RowPitch;
+            banner.MaxHeight = Math.Max(0, tetoDoAviso);
+        }
+
+        vm.ApplyLayout(area?.Bounds.Height ?? 0, Bounds.Width);
+    }
+
     private void ApplyInputRegion() =>
         _osd.SetClickableOnly(Locked ? [this.FindControl<Button>("LockButton")!] : null);
 

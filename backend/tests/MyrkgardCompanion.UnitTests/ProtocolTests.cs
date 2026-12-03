@@ -271,6 +271,37 @@ public sealed class ProtocolTests
     }
 
     [Fact]
+    public void LocalPlayerRecordDecoder_Decodes0x3336InCrossServerDungeonWithOverrideRaceFlag()
+    {
+        var (parser, _, _) = CreateParser();
+        LocalPlayerDiscoveredEvent? local = null;
+        parser.LocalPlayerDiscovered += (_, e) => local = e;
+
+        // Em instâncias/dungeons cross-server, detailFlags pode incluir overrideRace (0x08 -> 0x3F),
+        // além de equipItemLevel (GS) logo após charLevel.
+        using var body = new MemoryStream();
+        WriteVarint(body, 887);
+        body.Write([0x01, 0x00, 0x00, 0x00]); // flags
+        body.WriteByte(0x3F);                 // detailFlags (inclui bit 3 = overrideRace)
+        var nameBytes = Encoding.UTF8.GetBytes("Ninthara");
+        body.WriteByte((byte)nameBytes.Length);
+        body.Write(nameBytes);
+        body.Write([0xE9, 0x03]);             // serverId = 1001
+        body.Write([0x15, 0x00, 0x00, 0x00]); // pcId = 21 (Sorcerer)
+        body.WriteByte(0x01);                 // race
+        body.Write([0x2D, 0x00, 0x00, 0x00]); // level = 45
+        body.Write([0x50, 0x0A, 0x00, 0x00]); // equipItemLevel (GS) = 2640
+
+        var record = BuildAion2Record(0x3336, body.ToArray());
+        parser.ProcessPayload(new CapturedPayload(Aion2PacketParser.DefaultGamePort, 61767, record, "eno1"), 40_000);
+
+        Assert.NotNull(local);
+        Assert.Equal(887, local!.EntityId);
+        Assert.Equal("Ninthara", local.Nickname);
+        Assert.Equal(2640, local.GearScore);
+    }
+
+    [Fact]
     public void Aion2PacketParser_DoesNotFalseLockOnNoisyLoopbackTraffic()
     {
         var (parser, _, _) = CreateParser();

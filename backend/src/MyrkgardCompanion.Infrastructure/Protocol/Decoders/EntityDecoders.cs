@@ -41,8 +41,10 @@ public sealed class NicknameRecordDecoder : IPacketRecordDecoder
 }
 
 /// <summary>
-/// Decodificador 0x3336: pacote de entrada no mundo / jogador local (EntityId + nickname).
-/// Layout observado no AION 2: [varint entityId][4B cabeçalho][0x37][nameLen][UTF-8 name][uint16 serverId][uint32 classInfo][1B facção][uint32 level]...
+/// Decodificador 0x3336 (MyCharAppear_NT): entrada no mundo / jogador local (EntityId + nickname + GS).
+/// Layout exato (<c>Ri</c>/<c>Ni</c>): [varint entityId][uint32 flags][uint8 detailFlags]
+/// [str nickname se detailFlags&amp;1][uint16 serverId][int32 pcId][uint8 race se detailFlags&amp;2]
+/// [int32 charLevel][int32 equipItemLevel]…
 /// </summary>
 public sealed class LocalPlayerRecordDecoder : IPacketRecordDecoder
 {
@@ -50,49 +52,27 @@ public sealed class LocalPlayerRecordDecoder : IPacketRecordDecoder
 
     public void Decode(ReadOnlySpan<byte> body, long timestampMs, IPacketEventSink sink)
     {
-        var pos = 0;
-        if (!VarintReader.TryReadInt32(body, ref pos, out var entityId) || entityId <= 0) return;
+        var r = new FieldReader(body);
+        var entityId = r.Varint();
+        if (r.Failed || entityId <= 0) return;
 
-        var limit = Math.Min(pos + 24, body.Length - 2);
-        string? fallbackName = null;
+        r.I32(); // flags da mensagem (u32)
+        var detailFlags = r.U8();
+        if (r.Failed) return;
 
-        for (var i = pos; i < limit; i++)
-        {
-            var marker = body[i];
-            if ((marker & 0x0F) != 0x07) continue;
+        var name = (detailFlags & 0x01) != 0 ? NicknameRecordDecoder.SanitizeName(r.Text()) : null;
+        var serverId = r.U16();
+        var pcId = r.I32();
+        if ((detailFlags & 0x02) != 0) r.U8(); // race
+        var level = r.I32();
 
-            var nameLen = body[i + 1];
-            if (nameLen < 2 || nameLen > 40 || i + 2 + nameLen > body.Length) continue;
+        if (r.Failed || serverId == 0 || pcId is < 0 or > 255 || level is < 1 or > 200)
+            return;
 
-            var name = NicknameRecordDecoder.SanitizeName(Encoding.UTF8.GetString(body.Slice(i + 2, nameLen)));
-            if (name is null) continue;
+        var gearScore = r.Position + 4 <= body.Length ? r.I32() : 0;
+        if (r.Failed || gearScore is < 0 or > 100_000) gearScore = 0;
 
-            // Passo preferencial: confirma a assinatura estrutural imediatamente após o nome
-            // ([uint16 serverId > 0][uint32 classInfo <= 255][1B facção 1..4][uint32 level 1..200][int32 equipItemLevel]).
-            var after = i + 2 + nameLen;
-            if (after + 11 <= body.Length)
-            {
-                var serverId = BinaryPrimitives.ReadUInt16LittleEndian(body.Slice(after, 2));
-                var classInfo = BinaryPrimitives.ReadUInt32LittleEndian(body.Slice(after + 2, 4));
-                var faction = body[after + 6];
-                var level = BinaryPrimitives.ReadUInt32LittleEndian(body.Slice(after + 7, 4));
-                if (serverId > 0 && classInfo <= 255 && faction is >= 1 and <= 4 && level is >= 1 and <= 200)
-                {
-                    var gs = after + 15 <= body.Length
-                        ? BinaryPrimitives.ReadInt32LittleEndian(body.Slice(after + 11, 4))
-                        : 0;
-                    if (gs is < 0 or > 100_000) gs = 0;
-                    sink.EmitLocalPlayer(new LocalPlayerDiscoveredEvent(entityId, name, GearScore: gs));
-                    return;
-                }
-            }
-
-            if (fallbackName is null && marker is 0x37 or 0x07 or 0x17)
-                fallbackName = name;
-        }
-
-        if (fallbackName is not null)
-            sink.EmitLocalPlayer(new LocalPlayerDiscoveredEvent(entityId, fallbackName));
+        sink.EmitLocalPlayer(new LocalPlayerDiscoveredEvent(entityId, name, GearScore: gearScore));
     }
 }
 

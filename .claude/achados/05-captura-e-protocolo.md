@@ -65,3 +65,68 @@
 
 Como o parsing é a parte que **mais muda a cada patch do jogo**, ele deve continuar sendo o binário
 original. Atualizar o port = extrair o novo instalador (ADR-001).
+
+
+## Posição do jogador e nomes das mensagens (2026-12-02, sessão #14)
+
+Levantado para marcar "você está aqui" no mapa de pets. Duas capturas reais (`--record`, 90 s e 125 s)
+mais a leitura do **registro de mensagens do QuestLog** (app oficial, Electron: `app.asar` →
+`.output/electron/workers/aion-2/combat.cjs`), que traz 144 mensagens com nome, opcode e layout de
+campos. Nada do código deles foi copiado: o que se usou foram **fatos de protocolo** (número do opcode
+e ordem dos campos), reimplementados em `Protocol/Decoders/PositionDecoders.cs`.
+
+### Os opcodes são little-endian
+Nosso parser lê o opcode como **uint16 big-endian** (`Aion2PacketParser`), então o número que aparece
+nos nossos logs é o do jogo com os bytes trocados: nosso `0x1C37` é o `14108` do jogo (`0x371C`).
+Tradução dos que já usávamos e dos vizinhos observados:
+
+| Nosso | Jogo | Mensagem |
+|---|---|---|
+| `0x3336` | 13875 | `MyCharAppear_NT` — jogador local (id + nome) |
+| `0x2136` | 13857 | `PrepareEnterMap_NT` — **mapId + posição de chegada** |
+| `0x1A37` | 14106 | `CharMoveStop_NT` |
+| `0x1B37` | 14107 | `CharMoveStart_NT` |
+| `0x1C37` | 14108 | `CharMoveUpdateSnapshot_NT` |
+| `0x3D37` | 14141 | `CharWarpEnter_NT` |
+| `0x0238` | 14338 | `SkillStart_NT` |
+| `0x0438` | 14340 | `SkillEffect_NT` (o nosso decodificador de dano) |
+| `0x0538` | 14341 | `SkillEffectByAbnormal_NT` |
+| `0x0638` | 14342 | `SkillEnd_NT` |
+| `0x0938` | 14345 | `SkillCastingStart_NT` |
+| `0x2A38` | 14378 | `AbnormalAdd_NT` — **traz `rangeBase`, a posição de quem lançou** |
+| `0x2B38` | 14379 | `AbnormalChange_NT` |
+| `0x2C38` | 14380 | `AbnormalRemoveList_NT` |
+| `0x3538` | 14389 | `TargetUpdate_NT` |
+| `0x4A36` | 13898 | `CharStatsUpdate_NT` |
+| `0x4236` | 13890 | `NpcDisappear_NT` |
+| `0x048D` | 36100 | `CharDie_NT` (nosso `NicknameRecordDecoder` tira o nome daqui) |
+| `0x008D` | 36096 | `CharPointUpdate_NT` |
+| `0x338A` | 35379 | `GuildDescUpdate_NT` |
+
+### O servidor não reenvia o movimento do próprio jogador
+Medido: nas duas capturas, o id local (`MyCharAppear_NT`) **nunca** aparece nos `CharMove*` — eles só
+falam das outras entidades. Faz sentido: o cliente simula o próprio personagem e é ele quem reporta a
+posição ao servidor (o sentido cliente→servidor usa outro enquadramento e não é decodificável pelo
+parser atual). O QuestLog resolve igual: estima a posição entre uma referência e outra.
+
+Fontes reais da posição do jogador local, as duas implementadas:
+1. `PrepareEnterMap_NT` — exata, no login, em cada teleporte e em cada troca de mapa, **com o mapId**;
+2. `rangeBase` do `AbnormalAdd_NT` quando `casterKey` é o jogador — atualiza a cada efeito que ele
+   aplica. Na captura de 125 s deu **73 atualizações** (~0,6/s em combate).
+
+### Layouts (validados byte a byte contra a captura)
+```text
+PrepareEnterMap_NT  [int32 ticket][int32 mapId][int64 gameTime][float X][float Y][float Z][float dir]…
+CharMove*           [varint key][byte flags][byte isRunning se flags&1][float X][float Y][float Z][u16 moveDir][u16 rotateDir]…
+AbnormalAdd_NT      [varint key][byte quantidade] e, por efeito:
+                    [byte flags][varint uid][int32 abnormalId][int64 durationMs][int64 expireTime]
+                    [varint casterKey se flags&1][byte nível][int32 skillId se flags&2][byte readyToRemove]
+                    [varint multiplyCasterKey se flags&4][int32 multiplyValue se flags&8]
+                    [float X][float Y][float Z] se flags&16
+```
+Coordenadas em **centímetros** nos eixos do mundo (UE5), as mesmas do atlas de pets: a conversão para a
+imagem do mapa é a já usada nos spawns, `u = 0,5 + x / (canvasPx × 100)`.
+
+### Mapas vistos
+`1110` = `World_D_A` (mundo asmodiano, bate com o atlas) e `510038` (instância, sem mapa no atlas — e por
+isso sem marcador). O atlas só tem `1010`, `1110`, `20` e `22`.

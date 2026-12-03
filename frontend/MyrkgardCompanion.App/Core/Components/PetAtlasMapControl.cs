@@ -29,6 +29,18 @@ public sealed class PetAtlasMapControl : Control
     public static readonly StyledProperty<double> ZoomProperty =
         AvaloniaProperty.Register<PetAtlasMapControl, double>(nameof(Zoom), 1.0);
 
+    public static readonly StyledProperty<bool> ShowPlayerProperty =
+        AvaloniaProperty.Register<PetAtlasMapControl, bool>(nameof(ShowPlayer));
+
+    public static readonly StyledProperty<double> PlayerUProperty =
+        AvaloniaProperty.Register<PetAtlasMapControl, double>(nameof(PlayerU), 0.5);
+
+    public static readonly StyledProperty<double> PlayerVProperty =
+        AvaloniaProperty.Register<PetAtlasMapControl, double>(nameof(PlayerV), 0.5);
+
+    public static readonly StyledProperty<string?> PlayerLabelProperty =
+        AvaloniaProperty.Register<PetAtlasMapControl, string?>(nameof(PlayerLabel));
+
     private static readonly ConcurrentDictionary<string, Bitmap?> ImageCache = new();
 
     private static readonly IBrush BgBrush = new SolidColorBrush(Color.Parse("#FF0A0E16")).ToImmutable();
@@ -42,6 +54,10 @@ public sealed class PetAtlasMapControl : Control
     private static readonly IPen TooltipBorderPen = new Pen(new SolidColorBrush(Color.Parse("#99E9C46A")).ToImmutable(), 1).ToImmutable();
     private static readonly IBrush TooltipTextBrush = new SolidColorBrush(Color.Parse("#FFFFF6DA")).ToImmutable();
     private static readonly IBrush LabelTextBrush = new SolidColorBrush(Color.Parse("#DDE6F4FF")).ToImmutable();
+    private static readonly IBrush PlayerHaloBrush = new SolidColorBrush(Color.Parse("#3355E6FF")).ToImmutable();
+    private static readonly IBrush PlayerBrush = new SolidColorBrush(Color.Parse("#FF5CE1FF")).ToImmutable();
+    private static readonly IPen PlayerOutlinePen = new Pen(new SolidColorBrush(Color.Parse("#FF081018")).ToImmutable(), 1.6).ToImmutable();
+    private static readonly IPen PlayerRingPen = new Pen(new SolidColorBrush(Color.Parse("#AA5CE1FF")).ToImmutable(), 1.6).ToImmutable();
     private static readonly Typeface UiTypeface = new("Inter", FontStyle.Normal, FontWeight.SemiBold);
 
     private double _centerU = 0.5;
@@ -55,7 +71,8 @@ public sealed class PetAtlasMapControl : Control
 
     static PetAtlasMapControl()
     {
-        AffectsRender<PetAtlasMapControl>(MapProperty, SelectedPetIdProperty, ShowKibelisksProperty, ShowAllSpawnsProperty, ZoomProperty);
+        AffectsRender<PetAtlasMapControl>(MapProperty, SelectedPetIdProperty, ShowKibelisksProperty, ShowAllSpawnsProperty,
+            ZoomProperty, ShowPlayerProperty, PlayerUProperty, PlayerVProperty, PlayerLabelProperty);
     }
 
     public PetAtlasMapControl()
@@ -92,6 +109,43 @@ public sealed class PetAtlasMapControl : Control
     {
         get => GetValue(ZoomProperty);
         set => SetValue(ZoomProperty, Math.Clamp(value, 1.0, 8.0));
+    }
+
+    /// <summary>Mostra o marcador "você está aqui" na posição do jogador.</summary>
+    public bool ShowPlayer
+    {
+        get => GetValue(ShowPlayerProperty);
+        set => SetValue(ShowPlayerProperty, value);
+    }
+
+    /// <summary>Posição do jogador na imagem do mapa, em [0..1].</summary>
+    public double PlayerU
+    {
+        get => GetValue(PlayerUProperty);
+        set => SetValue(PlayerUProperty, value);
+    }
+
+    public double PlayerV
+    {
+        get => GetValue(PlayerVProperty);
+        set => SetValue(PlayerVProperty, value);
+    }
+
+    /// <summary>Texto do marcador do jogador (ex.: "Você está aqui").</summary>
+    public string? PlayerLabel
+    {
+        get => GetValue(PlayerLabelProperty);
+        set => SetValue(PlayerLabelProperty, value);
+    }
+
+    /// <summary>Centraliza a vista no jogador, com uma aproximação confortável para procurar spawns.</summary>
+    public void FocusPlayer()
+    {
+        if (!ShowPlayer) return;
+        _centerU = Math.Clamp(PlayerU, 0.05, 0.95);
+        _centerV = Math.Clamp(PlayerV, 0.05, 0.95);
+        if (Zoom < 2.0) Zoom = 2.0;
+        InvalidateVisual();
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -306,7 +360,27 @@ public sealed class PetAtlasMapControl : Control
             }
         }
 
-        // 4. Tooltip flutuante ao passar o mouse
+        // 4. Marcador do jogador ("você está aqui"), por cima dos spawns
+        if (ShowPlayer)
+        {
+            var me = MapToScreen(PlayerU, PlayerV, mapRect);
+            if (bounds.Contains(me))
+            {
+                var r = Math.Clamp(4.5 + Zoom * 0.6, 5.0, 8.0);
+                ctx.DrawEllipse(PlayerHaloBrush, null, me, r * 2.6, r * 2.6);
+                ctx.DrawEllipse(null, PlayerRingPen, me, r * 1.8, r * 1.8);
+                ctx.DrawEllipse(PlayerBrush, PlayerOutlinePen, me, r, r);
+
+                if (!string.IsNullOrEmpty(PlayerLabel))
+                {
+                    var ft = new FormattedText(PlayerLabel, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+                        UiTypeface, 10.5, LabelTextBrush);
+                    ctx.DrawText(ft, new Point(me.X - ft.Width / 2, me.Y + r * 2.8));
+                }
+            }
+        }
+
+        // 5. Tooltip flutuante ao passar o mouse
         if (!string.IsNullOrEmpty(_hoverLabel))
         {
             var ft = new FormattedText(_hoverLabel, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,

@@ -23,6 +23,9 @@ Status: `TODO` · `DOING` · `DONE` · `BLOCKED` · `OBSOLETO`. Prioridade: P0 (
 | B-091 | P1 | Sem permissão de captura o app cai em demo só com um `warn` no log: avisar na interface que os números são simulados | TODO |
 | B-092 | P2 | Levar o `steam-launch.sh` para o pacote de release (versão que acha o executável irmão, sem depender de `bin/`+`dist/app/`) | TODO |
 | B-093 | P0 | Overlay voltava ao centro da tela a cada Alt+Tab e salvava essa posição por cima da do usuário (KWin recentra janela OSD a cada mapeamento) | DONE 2026-12-02 (achados/08 T21) |
+| B-094 | P1 | Marcador "você está aqui" no mapa de pets: `PrepareEnterMap_NT` (mapa + posição) e `rangeBase` do `AbnormalAdd_NT` (posição a cada skill), com botão "Onde estou" | DONE 2026-12-02 (achados/05 §posição) |
+| B-095 | P2 | Estimar a posição entre as referências (dead reckoning com `CharMoveStart/Stop` e facing), para o marcador andar junto enquanto se corre — hoje ele fica na última posição conhecida | TODO |
+| B-096 | P2 | Renomear decodificadores conforme os nomes reais das mensagens (`0x048D` é `CharDie_NT`, `0x008D` é `CharPointUpdate_NT`, `0x0438` é `SkillEffect_NT`): hoje os nomes do código enganam | TODO |
 | B-089 | P2 | Instância única multiplataforma (mutex nomeado no Windows; lock em `$XDG_RUNTIME_DIR` no Linux). Substitui B-008 | TODO |
 | B-090 | P3 | Documentar a origem dos catálogos JSON (`pet_atlas`, `boss_guides`…) antes de distribuí-los junto do binário (regra 2) | TODO |
 | B-091 | P3 | Instalador Windows opcional (atalho no menu Iniciar, verificação do Npcap). Hoje: `.zip` portátil | TODO |

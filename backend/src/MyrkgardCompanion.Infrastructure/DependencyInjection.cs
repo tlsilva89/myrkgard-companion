@@ -46,6 +46,11 @@ public static class DependencyInjection
         services.AddSingleton<IPacketRecordDecoder, BatchContainerDecoder>();
         services.AddSingleton<IPacketRecordDecoder, NicknameRecordDecoder>();
         services.AddSingleton<IPacketRecordDecoder, LocalPlayerRecordDecoder>();
+        services.AddSingleton<IPacketRecordDecoder, EnterMapRecordDecoder>();
+        services.AddSingleton<IPacketRecordDecoder, AbnormalPositionRecordDecoder>();
+        services.AddSingleton<IPacketRecordDecoder>(_ => new CharMoveRecordDecoder(0x1A37));
+        services.AddSingleton<IPacketRecordDecoder>(_ => new CharMoveRecordDecoder(0x1B37));
+        services.AddSingleton<IPacketRecordDecoder>(_ => new CharMoveRecordDecoder(0x1C37));
         services.AddSingleton<IPacketRecordDecoder>(_ => new PlayerInfoRecordDecoder(0x4436));
         services.AddSingleton<IPacketRecordDecoder>(_ => new PlayerInfoRecordDecoder(0x4536));
         services.AddSingleton<IPacketRecordDecoder>(_ => new NpcSpawnRecordDecoder(0x4036));
@@ -67,6 +72,7 @@ public static class DependencyInjection
         services.AddSingleton<BossEncounterService>();
         services.AddSingleton<EventsService>();
         services.AddSingleton<PetsService>();
+        services.AddSingleton<PlayerLocationService>();
         services.AddSingleton<DemoCombatSource>();
 
         // Integração externa (Myrkgard-Aion2 Worker → kisk.app)

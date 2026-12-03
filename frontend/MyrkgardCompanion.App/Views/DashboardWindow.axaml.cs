@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using MyrkgardCompanion.App.Core.Components;
 using MyrkgardCompanion.App.ViewModels;
 
 namespace MyrkgardCompanion.App.Views;
@@ -21,6 +22,14 @@ public partial class DashboardWindow : Window
         _timer.Tick += (_, _) => (DataContext as DashboardViewModel)?.Refresh();
         Opened += (_, _) => { (DataContext as DashboardViewModel)?.Refresh(); _timer.Start(); };
         Closed += (_, _) => _timer.Stop();
+    }
+
+    /// <summary>"Onde estou": abre o mapa do jogador e centraliza a vista nele.</summary>
+    private void OnGoToPlayerClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not DashboardViewModel vm) return;
+        vm.Pets.GoToPlayerCommand.Execute(null);
+        this.FindControl<PetAtlasMapControl>("PetMap")?.FocusPlayer();
     }
 
     private void OnHeaderPointerPressed(object? sender, PointerPressedEventArgs e)

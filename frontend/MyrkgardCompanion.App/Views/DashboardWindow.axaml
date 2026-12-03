@@ -233,15 +233,23 @@
                     <Button Classes="chip" Content="−" Command="{Binding Pets.ZoomOutCommand}" ToolTip.Tip="Diminuir zoom" />
                     <Button Classes="chip" Content="100%" Command="{Binding Pets.ResetZoomCommand}" ToolTip.Tip="Resetar zoom" />
                     <Button Classes="chip" Content="+" Command="{Binding Pets.ZoomInCommand}" ToolTip.Tip="Aumentar zoom" />
+                    <Button Classes="chip" Content="Onde estou" Click="OnGoToPlayerClick"
+                            IsEnabled="{Binding Pets.HasPlayerMarker}"
+                            ToolTip.Tip="Centraliza o mapa na sua posição (atualiza quando você troca de mapa ou usa uma skill)" />
                   </StackPanel>
                 </Grid>
 
                 <!-- Canvas do mapa interativo -->
                 <Border Grid.Row="1" CornerRadius="8" ClipToBounds="True" BorderBrush="#44E9C46A" BorderThickness="1" Background="#FF090D14">
-                  <c:PetAtlasMapControl Map="{Binding Pets.SelectedMap}"
+                  <c:PetAtlasMapControl x:Name="PetMap"
+                                        Map="{Binding Pets.SelectedMap}"
                                         SelectedPetId="{Binding Pets.SelectedPetId}"
                                         ShowKibelisks="{Binding Pets.ShowKibelisks}"
                                         ShowAllSpawns="{Binding Pets.ShowAllSpawns}"
+                                        ShowPlayer="{Binding Pets.HasPlayerMarker}"
+                                        PlayerU="{Binding Pets.PlayerU}"
+                                        PlayerV="{Binding Pets.PlayerV}"
+                                        PlayerLabel="{Binding Pets.PlayerMarkerHint}"
                                         Zoom="{Binding Pets.MapZoom, Mode=TwoWay}" />
                 </Border>
 

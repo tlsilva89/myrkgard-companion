@@ -4,6 +4,12 @@ namespace MyrkgardCompanion.Domain.Events;
 
 public sealed record NicknameDiscoveredEvent(int PlayerId, string Nickname, bool IsConfirmedPlayer);
 public sealed record LocalPlayerDiscoveredEvent(int EntityId, string? Nickname = null);
+
+/// <summary>Entrada em um mapa (PrepareEnterMap_NT): id do mapa e posição de chegada, em cm do mundo.</summary>
+public sealed record MapEnteredEvent(int MapId, float X, float Y, float Z);
+
+/// <summary>Posição de uma entidade no mundo, em cm (eixos do UE5). Ver achados/05 §posição.</summary>
+public sealed record EntityPositionEvent(int EntityId, float X, float Y, float Z);
 public sealed record MobNameDiscoveredEvent(int TargetId, string Name);
 public sealed record NpcTemplateDiscoveredEvent(int EntityId, int TemplateCode);
 public sealed record SummonDetectedEvent(int SummonId, int SummonerId);

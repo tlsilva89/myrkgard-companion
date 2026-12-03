@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using MyrkgardCompanion.App.Core.Shared;
 using MyrkgardCompanion.Application.Services;
 using MyrkgardCompanion.Domain.Entities;
 
@@ -38,15 +39,21 @@ public sealed partial class PetMapTabViewModel : ObservableObject
 public sealed partial class PetsViewModel : ObservableObject
 {
     private readonly PetsService _pets;
+    private readonly PlayerLocationService _location;
+    private readonly IUiDispatcher _ui;
     private IReadOnlyList<PetStatus> _all = Array.Empty<PetStatus>();
     private IReadOnlyList<PetMapDefinition> _maps = Array.Empty<PetMapDefinition>();
 
-    public PetsViewModel(PetsService pets)
+    public PetsViewModel(PetsService pets, PlayerLocationService location, IUiDispatcher ui)
     {
         _pets = pets;
+        _location = location;
+        _ui = ui;
         _pets.Updated += (_, _) => Refresh();
+        _location.Changed += (_, _) => _ui.Post(UpdatePlayerMarker);
         LoadMaps();
         Refresh();
+        UpdatePlayerMarker();
     }
 
     public ObservableCollection<PetRowViewModel> Rows { get; } = new();
@@ -67,6 +74,12 @@ public sealed partial class PetsViewModel : ObservableObject
     [ObservableProperty] private bool _showKibelisks = true;
     [ObservableProperty] private bool _showAllSpawns;
     [ObservableProperty] private double _mapZoom = 1.0;
+
+    // "Você está aqui": posição do jogador no mapa aberto, em coordenadas [0..1] da imagem.
+    [ObservableProperty] private bool _hasPlayerMarker;
+    [ObservableProperty] private double _playerU;
+    [ObservableProperty] private double _playerV;
+    [ObservableProperty] private string _playerMarkerHint = "";
 
     public bool IsAll => Filter == "all";
     public bool IsMine => Filter == "mine";
@@ -110,6 +123,50 @@ public sealed partial class PetsViewModel : ObservableObject
         }
 
         UpdateSelectedPetDetails();
+    }
+
+    /// <summary>
+    /// Converte a posição do jogador (cm do mundo) para a imagem do mapa aberto — a mesma conta dos
+    /// spawns: u = 0,5 + x / (canvasPx * 100). Só marca quando o jogador está no mapa que está à vista.
+    /// </summary>
+    partial void OnSelectedMapChanged(PetMapDefinition? value) => UpdatePlayerMarker();
+
+    private void UpdatePlayerMarker()
+    {
+        if (_location.Current is not { } loc || SelectedMap is not { } map || loc.MapId != map.MapId)
+        {
+            HasPlayerMarker = false;
+            PlayerMarkerHint = "";
+            return;
+        }
+
+        var worldSpan = map.CanvasPx * 100.0;
+        PlayerU = Math.Clamp(0.5 + loc.X / worldSpan, 0.0, 1.0);
+        PlayerV = Math.Clamp(0.5 + loc.Y / worldSpan, 0.0, 1.0);
+        HasPlayerMarker = true;
+
+        var age = DateTimeOffset.UtcNow - loc.At;
+        PlayerMarkerHint = age < TimeSpan.FromSeconds(20)
+            ? "Você está aqui"
+            : $"Você, visto há {FormatAge(age)}";
+    }
+
+    private static string FormatAge(TimeSpan age) =>
+        age.TotalMinutes < 1 ? $"{age.TotalSeconds:F0}s" :
+        age.TotalHours < 1 ? $"{age.TotalMinutes:F0}min" : $"{age.TotalHours:F0}h";
+
+    /// <summary>Abre o mapa onde o jogador está e centraliza nele.</summary>
+    [RelayCommand]
+    private void GoToPlayer()
+    {
+        if (_location.Current is not { } loc) return;
+        var map = _maps.FirstOrDefault(m => m.MapId == loc.MapId);
+        if (map is null) return;
+
+        SelectedMap = map;
+        foreach (var t in MapTabs) t.IsSelected = t.MapId == map.MapId;
+        UpdateSelectedPetDetails();
+        UpdatePlayerMarker();
     }
 
     [RelayCommand]

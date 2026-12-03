@@ -16,6 +16,8 @@ public interface IPacketEventSink
     void EmitDamage(DamageEvent e);
     void EmitNickname(NicknameDiscoveredEvent e);
     void EmitLocalPlayer(LocalPlayerDiscoveredEvent e);
+    void EmitMapEntered(MapEnteredEvent e);
+    void EmitEntityPosition(EntityPositionEvent e);
     void EmitMobName(MobNameDiscoveredEvent e);
     void EmitNpcTemplate(NpcTemplateDiscoveredEvent e);
     void EmitSummonDetected(SummonDetectedEvent e);
@@ -85,6 +87,8 @@ public sealed class Aion2PacketParser : IPacketParser, IPacketEventSink
     public event EventHandler<DamageEvent>? DamageEventParsed;
     public event EventHandler<NicknameDiscoveredEvent>? NicknameDiscovered;
     public event EventHandler<LocalPlayerDiscoveredEvent>? LocalPlayerDiscovered;
+    public event EventHandler<MapEnteredEvent>? MapEntered;
+    public event EventHandler<EntityPositionEvent>? EntityPositionUpdated;
     public event EventHandler<MobNameDiscoveredEvent>? MobNameDiscovered;
     public event EventHandler<NpcTemplateDiscoveredEvent>? NpcTemplateDiscovered;
     public event EventHandler<SummonDetectedEvent>? SummonDetected;
@@ -234,6 +238,8 @@ public sealed class Aion2PacketParser : IPacketParser, IPacketEventSink
     public void EmitDamage(DamageEvent e) { _strongEventEmitted = true; DamageEventParsed?.Invoke(this, e); }
     public void EmitNickname(NicknameDiscoveredEvent e) { _strongEventEmitted = true; NicknameDiscovered?.Invoke(this, e); }
     public void EmitLocalPlayer(LocalPlayerDiscoveredEvent e) { _strongEventEmitted = true; LocalPlayerDiscovered?.Invoke(this, e); }
+    public void EmitMapEntered(MapEnteredEvent e) { _strongEventEmitted = true; MapEntered?.Invoke(this, e); }
+    public void EmitEntityPosition(EntityPositionEvent e) => EntityPositionUpdated?.Invoke(this, e);
     public void EmitMobName(MobNameDiscoveredEvent e) { _strongEventEmitted = true; MobNameDiscovered?.Invoke(this, e); }
     public void EmitNpcTemplate(NpcTemplateDiscoveredEvent e) { _strongEventEmitted = true; NpcTemplateDiscovered?.Invoke(this, e); }
     public void EmitSummonDetected(SummonDetectedEvent e) { _strongEventEmitted = true; SummonDetected?.Invoke(this, e); }

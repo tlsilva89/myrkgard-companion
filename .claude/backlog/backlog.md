@@ -31,6 +31,8 @@ Status: `TODO` · `DOING` · `DONE` · `BLOCKED` · `OBSOLETO`. Prioridade: P0 (
 | B-104 | P0 | Alinhamento dos quadros: tamanho é `varint − (4 − bytes do varint)`, não `−3` fixo. Recuperou 46% dos eventos de combate numa captura real (os números do medidor estavam subestimados) | DONE 2026-12-03 |
 | B-107 | P1 | Configurações do overlay completas: modo de apresentação (sempre / combate / chefe / aviso / combate ou aviso), tempo para sumir, limite de linhas, trava e reposicionar; seções reorganizadas (Medidor / Overlay / Eventos / Idioma) | DONE 2026-12-03 |
 | B-106 | P1 | Overlay responsivo: linhas acompanham a altura da janela, colunas numéricas somem quando estreita, e o aviso de chefe cede espaço para caberem ao menos 2 linhas | DONE 2026-12-03 |
+| B-098 | P2 | Mostrar CP e GS da party ao entrar em fila de DG/transcendência/raid | 🟡 decodificadores + `PartyService` prontos e registrando no log; falta confirmar com pacote real e fazer a tela |
+| B-108 | P1 | Segunda conexão na porta 13328 (`13328->57720`, formato diferente) é parseada como se fosse o fluxo do jogo e gera a maior parte dos opcodes inventados: identificar e ignorar | TODO |
 | B-105 | P2 | Enquadramento ainda sem as duas defesas do app oficial: consumo exato do corpo pelo leitor e ressincronização exigindo dois quadros válidos seguidos | TODO |
 | B-102 | P0 | Linhas `#1234` no medidor: só vira linha quem o jogo confirmou como jogador (como o app oficial); o próprio jogador é exceção | DONE 2026-12-03 |
 | B-103 | P1 | Identidade do jogador guardada entre execuções (`identity.json`, 6 h): sem isso, reabrir o app no meio da sessão deixava o medidor sem saber quem é você até a próxima troca de mapa | DONE 2026-12-03 |

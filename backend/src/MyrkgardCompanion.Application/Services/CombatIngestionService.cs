@@ -59,6 +59,14 @@ public sealed class CombatIngestionService : IDisposable
         // detectado por outro caminho, em DpsCalculatorService.MyTargets.
         _parser.MapEntered += (_, d) => Guard("troca de mapa", () =>
             _logger.LogInformation("Entrou no mapa {MapId}", d.MapId));
+        // Grupo: registrado no log porque esses pacotes só passam na formação da sala — é assim que dá
+        // para conferir depois se chegaram, sem ficar gravando a rede no momento certo.
+        _parser.PartyRosterReceived += (_, d) => Guard("grupo", () =>
+        {
+            foreach (var m in d.Members)
+                _logger.LogInformation("Grupo{Completo}: {Nome} (nv {Nivel}, GS {Gs}, CP {Cp}, entidade {Id})",
+                    d.Complete ? " completo" : "", m.Nickname, m.Level, m.GearScore, m.CombatPower, m.EntityId);
+        });
         _parser.MobNameDiscovered += (_, d) => Guard("nome de mob", () => _store.SetMobName(d.TargetId, d.Name));
         _parser.NpcTemplateDiscovered += (_, d) => Guard("template de NPC", () => OnNpcTemplate(d.EntityId, d.TemplateCode));
         _parser.SummonDetected += (_, d) => Guard("invocação", () => _store.RegisterSummon(d.SummonId, d.SummonerId));

@@ -22,6 +22,7 @@ public interface IPacketParser
     event EventHandler<LocalPlayerDiscoveredEvent>? LocalPlayerDiscovered;
     event EventHandler<MapEnteredEvent>? MapEntered;
     event EventHandler<EntityPositionEvent>? EntityPositionUpdated;
+    event EventHandler<PartyRosterEvent>? PartyRosterReceived;
     event EventHandler<MobNameDiscoveredEvent>? MobNameDiscovered;
     event EventHandler<NpcTemplateDiscoveredEvent>? NpcTemplateDiscovered;
     event EventHandler<SummonDetectedEvent>? SummonDetected;

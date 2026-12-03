@@ -112,7 +112,7 @@ public sealed class PositionDecoderTests
         Assert.Empty(sink.Nicknames);
     }
 
-    private sealed class CollectingSink : IPacketEventSink
+    internal sealed class CollectingSink : IPacketEventSink
     {
         public List<MapEnteredEvent> Maps { get; } = new();
         public List<EntityPositionEvent> Positions { get; } = new();
@@ -120,6 +120,8 @@ public sealed class PositionDecoderTests
 
         public void EmitMapEntered(MapEnteredEvent e) => Maps.Add(e);
         public void EmitEntityPosition(EntityPositionEvent e) => Positions.Add(e);
+        public List<PartyRosterEvent> Rosters { get; } = new();
+        public void EmitPartyRoster(PartyRosterEvent e) => Rosters.Add(e);
 
         public void EmitDamage(MyrkgardCompanion.Domain.Entities.DamageEvent e) { }
         public void EmitNickname(NicknameDiscoveredEvent e) => Nicknames.Add(e);
@@ -183,5 +185,90 @@ public sealed class RiftWindowTests
         Assert.False(rift.IsEntryOpen);
         Assert.False(rift.IsActive);
         Assert.InRange(rift.TimeUntilStart.TotalMinutes, 3.5, 4.0);
+    }
+}
+
+/// <summary>
+/// Grupo: a única fonte de CP (poder de combate) e GS (nível de equipamento) dos companheiros.
+/// Layout do membro em achados/05; o corpo abaixo é montado campo a campo conforme ele.
+/// </summary>
+public sealed class PartyDecoderTests
+{
+    private static byte[] Membro(int key, string nick, int level, int gs, long cp)
+    {
+        var b = new List<byte>();
+        void Varint(long v) { while (v >= 0x80) { b.Add((byte)(v | 0x80)); v >>= 7; } b.Add((byte)v); }
+        void I32(int v) => b.AddRange(BitConverter.GetBytes(v));
+        void I64(long v) => b.AddRange(BitConverter.GetBytes(v));
+        void F32(float v) => b.AddRange(BitConverter.GetBytes(v));
+        void Texto(string s) { var raw = System.Text.Encoding.UTF8.GetBytes(s); Varint(raw.Length); b.AddRange(raw); }
+
+        b.Add(0x00);                       // flags: sem guilda, sem rebirth
+        b.Add(1);                          // number
+        I32(key);
+        b.AddRange(BitConverter.GetBytes((ushort)1));   // bornServerId
+        b.AddRange(BitConverter.GetBytes((ushort)1));   // currentServerId
+        Texto("conta");
+        I64(42);                           // dbid
+        Texto(nick);
+        I32(12);                           // pcId
+        Varint(28874); Varint(28874);      // hp, hpMax
+        for (var i = 0; i < 6; i++) I32(100);
+        I64(1110);                         // mapKey
+        I32(0);                            // subzoneId
+        F32(-88440); F32(-124451); F32(34146);
+        b.Add(1);                          // live
+        I32(level);
+        I32(0);                            // conquerorLevel
+        I32(gs);
+        b.Add(1);                          // canTakeDropItem
+        b.Add(1);                          // login
+        I64(cp);
+        b.Add(0);                          // networkLatencyState
+        return b.ToArray();
+    }
+
+    [Fact]
+    public void MembroQueEntra_TrazNomeNivelGsECp()
+    {
+        var sink = new PositionDecoderTests.CollectingSink();
+        new PartyMemberRecordDecoder(0x0D92).Decode(Membro(1092, "Syanna", 45, 2500, 4_102_977), 0, sink);
+
+        var m = Assert.Single(Assert.Single(sink.Rosters).Members);
+        Assert.Equal(1092, m.EntityId);
+        Assert.Equal("Syanna", m.Nickname);
+        Assert.Equal(45, m.Level);
+        Assert.Equal(2500, m.GearScore);
+        Assert.Equal(4_102_977, m.CombatPower);
+    }
+
+    [Fact]
+    public void GrupoInteiro_TrazTodosOsMembros()
+    {
+        var corpo = new List<byte> { 0x00 };                      // flags sem listas opcionais
+        corpo.AddRange(BitConverter.GetBytes(1L));                // key
+        corpo.AddRange(BitConverter.GetBytes(2L));                // leaderDbid
+        corpo.AddRange(BitConverter.GetBytes(5));                 // limitMember
+        corpo.AddRange(new byte[] { 0, 0, 0, 0 });                // tipos
+        corpo.Add(2);                                             // quantidade de membros
+        corpo.AddRange(Membro(1092, "Syanna", 45, 2500, 4_102_977));
+        corpo.AddRange(Membro(1354, "Azmissa", 45, 2100, 3_500_000));
+
+        var sink = new PositionDecoderTests.CollectingSink();
+        new PartyInfoRecordDecoder().Decode(corpo.ToArray(), 0, sink);
+
+        var roster = Assert.Single(sink.Rosters);
+        Assert.True(roster.Complete);
+        Assert.Equal(new[] { "Syanna", "Azmissa" }, roster.Members.Select(m => m.Nickname).ToArray());
+        Assert.Equal(2100, roster.Members[1].GearScore);
+    }
+
+    [Fact]
+    public void CorpoTruncado_NaoInventaMembro()
+    {
+        var sink = new PositionDecoderTests.CollectingSink();
+        new PartyMemberRecordDecoder(0x0D92).Decode(Membro(1092, "Syanna", 45, 2500, 999)[..20], 0, sink);
+
+        Assert.Empty(sink.Rosters);
     }
 }

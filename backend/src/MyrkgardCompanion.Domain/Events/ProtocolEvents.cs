@@ -8,6 +8,12 @@ public sealed record LocalPlayerDiscoveredEvent(int EntityId, string? Nickname =
 /// <summary>Entrada em um mapa (PrepareEnterMap_NT): id do mapa e posição de chegada, em cm do mundo.</summary>
 public sealed record MapEnteredEvent(int MapId, float X, float Y, float Z);
 
+/// <summary>Um membro do grupo, com poder de combate (CP) e nível de equipamento (GS).</summary>
+public sealed record PartyMemberEvent(int EntityId, string Nickname, int ClassId, int Level, int GearScore, long CombatPower);
+
+/// <summary>Composição do grupo. <c>Complete</c> indica lista inteira (e não só alguém que entrou).</summary>
+public sealed record PartyRosterEvent(IReadOnlyList<PartyMemberEvent> Members, bool Complete);
+
 /// <summary>Posição de uma entidade no mundo, em cm (eixos do UE5). Ver achados/05 §posição.</summary>
 public sealed record EntityPositionEvent(int EntityId, float X, float Y, float Z);
 public sealed record MobNameDiscoveredEvent(int TargetId, string Name);

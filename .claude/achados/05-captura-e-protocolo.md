@@ -198,3 +198,20 @@ descartar bundle grande).
 O que o QuestLog ainda faz e nós não: exigir que o leitor consuma o corpo **exatamente** (`exact`) e,
 ao ressincronizar, exigir **dois quadros válidos seguidos**. A cauda de opcodes inexistentes continua,
 só que agora ela convive com o fluxo bom em vez de engolir pedaços dele.
+
+
+### O jogo usa duas conexões na porta 13328 (sessão #15)
+Numa captura de 10 minutos apareceram **duas** conexões vindas da porta do jogo: `13328->52350`
+(401 KB, o fluxo que decodificamos) e `13328->57720` (178 KB, bytes em formato diferente — não casa com
+o enquadramento varint+opcode). O parser aceita as duas por serem da porta do jogo, e a segunda vira
+registro inventado: é a maior fonte da cauda de opcodes inexistentes. Investigar o que é a segunda
+conexão (e provavelmente ignorá-la) fica como trabalho.
+
+### Grupo: CP e GS (sessão #15)
+Decodificadores escritos a partir do layout documentado acima: `0x0092` (PartyInfo_NT, grupo inteiro),
+`0x0D92` (PartyAddMember_NT) e `0x2292` (PartyReconnectMember_NT), todos com a estrutura de membro
+(`key`, apelido, classe, nível, `equipItemLevel` = GS, `combatPower` = CP). Cada membro recebido é
+registrado no log, porque esses pacotes **só passam quando o grupo se forma ou muda**: três capturas de
+rede (90 s, 2 min e 10 min) não os pegaram, e os nomes dos companheiros não aparecem nem nos bytes
+crus — não é perda do parser, é janela de tempo. O `PartyInfo_NT` desiste quando o cabeçalho anuncia as
+listas opcionais (alvo focado, marcadores, varredura), cujo layout ainda não foi conferido.

@@ -22,6 +22,14 @@ public sealed class GameStreamReassembler
     private int _head;
     private int _tail;
 
+    /// <summary>
+    /// Falso logo depois de um byte descartado: até achar dois quadros válidos em sequência, não dá para
+    /// confiar que estamos no começo de um quadro. É a defesa que o app oficial tem e nós não tínhamos —
+    /// sem ela, um único byte fora do lugar transforma o resto do buffer em registros inventados, e os
+    /// pacotes legítimos que estavam ali se perdem.
+    /// </summary>
+    private bool _synced = true;
+
     public int BufferedBytes => _tail - _head;
 
     public void Append(ReadOnlySpan<byte> data)
@@ -62,6 +70,7 @@ public sealed class GameStreamReassembler
                     if (TryConsumeLz4Block(span, varLen, (int)totalLen, dsz, frames, out var consumed, out var needMoreBytes))
                     {
                         _head += consumed;
+                        _synced = true;     // descomprimiu: o cabeçalho estava mesmo no lugar
                         continue;
                     }
                     if (needMoreBytes)
@@ -75,22 +84,28 @@ public sealed class GameStreamReassembler
             // totalLen - (4 - bytes do varint) — com varint de 1 byte dá o "-3" de antes, mas com 2 ou 3
             // bytes (a maioria dos quadros) a conta antiga cortava 1 ou 2 bytes a mais e o fluxo saía do
             // lugar, gerando registros com opcodes inexistentes e engolindo pacotes legítimos.
-            var padding = 4 - varLen;
-            if (padding < 0 || totalLen < (uint)padding || totalLen > MaxPacketBytes)
+            if (!TryFrameLength(span, out var actualLen))
             {
                 _head++;
-                continue;
-            }
-
-            var actualLen = (int)totalLen - padding;
-            if (actualLen < varLen + 2)      // não cabe nem o varint e os 2 bytes de opcode
-            {
-                _head++;
+                _synced = false;
                 continue;
             }
 
             if (span.Length < actualLen)
                 break; // aguarda próximos segmentos TCP
+
+            // Fora de sincronia: só volta a confiar quando o quadro seguinte também fecha a conta.
+            if (!_synced)
+            {
+                var resto = span[actualLen..];
+                if (resto.Length < MinPacketBytes) break;       // sem material para confirmar: espera mais
+                if (!TryFrameLength(resto, out _))
+                {
+                    _head++;
+                    continue;
+                }
+                _synced = true;
+            }
 
             frames.Add(span[..actualLen].ToArray());
             _head += actualLen;
@@ -98,6 +113,23 @@ public sealed class GameStreamReassembler
 
         Compact();
         return frames;
+    }
+
+    /// <summary>
+    /// Tamanho real do quadro que começa aqui, ou falso se os bytes não formam um cabeçalho coerente.
+    /// O campo de tamanho ocupa 4 bytes no fio mesmo quando o varint usa menos (ver achados/05).
+    /// </summary>
+    private static bool TryFrameLength(ReadOnlySpan<byte> span, out int actualLen)
+    {
+        actualLen = 0;
+        var varLen = 0;
+        if (!VarintReader.TryReadUInt32(span, ref varLen, out var totalLen)) return false;
+
+        var padding = 4 - varLen;
+        if (padding < 0 || totalLen < (uint)padding || totalLen > MaxPacketBytes) return false;
+
+        actualLen = (int)totalLen - padding;
+        return actualLen >= varLen + 2;     // precisa caber o varint e os 2 bytes de opcode
     }
 
     private static bool TryConsumeLz4Block(
@@ -152,25 +184,22 @@ public sealed class GameStreamReassembler
         return false;
     }
 
-    /// <summary>Extrai sub-registros varint de um bloco descomprimido LZ4.</summary>
+    /// <summary>
+    /// Extrai os sub-registros de um bloco LZ4 já descomprimido. Dentro do bloco os registros são
+    /// contíguos: ou a conta fecha do começo ao fim, ou o bloco não é o que pensamos.
+    ///
+    /// Antes, qualquer tropeço fazia o cortador andar um byte e tentar de novo — e um bloco de 16 KB
+    /// gerava milhares de registros inventados, com opcodes que não existem, afogando os legítimos.
+    /// Agora o que não fecha é descartado: emitimos o que foi lido até o tropeço e paramos ali.
+    /// </summary>
     public static void ExtractRecordsFromBuffer(ReadOnlySpan<byte> buffer, List<byte[]> target)
     {
         var pos = 0;
         var count = 0;
         while (pos + MinPacketBytes <= buffer.Length && count < 4096)
         {
-            var offset = pos;
-            if (!VarintReader.TryReadUInt32(buffer, ref offset, out var len))
-                break;
-
-            var padding = 4 - (offset - pos);
-            var actualLen = (int)len - padding;
-            if (padding < 0 || len < (uint)padding || len > MaxPacketBytes
-                || actualLen < offset - pos + 2 || pos + actualLen > buffer.Length)
-            {
-                pos++;
-                continue;
-            }
+            if (!TryFrameLength(buffer[pos..], out var actualLen) || pos + actualLen > buffer.Length)
+                break;      // não fecha: o resto do bloco não é confiável
 
             target.Add(buffer.Slice(pos, actualLen).ToArray());
             count++;
@@ -208,6 +237,7 @@ public sealed class GameStreamReassembler
     {
         _head = 0;
         _tail = 0;
+        _synced = true;
     }
 
     private void EnsureCapacity(int additional)

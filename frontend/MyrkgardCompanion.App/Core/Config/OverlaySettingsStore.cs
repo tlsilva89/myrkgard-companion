@@ -24,6 +24,12 @@ public sealed class OverlaySettings
     public string Language { get; set; } = "English";
 
     /// <summary>
+    /// Conta só as lutas das quais o jogador participa. Desligado, o medidor soma qualquer combate que
+    /// aconteça por perto (gente desconhecida com dano ínfimo enquanto você nem está lutando).
+    /// </summary>
+    public bool MeterMyFightsOnly { get; set; } = true;
+
+    /// <summary>
     /// Overlay sob demanda: em vez de ficar na tela o tempo todo com o jogo em foco, ele aparece quando
     /// começa um combate ou quando há um aviso de evento, e some alguns segundos depois que tudo passa.
     /// </summary>

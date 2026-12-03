@@ -29,6 +29,33 @@ public sealed class DpsCalculatorService : IDpsCalculator
 
     public void SetBossOnlyMode(bool bossOnly) => _bossOnly = bossOnly;
 
+    /// <summary>
+    /// Só conta as lutas das quais o jogador participa. Sem isso o medidor soma qualquer briga que
+    /// aconteça por perto — gente desconhecida aparecendo com 15 de dano enquanto você nem está lutando.
+    /// Um alvo é "meu" quando eu (ou uma invocação minha) causei dano nele.
+    /// Enquanto o jogo não disser quem eu sou (MyCharAppear_NT só vem no login/troca de mapa) não dá para
+    /// filtrar, e aí tudo volta a ser contado — melhor mostrar demais do que esconder a sua própria luta.
+    /// </summary>
+    public bool MyFightsOnly { get; set; } = true;
+
+    public void SetMyFightsOnly(bool only) => MyFightsOnly = only;
+
+    /// <summary>Alvos em que o jogador bateu; <c>null</c> quando não há como filtrar (sem filtro).</summary>
+    private HashSet<int>? MyTargets(IReadOnlyList<DamageEvent> events)
+    {
+        if (!MyFightsOnly) return null;
+        if (_store.GetLocalPlayerEntityId() is not { } me) return null;
+
+        var mine = new HashSet<int>();
+        foreach (var e in events)
+        {
+            if (e.IsHeal || e.Damage <= 0) continue;
+            if (_store.ResolveOwner(e.ActorId) != me) continue;
+            mine.Add(e.TargetId);
+        }
+        return mine;
+    }
+
     public void Reset() => _lastPrimaryTargetId = null;
 
     public int? GetCurrentTargetId()
@@ -36,11 +63,13 @@ public sealed class DpsCalculatorService : IDpsCalculator
         var events = _store.GetDamageEvents();
         if (events.Count == 0) return _lastPrimaryTargetId;
 
+        var mine = MyTargets(events);
         var targetDamage = new Dictionary<int, long>();
         foreach (var e in events)
         {
             if (e.IsHeal || e.Damage <= 0) continue;
             if (!IsPlayerActor(e.ActorId)) continue;
+            if (mine is not null && !mine.Contains(e.TargetId)) continue;
             if (_bossOnly && !IsBossTarget(e.TargetId)) continue;
             targetDamage[e.TargetId] = targetDamage.GetValueOrDefault(e.TargetId) + e.Damage;
         }
@@ -56,11 +85,13 @@ public sealed class DpsCalculatorService : IDpsCalculator
         var events = _store.GetDamageEvents();
         if (events.Count == 0) return Array.Empty<int>();
 
+        var mine = MyTargets(events);
         var totals = new Dictionary<int, long>();
         foreach (var e in events)
         {
             if (e.IsHeal || e.Damage <= 0) continue;
             if (!IsPlayerActor(e.ActorId)) continue;
+            if (mine is not null && !mine.Contains(e.TargetId)) continue;
             if (_bossOnly && !IsBossTarget(e.TargetId)) continue;
             totals[e.TargetId] = totals.GetValueOrDefault(e.TargetId) + e.Damage;
         }
@@ -172,11 +203,13 @@ public sealed class DpsCalculatorService : IDpsCalculator
         var minTs = long.MaxValue;
         var maxTs = long.MinValue;
         long totalGroupDamage = 0;
+        var mine = targetFilter is null ? MyTargets(events) : null;
 
         foreach (var e in events)
         {
             if (e.IsHeal || e.Damage <= 0) continue;
             if (targetFilter is { } tid && e.TargetId != tid) continue;
+            if (mine is not null && !mine.Contains(e.TargetId)) continue;
 
             var ownerId = _store.ResolveOwner(e.ActorId);
             if (!IsPlayerActor(ownerId)) continue;

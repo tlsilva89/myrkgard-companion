@@ -61,6 +61,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         _selectedLanguage = Languages.FirstOrDefault(l => l.Language.ToString() == s.Language) ?? Languages.First();
         _riftAlertEnabled = s.RiftAlertEnabled;
         _overlayOnlyWhenActive = s.OverlayOnlyWhenActive;
+        _meterMyFightsOnly = s.MeterMyFightsOnly;
         _riftAlertMinutes = s.RiftAlertMinutes;
         _opacityPercent = Math.Round(s.Opacity * 100);
         _localization.SetLanguage(_selectedLanguage.Language);
@@ -106,6 +107,7 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private LanguageOption _selectedLanguage;
     [ObservableProperty] private bool _riftAlertEnabled;
     [ObservableProperty] private bool _overlayOnlyWhenActive;
+    [ObservableProperty] private bool _meterMyFightsOnly;
     [ObservableProperty] private int _riftAlertMinutes;
     [ObservableProperty] private double _opacityPercent;
 
@@ -162,6 +164,13 @@ public sealed partial class DashboardViewModel : ObservableObject
     {
         _settings.Current.RiftAlertEnabled = value;
         _settings.Save();
+    }
+
+    partial void OnMeterMyFightsOnlyChanged(bool value)
+    {
+        _settings.Current.MeterMyFightsOnly = value;
+        _settings.Save();
+        _overlay.ApplyMyFightsOnly(value);
     }
 
     partial void OnOverlayOnlyWhenActiveChanged(bool value)

@@ -77,6 +77,9 @@ public interface IDpsCalculator
 {
     bool IsBossOnlyMode { get; }
     void SetBossOnlyMode(bool bossOnly);
+
+    /// <summary>Contar só as lutas das quais o jogador participa (ignora combates alheios por perto).</summary>
+    void SetMyFightsOnly(bool only);
     void Reset();
     int? GetCurrentTargetId();
     IReadOnlyList<int> GetKnownTargetIds();

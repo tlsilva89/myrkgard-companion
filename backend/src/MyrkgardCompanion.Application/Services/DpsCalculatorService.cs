@@ -67,9 +67,17 @@ public sealed class DpsCalculatorService : IDpsCalculator
             mine.Add(e.TargetId);
         }
 
+        // Confiança é só sobre o escopo: sem ver o jogador batendo, o id pode ser de outro mapa.
         if (mine.Count == 0) return (null, false);
         return (MyFightsOnly ? mine : null, true);
+    }
 
+    /// <summary>Há dano de alguém no registro? Usado para decidir se um medidor vazio é suspeito.</summary>
+    private static bool HouveDano(IReadOnlyList<DamageEvent> events)
+    {
+        foreach (var e in events)
+            if (!e.IsHeal && e.Damage > 0) return true;
+        return false;
     }
 
     public void Reset() => _lastPrimaryTargetId = null;
@@ -79,12 +87,12 @@ public sealed class DpsCalculatorService : IDpsCalculator
         var events = _store.GetDamageEvents();
         if (events.Count == 0) return _lastPrimaryTargetId;
 
-        var (mine, trusted) = Scope(events);
+        var (mine, _) = Scope(events);
         var targetDamage = new Dictionary<int, long>();
         foreach (var e in events)
         {
             if (e.IsHeal || e.Damage <= 0) continue;
-            if (!IsPlayerActor(e.ActorId, trusted)) continue;
+            if (!IsPlayerActor(e.ActorId)) continue;
             if (mine is not null && !mine.Contains(e.TargetId)) continue;
             if (_bossOnly && !IsBossTarget(e.TargetId)) continue;
             targetDamage[e.TargetId] = targetDamage.GetValueOrDefault(e.TargetId) + e.Damage;
@@ -101,12 +109,12 @@ public sealed class DpsCalculatorService : IDpsCalculator
         var events = _store.GetDamageEvents();
         if (events.Count == 0) return Array.Empty<int>();
 
-        var (mine, trusted) = Scope(events);
+        var (mine, _) = Scope(events);
         var totals = new Dictionary<int, long>();
         foreach (var e in events)
         {
             if (e.IsHeal || e.Damage <= 0) continue;
-            if (!IsPlayerActor(e.ActorId, trusted)) continue;
+            if (!IsPlayerActor(e.ActorId)) continue;
             if (mine is not null && !mine.Contains(e.TargetId)) continue;
             if (_bossOnly && !IsBossTarget(e.TargetId)) continue;
             totals[e.TargetId] = totals.GetValueOrDefault(e.TargetId) + e.Damage;
@@ -155,7 +163,12 @@ public sealed class DpsCalculatorService : IDpsCalculator
             }
         }
 
-        return BuildDamageSnapshot(events, targetFilter, targetName);
+        var exigente = BuildDamageSnapshot(events, targetFilter, targetName);
+        if (exigente.PlayerStats.Count > 0 || !HouveDano(events)) return exigente;
+
+        // Vazio com gente lutando: ou ninguém foi identificado ainda, ou o id que temos ficou para trás.
+        // Melhor mostrar de mais do que esconder a luta (e, no modo sob demanda, o overlay inteiro).
+        return BuildDamageSnapshot(events, targetFilter, targetName, exigente: false);
     }
 
     public DpsSnapshot CalculateDpsForTarget(int targetId)
@@ -171,8 +184,6 @@ public sealed class DpsCalculatorService : IDpsCalculator
         var events = _store.GetHealEvents();
         if (events.Count == 0) return DpsSnapshot.Empty;
 
-        // A confiança na identidade vem do registro de dano: é lá que se vê o jogador lutando.
-        var (_, trusted) = Scope(_store.GetDamageEvents());
 
         var players = new Dictionary<int, PlayerStatistics>();
         var minTs = long.MaxValue;
@@ -185,7 +196,7 @@ public sealed class DpsCalculatorService : IDpsCalculator
             if (e.Timestamp < window.StartMs || e.Timestamp > window.EndMs) continue;
 
             var ownerId = _store.ResolveOwner(e.ActorId);
-            if (!IsPlayerActor(ownerId, trusted)) continue;
+            if (!IsPlayerActor(ownerId)) continue;
 
             if (e.Timestamp < minTs) minTs = e.Timestamp;
             if (e.Timestamp > maxTs) maxTs = e.Timestamp;
@@ -216,14 +227,15 @@ public sealed class DpsCalculatorService : IDpsCalculator
         };
     }
 
-    private DpsSnapshot BuildDamageSnapshot(IReadOnlyList<DamageEvent> events, int? targetFilter, string targetName)
+    private DpsSnapshot BuildDamageSnapshot(IReadOnlyList<DamageEvent> events, int? targetFilter, string targetName,
+        bool exigente = true)
     {
         var players = new Dictionary<int, PlayerStatistics>();
         var minTs = long.MaxValue;
         var maxTs = long.MinValue;
         long totalGroupDamage = 0;
-        var (scopeMine, trusted) = Scope(events);
-        var mine = targetFilter is null ? scopeMine : null;
+        var (scopeMine, _) = Scope(events);
+        var mine = exigente && targetFilter is null ? scopeMine : null;
 
         foreach (var e in events)
         {
@@ -232,7 +244,7 @@ public sealed class DpsCalculatorService : IDpsCalculator
             if (mine is not null && !mine.Contains(e.TargetId)) continue;
 
             var ownerId = _store.ResolveOwner(e.ActorId);
-            if (!IsPlayerActor(ownerId, trusted)) continue;
+            if (!IsPlayerActor(ownerId, exigente)) continue;
 
             if (e.Timestamp < minTs) minTs = e.Timestamp;
             if (e.Timestamp > maxTs) maxTs = e.Timestamp;
@@ -339,7 +351,7 @@ public sealed class DpsCalculatorService : IDpsCalculator
         }
     }
 
-    private bool IsPlayerActor(int actorId, bool trusted = true)
+    private bool IsPlayerActor(int actorId, bool exigirIdentificado = true)
     {
         if (_store.IsConfirmedPlayer(actorId)) return true;
         if (_store.GetLocalPlayerEntityId() == actorId) return true;   // eu sempre entro
@@ -348,10 +360,10 @@ public sealed class DpsCalculatorService : IDpsCalculator
         // Com ConfirmedPlayersOnly tratamos como "não é linha de jogador" — é o que tira do medidor as
         // linhas "#1234" de quem nem está no grupo.
         //
-        // Mas só dá para ser exigente quando a identidade é confiável (ver Scope). Com um id velho, o
-        // jogador de verdade não está confirmado, seria descartado aqui, e o medidor ficaria vazio no
-        // meio da luta — que, no modo sob demanda, ainda esconde o overlay.
-        if (ConfirmedPlayersOnly && trusted) return false;
+        // Desconhecido fora: é o que tira as linhas "#1234". Isto NÃO depende de sabermos quem é o
+        // jogador — essa confusão era o que trazia o lixo de volta sempre que a identidade defasava.
+        // A rede de segurança contra medidor vazio é outra: a segunda passada, sem exigência nenhuma.
+        if (ConfirmedPlayersOnly && exigirIdentificado) return false;
 
         // Se foi explicitamente classificado como NPC/mob e não é jogador confirmado, filtra das linhas de DPS.
         return _store.GetEntityNpcId(actorId) is null && _store.GetMobName(actorId) is null;

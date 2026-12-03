@@ -206,6 +206,30 @@ public sealed class ConfirmedPlayersOnlyTests
 public sealed class SemIdentidadeTests
 {
     [Fact]
+    public void IdentidadeDefasada_MasComJogadoresNomeados_NaoMostraDesconhecido()
+    {
+        // Caso do print: o id guardado é de outro mapa (não aparece batendo), e na luta há gente
+        // identificada junto com entidades sem nome. Antes, perder a confiança na identidade soltava
+        // os dois filtros e as linhas "#34935" voltavam.
+        var loc = new LocalizationService();
+        var paths = new GameDataPathResolver(new CompanionOptions { DataDirectory = Path.Combine(Path.GetTempPath(), "no-data-" + Guid.NewGuid()) });
+        var skills = new JsonSkillRepository(paths, loc, NullLogger<JsonSkillRepository>.Instance);
+        var mobs = new JsonMobRepository(paths, loc, NullLogger<JsonMobRepository>.Instance);
+        var store = new CombatDataStore();
+        var calc = new DpsCalculatorService(store, skills, mobs);
+
+        store.SetLocalPlayer(99999, "EuDeOutroMapa");            // id que não bate em nada
+        store.SetNickname(300, "Clery", isConfirmedPlayer: true);
+        store.AppendDamageEvent(new DamageEvent { Timestamp = 1000, ActorId = 300, TargetId = 700, Damage = 20000, SkillCode = 15010000 });
+        store.AppendDamageEvent(new DamageEvent { Timestamp = 1100, ActorId = 34935, TargetId = 700, Damage = 698, SkillCode = 15010000 });
+
+        var snap = calc.CalculateDps();
+
+        Assert.Contains(300, snap.PlayerStats.Keys);
+        Assert.DoesNotContain(34935, snap.PlayerStats.Keys);
+    }
+
+    [Fact]
     public void SemSaberQuemEuSou_DesconhecidoAindaAparece()
     {
         var loc = new LocalizationService();

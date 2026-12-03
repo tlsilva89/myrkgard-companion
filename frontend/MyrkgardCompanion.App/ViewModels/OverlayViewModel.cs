@@ -44,8 +44,10 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     private readonly IKiskTimersClient _timers;
     private readonly CombatSessionManager _sessions;
     private readonly TrainingSessionService _training;
+    private readonly PartyService _party;
     private readonly ClipboardService _clipboard;
     private long _copiedUntilMs;
+    private double _lastWidth = 360;
 
     public OverlayViewModel(
         CombatIngestionService ingestion,
@@ -58,6 +60,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         IKiskTimersClient timers,
         CombatSessionManager sessions,
         TrainingSessionService training,
+        PartyService party,
         ClipboardService clipboard,
         OverlaySettingsStore settings,
         IUiDispatcher ui,
@@ -73,6 +76,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         _timers = timers;
         _sessions = sessions;
         _training = training;
+        _party = party;
         _clipboard = clipboard;
         _settings = settings;
         _ui = ui;
@@ -88,11 +92,15 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         Appearance = OverlayAppearanceText.Parse(s.OverlayAppearance);
         HideDelaySeconds = s.OverlayHideDelaySeconds;
         RowCap = s.OverlayMaxRows;
+        MeterPowerDisplay = s.MeterPowerDisplay;
+        ShowRoomInOverlay = s.ShowRoomInOverlay;
+        _showPowerColumn = MeterPowerDisplay != "off";
         _isHealingView = _healingView = s.HealingView;
         _totalLabel = s.HealingView ? "HPS" : "DPS";
     }
 
     public ObservableCollection<PlayerRowViewModel> Rows { get; } = new();
+    public ObservableCollection<RoomMemberRowViewModel> RoomMembers { get; } = new();
 
     /// <summary>Banner de guia de chefe + enrage (Lote 2).</summary>
     public BossBannerViewModel Banner { get; } = new();
@@ -122,6 +130,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     /// <summary>Colunas que somem quando a janela fica estreita, da menos importante para a mais.</summary>
     [ObservableProperty] private bool _showShareColumn = true;
     [ObservableProperty] private bool _showDamageColumn = true;
+    [ObservableProperty] private bool _showPowerColumn = true;
 
     /// <summary>Altura de uma linha mais o espaço entre elas, em unidades de layout.</summary>
     public const double RowPitch = 28;
@@ -133,13 +142,15 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     /// </summary>
     public void ApplyLayout(double rowsHeight, double width)
     {
+        if (width > 0) _lastWidth = width;
         if (rowsHeight > 0)
         {
             var cabem = Math.Clamp((int)Math.Floor(rowsHeight / RowPitch), 1, 24);
             MaxRows = RowCap > 0 ? Math.Min(cabem, RowCap) : cabem;
         }
-        ShowShareColumn = width >= 320;
-        ShowDamageColumn = width >= 260;
+        ShowShareColumn = _lastWidth >= 320;
+        ShowDamageColumn = _lastWidth >= 260;
+        ShowPowerColumn = MeterPowerDisplay != "off" && _lastWidth >= 300;
     }
 
     [ObservableProperty] private string _targetName = "Aguardando combate…";
@@ -152,11 +163,19 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _statusIsError;
     [ObservableProperty] private bool _isLocked;
     [ObservableProperty] private bool _hasRows;
+    [ObservableProperty] private bool _showRoomPanel;
+    [ObservableProperty] private string _roomTitle = string.Empty;
+    [ObservableProperty] private string _roomAverageText = string.Empty;
     [ObservableProperty] private bool _isBossOnly;
     [ObservableProperty] private bool _isHealingView;
     [ObservableProperty] private bool _canCycleTargets;
     [ObservableProperty] private bool _isTargetFocused;
     [ObservableProperty] private double _overlayOpacity = 1.0;
+
+    public bool ShowEmptyState => !HasRows && !ShowRoomPanel;
+
+    partial void OnHasRowsChanged(bool value) => OnPropertyChanged(nameof(ShowEmptyState));
+    partial void OnShowRoomPanelChanged(bool value) => OnPropertyChanged(nameof(ShowEmptyState));
 
     /// <summary>
     /// Verdadeiro enquanto o jogo não disse quem é o seu personagem. Os nomes (seu e da party) chegam em
@@ -251,6 +270,16 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
 
     /// <summary>Troca o teto de linhas do medidor; 0 = quantas couberem (opção do painel).</summary>
     public void ApplyRowCap(int rows) => RowCap = rows;
+
+    /// <summary>Troca o modo de exibição de GS / CP nas linhas do medidor (cp, gs, both, off).</summary>
+    public void ApplyPowerDisplay(string mode)
+    {
+        MeterPowerDisplay = mode;
+        ShowPowerColumn = mode != "off" && _lastWidth >= 300;
+    }
+
+    /// <summary>Liga/desliga a exibição automática do painel de sala (GS / CP) no overlay.</summary>
+    public void ApplyShowRoomInOverlay(bool show) => ShowRoomInOverlay = show;
 
     [RelayCommand]
     private void ToggleHealing() => IsHealingView = !IsHealingView;
@@ -380,6 +409,12 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
     /// <summary>Teto de linhas escolhido pelo usuário; 0 = quantas couberem na altura.</summary>
     public int RowCap { get; set; }
 
+    /// <summary>Modo de exibição de GS / CP nas linhas do medidor (cp, gs, both, off).</summary>
+    public string MeterPowerDisplay { get; set; } = "cp";
+
+    /// <summary>Se o painel de sala do Party Finder aparece automaticamente no overlay.</summary>
+    public bool ShowRoomInOverlay { get; set; } = true;
+
     private void UpdateActivity(Frame frame)
     {
         var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -391,17 +426,18 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         }
 
         var inCombat = _lastCombatMs > 0 && nowMs - _lastCombatMs < Math.Clamp(HideDelaySeconds, 3, 120) * 1000;
+        var inRoom = ShowRoomInOverlay && frame.ActiveRoom is { HasMembers: true };
         // "Preciso saber quem é você" não conta como aviso: senão, nos modos que dependem de aviso, o
         // overlay ficaria preso na tela até a troca de mapa.
-        var aviso = Banner.RiftVisible || Banner.EventVisible || Banner.HasNow || Banner.EnrageVisible;
+        var aviso = inRoom || Banner.RiftVisible || Banner.EventVisible || Banner.HasNow || Banner.EnrageVisible;
         var chefe = frame.Boss.Guide.BossNpcId != 0 || Banner.EnrageVisible;
 
         var antes = HasActivity;
         HasActivity = Appearance switch
         {
             OverlayAppearance.Always => true,
-            OverlayAppearance.Combat => inCombat,
-            OverlayAppearance.BossCombat => inCombat && chefe,
+            OverlayAppearance.Combat => inCombat || inRoom,
+            OverlayAppearance.BossCombat => (inCombat && chefe) || inRoom,
             OverlayAppearance.Alert => aviso,
             _ => inCombat || aviso,
         };
@@ -409,15 +445,16 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         if (HasActivity != antes)
         {
             _logger.LogInformation(
-                "Atividade {Estado} (modo={Modo}, combate={Combate}, chefe={Chefe}, aviso={Aviso}, linhas={Linhas}, dano={Dano})",
-                HasActivity ? "começou" : "parou", Appearance.ToKey(), inCombat, chefe, aviso,
+                "Atividade {Estado} (modo={Modo}, combate={Combate}, sala={Sala}, chefe={Chefe}, aviso={Aviso}, linhas={Linhas}, dano={Dano})",
+                HasActivity ? "começou" : "parou", Appearance.ToKey(), inCombat, inRoom, chefe, aviso,
                 frame.Damage.PlayerStats.Count, total);
         }
     }
 
     private sealed record Frame(DpsSnapshot Damage, DpsSnapshot? Healing, int? LocalId, string TargetName,
         bool Focused, int TargetCount, BossEncounter Boss, RiftAlert Rift, string? LocalName,
-        (string Name, string Kind, string Countdown)? Scheduled, PersonalBestRecord? PersonalBest);
+        (string Name, string Kind, string Countdown)? Scheduled, PersonalBestRecord? PersonalBest,
+        RosterSnapshot? ActiveRoom);
 
     private Frame ComputeFrame()
     {
@@ -461,7 +498,10 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
             healing = _calculator.CalculateHealing(window);
         }
 
-        var boss = IsDemo ? _demo.SampleEncounter(nowMs) : _bossEncounter.Evaluate(nowMs);
+        var activeRoom = _party.GetActiveRoomSnapshot();
+        var boss = (ShowRoomInOverlay && activeRoom is { HasMembers: true })
+            ? new BossEncounter(BossGuideView.Empty, EnrageTimerView.Hidden)
+            : (IsDemo ? _demo.SampleEncounter(nowMs) : _bossEncounter.Evaluate(nowMs));
         var rift = _events.GetRiftAlertOnly(Region, _settings.Current.RiftAlertEnabled, _settings.Current.RiftAlertMinutes);
         var pb = _sessions.ActivePersonalBestBanner(nowMs);
         // Aviso de evento: o mais próximo entre a agenda pública e a agenda do próprio usuário.
@@ -482,7 +522,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         (string, string, string)? scheduled = soonest is { } sn ? (sn.Name, sn.Kind, FormatLeft(sn.In)) : null;
 
         return new Frame(damage, healing, _store.GetLocalPlayerEntityId(), targetName, focus >= 0, targets.Count, boss, rift,
-            _store.GetLocalPlayerName(), scheduled, pb);
+            _store.GetLocalPlayerName(), scheduled, pb, activeRoom);
     }
 
     private static string FormatLeft(TimeSpan t)
@@ -503,6 +543,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         if (!IsDemo || status == "Resumo copiado!") StatusText = status;
         NeedsIdentity = !IsDemo && string.IsNullOrEmpty(frame.LocalName);
         Banner.Apply(frame.Boss, frame.Rift, NeedsIdentity, frame.Scheduled, frame.PersonalBest);
+        ApplyRoom(frame.ActiveRoom);
         UpdateActivity(frame);
         LastDamageSnapshot = frame.Damage;
         CanCycleTargets = frame.TargetCount > 0;
@@ -552,6 +593,8 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
             row.Rank = i + 1;
             row.Name = string.IsNullOrWhiteSpace(p.Nickname) ? $"#{p.PlayerId}" : p.Nickname;
             row.Job = p.Job.ToString();
+            row.PowerText = ShowPowerColumn ? FormatPowerBadge(p.GearScore, p.CombatPower, MeterPowerDisplay) : string.Empty;
+            row.PowerTooltip = FormatPowerTooltip(p.GearScore, p.CombatPower);
             row.DpsText = NumberFormat.Compact(perSecond);
             row.DamageText = NumberFormat.Compact(amount);
             var share = frame.Healing is null ? p.DamageContribution : 100.0 * amount / total;
@@ -560,6 +603,64 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
             row.IsLocalPlayer = frame.LocalId == p.PlayerId;
         }
     }
+
+    private void ApplyRoom(RosterSnapshot? room)
+    {
+        if (!ShowRoomInOverlay || room is null || !room.HasMembers)
+        {
+            ShowRoomPanel = false;
+            if (RoomMembers.Count > 0) RoomMembers.Clear();
+            return;
+        }
+
+        ShowRoomPanel = true;
+        RoomTitle = $"{room.Title} ({room.Members.Count})";
+        var avgParts = new List<string>(2);
+        if (room.AverageGearScore > 0) avgParts.Add($"GS {room.AverageGearScore}");
+        if (room.AverageCombatPower > 0) avgParts.Add($"CP {NumberFormat.Compact(room.AverageCombatPower)}");
+        RoomAverageText = string.Join(" · ", avgParts);
+
+        while (RoomMembers.Count < room.Members.Count) RoomMembers.Add(new RoomMemberRowViewModel());
+        while (RoomMembers.Count > room.Members.Count) RoomMembers.RemoveAt(RoomMembers.Count - 1);
+
+        for (var i = 0; i < room.Members.Count; i++)
+        {
+            var m = room.Members[i];
+            var row = RoomMembers[i];
+            row.Name = m.Nickname;
+            row.Job = m.Job.ToString();
+            row.LevelText = m.Level > 0 ? $"Nv.{m.Level}" : string.Empty;
+            row.GearScoreText = m.GearScore > 0 ? m.GearScore.ToString(CultureInfo.InvariantCulture) : "—";
+            row.CombatPowerText = m.CombatPower > 0 ? NumberFormat.Compact(m.CombatPower) : "—";
+            row.LegionText = m.Legion ?? string.Empty;
+            row.IsLeader = m.IsLeader;
+            row.IsReady = m.IsReady;
+            row.ShowReady = true;
+            row.IsLocalPlayer = m.IsLocalPlayer;
+        }
+    }
+
+    internal static string FormatPowerBadge(int gs, long cp, string mode) => mode switch
+    {
+        "off" => string.Empty,
+        "gs" => gs > 0 ? $"GS {gs}" : string.Empty,
+        "both" => (gs > 0, cp > 0) switch
+        {
+            (true, true) => $"{gs} · {NumberFormat.Compact(cp)}",
+            (true, false) => $"GS {gs}",
+            (false, true) => NumberFormat.Compact(cp),
+            _ => string.Empty,
+        },
+        _ => cp > 0 ? NumberFormat.Compact(cp) : (gs > 0 ? $"GS {gs}" : string.Empty),
+    };
+
+    internal static string FormatPowerTooltip(int gs, long cp) => (gs > 0, cp > 0) switch
+    {
+        (true, true) => $"Gear Score: {gs:N0} · Poder de Combate: {cp:N0}",
+        (true, false) => $"Gear Score: {gs:N0}",
+        (false, true) => $"Poder de Combate: {cp:N0}",
+        _ => "Clique para ver o detalhamento por skill",
+    };
 
     public void Dispose()
     {

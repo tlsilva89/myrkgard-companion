@@ -201,17 +201,16 @@ public sealed class ConfirmedPlayersOnlyTests
 }
 
 /// <summary>
-/// Sem identidade do jogador, ser exigente esvaziaria o medidor — e no modo sob demanda o overlay
-/// nunca apareceria. Nesse estado o filtro afrouxa de propósito.
+/// Com identidade conhecida e "só minhas lutas" ligado, brigas de terceiros por perto nunca podem
+/// aparecer no medidor enquanto o jogador não participar.
 /// </summary>
 public sealed class SemIdentidadeTests
 {
     [Fact]
-    public void IdentidadeDefasada_MasComJogadoresNomeados_NaoMostraDesconhecido()
+    public void JogadorParado_BrigaAlheiaPerto_NaoApareceNoMedidor()
     {
-        // Caso do print: o id guardado é de outro mapa (não aparece batendo), e na luta há gente
-        // identificada junto com entidades sem nome. Antes, perder a confiança na identidade soltava
-        // os dois filtros e as linhas "#34935" voltavam.
+        // Caso real reportado: jogador local identificado (1235) parado na cidade/campo enquanto
+        // estranhos batem em mobs ou bonecos por perto. O medidor deve ficar vazio.
         var loc = new LocalizationService();
         var paths = new GameDataPathResolver(new CompanionOptions { DataDirectory = Path.Combine(Path.GetTempPath(), "no-data-" + Guid.NewGuid()) });
         var skills = new JsonSkillRepository(paths, loc, NullLogger<JsonSkillRepository>.Instance);
@@ -219,15 +218,15 @@ public sealed class SemIdentidadeTests
         var store = new CombatDataStore();
         var calc = new DpsCalculatorService(store, skills, mobs);
 
-        store.SetLocalPlayer(99999, "EuDeOutroMapa");            // id que não bate em nada
-        store.SetNickname(300, "Clery", isConfirmedPlayer: true);
-        store.AppendDamageEvent(new DamageEvent { Timestamp = 1000, ActorId = 300, TargetId = 700, Damage = 20000, SkillCode = 15010000 });
-        store.AppendDamageEvent(new DamageEvent { Timestamp = 1100, ActorId = 34935, TargetId = 700, Damage = 698, SkillCode = 15010000 });
+        store.SetLocalPlayer(1235, "Ninthara");
+        store.SetNickname(14146, "Estranho", isConfirmedPlayer: true);
+        store.AppendDamageEvent(new DamageEvent { Timestamp = 1000, ActorId = 14146, TargetId = 32588, Damage = 23786, SkillCode = 15010000 });
+        store.AppendDamageEvent(new DamageEvent { Timestamp = 1100, ActorId = 34935, TargetId = 32588, Damage = 698, SkillCode = 15010000 });
 
         var snap = calc.CalculateDps();
 
-        Assert.Contains(300, snap.PlayerStats.Keys);
-        Assert.DoesNotContain(34935, snap.PlayerStats.Keys);
+        Assert.Empty(snap.PlayerStats);
+        Assert.Empty(calc.GetKnownTargetIds());
     }
 
     [Fact]
@@ -249,9 +248,8 @@ public sealed class SemIdentidadeTests
 }
 
 /// <summary>
-/// O id de entidade do jogador muda a cada mapa. Um id que ficou para trás não pode esvaziar o medidor
-/// no meio da luta (medidor vazio, no modo sob demanda, esconde o overlay) — mas jogador parado deve
-/// mesmo dar medidor vazio. O que separa os dois casos é o id aparecer, ou não, em algum evento.
+/// Garante que brigas alheias não vazam quando o jogador está parado e que o EntityId local se
+/// autorrepara caso o mesmo apelido confirmado chegue com novo ID (ex.: troca de mapa).
 /// </summary>
 public sealed class IdentidadeVelhaTests
 {
@@ -266,28 +264,34 @@ public sealed class IdentidadeVelhaTests
     }
 
     [Fact]
-    public void IdQueNaoApareceEmLugarNenhum_NaoFiltra()
+    public void JogadorNaoBateu_BrigaAlheia_FicaOculta()
     {
         var (store, calc) = CreateSut();
         calc.SetConfirmedPlayersOnly(false);
-        store.SetLocalPlayer(1092, "Syanna");            // id do mapa anterior, já morto
+        store.SetLocalPlayer(1092, "Syanna");
         store.AppendDamageEvent(new DamageEvent { Timestamp = 1000, ActorId = 7777, TargetId = 500, Damage = 5000, SkillCode = 15010000 });
 
-        Assert.Contains(7777, calc.CalculateDps().PlayerStats.Keys);
+        Assert.Empty(calc.CalculateDps().PlayerStats);
     }
 
     [Fact]
-    public void SemLutaMinhaNoRegistro_NaoFiltra()
+    public void IdentidadeAtualizadaPorApelidoConfirmado_MantemEscopoNoNovoId()
     {
         var (store, calc) = CreateSut();
-        calc.SetConfirmedPlayersOnly(false);
-        store.SetLocalPlayer(1774, "Nittra");
-        // Caso real: o id guardado ficou para trás na troca de mapa e ainda aparece como alvo de alguém.
-        // Antes isso bastava para o filtro continuar valendo, e o medidor ficava vazio durante a luta.
-        store.AppendDamageEvent(new DamageEvent { Timestamp = 1000, ActorId = 600, TargetId = 1774, Damage = 300, SkillCode = 15010000 });
-        store.AppendDamageEvent(new DamageEvent { Timestamp = 1100, ActorId = 1265, TargetId = 22100, Damage = 2847, SkillCode = 15010000 });
+        store.SetLocalPlayer(1092, "Syanna");
+        // Chega o mesmo apelido confirmado com novo EntityId após troca de mapa (ex.: PartyInfo/CharAppear)
+        store.SetNickname(5555, "Syanna", isConfirmedPlayer: true);
+        store.SetNickname(7777, "Estranho", isConfirmedPlayer: true);
 
-        Assert.Contains(1265, calc.CalculateDps().PlayerStats.Keys);
+        Assert.Equal(5555, store.GetLocalPlayerEntityId());
+
+        store.AppendDamageEvent(new DamageEvent { Timestamp = 1000, ActorId = 5555, TargetId = 500, Damage = 4000, SkillCode = 15010000 });
+        store.AppendDamageEvent(new DamageEvent { Timestamp = 1100, ActorId = 7777, TargetId = 900, Damage = 9000, SkillCode = 15010000 });
+
+        var snap = calc.CalculateDps();
+        Assert.Single(snap.PlayerStats);
+        Assert.Contains(5555, snap.PlayerStats.Keys);
+        Assert.DoesNotContain(7777, snap.PlayerStats.Keys);
     }
 
     [Fact]
@@ -301,6 +305,17 @@ public sealed class IdentidadeVelhaTests
 
         Assert.Equal(new[] { 500 }, calc.GetKnownTargetIds());
         Assert.DoesNotContain(7777, calc.CalculateDps().PlayerStats.Keys);
+    }
+
+    [Fact]
+    public void CuraDeEstranhosPerto_ComEscopoLigado_FicaOculta()
+    {
+        var (store, calc) = CreateSut();
+        store.SetLocalPlayer(100, "Elaenora");
+        store.SetNickname(300, "EstranhoCurador", isConfirmedPlayer: true);
+        store.AppendHealEvent(new DamageEvent { Timestamp = 1000, ActorId = 300, TargetId = 400, Damage = 5000, SkillCode = 17100000, IsHeal = true });
+
+        Assert.Empty(calc.CalculateHealing(HealingFightWindow.Unbounded).PlayerStats);
     }
 }
 

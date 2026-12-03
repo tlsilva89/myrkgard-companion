@@ -27,6 +27,8 @@ public sealed class PlayerStatistics
     public int PlayerId { get; init; }
     public string Nickname { get; set; } = string.Empty;
     public JobClass Job { get; set; }
+    public int GearScore { get; set; }
+    public long CombatPower { get; set; }
     public long TotalDamage { get; set; }
     public long HealAmount { get; set; }
     public double Dps { get; set; }

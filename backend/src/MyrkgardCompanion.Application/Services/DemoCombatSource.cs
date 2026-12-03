@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using MyrkgardCompanion.Application.DTOs;
 using MyrkgardCompanion.Domain.Entities;
 using MyrkgardCompanion.Domain.Enums;
+using MyrkgardCompanion.Domain.Events;
 using MyrkgardCompanion.Domain.Interfaces;
 using MyrkgardCompanion.Domain.ValueObjects;
 
@@ -13,12 +14,12 @@ namespace MyrkgardCompanion.Application.Services;
 /// </summary>
 public sealed class DemoCombatSource : IDisposable
 {
-    private static readonly (string Name, JobClass Job, int Prefix, double Power)[] Party =
+    private static readonly (string Name, JobClass Job, int Prefix, double Power, int PcId, int Gs, long Cp)[] Party =
     [
-        ("Ventania", JobClass.Sorcerer, 15, 1.30),
-        ("Lâmina", JobClass.Gladiator, 11, 1.10),
-        ("Sombra", JobClass.Assassin, 13, 1.20),
-        ("Prece", JobClass.Cleric, 17, 0.45),
+        ("Ventania", JobClass.Sorcerer, 15, 1.30, 21, 2640, 4_520_000),
+        ("Lâmina", JobClass.Gladiator, 11, 1.10, 1, 2580, 4_210_000),
+        ("Sombra", JobClass.Assassin, 13, 1.20, 13, 2510, 3_980_000),
+        ("Prece", JobClass.Cleric, 17, 0.45, 25, 2490, 3_760_000),
     ];
 
     private const int FirstActorId = 900001;
@@ -29,6 +30,7 @@ public sealed class DemoCombatSource : IDisposable
     private readonly CombatIngestionService _ingestion;
     private readonly ICombatDataStore _store;
     private readonly ISkillRepository _skills;
+    private readonly PartyService _party;
     private readonly ILogger<DemoCombatSource> _logger;
     private readonly Random _rng = new();
     private IReadOnlyDictionary<int, int[]> _skillsByPrefix = new Dictionary<int, int[]>();
@@ -39,11 +41,13 @@ public sealed class DemoCombatSource : IDisposable
         CombatIngestionService ingestion,
         ICombatDataStore store,
         ISkillRepository skills,
+        PartyService party,
         ILogger<DemoCombatSource> logger)
     {
         _ingestion = ingestion;
         _store = store;
         _skills = skills;
+        _party = party;
         _logger = logger;
     }
 
@@ -53,12 +57,18 @@ public sealed class DemoCombatSource : IDisposable
     {
         if (_timer is not null) return;
         _skillsByPrefix = _skills.GetAttackSkillsByClassPrefix();
+        var demoRoster = new List<PartyMemberEvent>(Party.Length);
         for (var i = 0; i < Party.Length; i++)
         {
-            _store.SetNickname(FirstActorId + i, Party[i].Name, isConfirmedPlayer: true);
-            _store.SetJobClass(FirstActorId + i, Party[i].Job);
+            var id = FirstActorId + i;
+            var p = Party[i];
+            _store.SetNickname(id, p.Name, isConfirmedPlayer: true);
+            _store.SetJobClass(id, p.Job);
+            _store.SetPlayerPower(id, p.Gs, p.Cp, p.Name);
+            demoRoster.Add(new PartyMemberEvent(id, p.Name, p.PcId, 45, p.Gs, p.Cp, CharacterId: 1000 + i, Legion: "Myrkgard"));
         }
         _store.SetLocalPlayer(FirstActorId, Party[0].Name);
+        _party.SeedDemoParty(demoRoster, leaderCharacterId: 1000);
         _store.SetMobName(TargetId, "Boneco de Treino (demo)");
         _timer = new Timer(_ => Tick(), null, 0, 250);
         _logger.LogInformation("Modo demo iniciado: party de {Count} contra alvo fictício", Party.Length);
@@ -101,7 +111,7 @@ public sealed class DemoCombatSource : IDisposable
 
         for (var i = 0; i < Party.Length; i++)
         {
-            var (_, _, prefix, power) = Party[i];
+            var (_, _, prefix, power, _, _, _) = Party[i];
             if (_rng.NextDouble() > 0.7) continue;
 
             var skills = _skillsByPrefix.GetValueOrDefault(prefix) ?? [prefix * 1_000_000 + 10000];

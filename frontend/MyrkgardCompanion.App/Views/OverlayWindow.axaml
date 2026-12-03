@@ -399,58 +399,120 @@
       </StackPanel>
       </ScrollViewer>
 
-      <!-- Linhas do medidor -->
+      <!-- Linhas do medidor + painel automático de sala (GS / CP) -->
       <Panel Grid.Row="4" Margin="8,0,8,2" x:Name="RowsArea">
-        <StackPanel IsVisible="{Binding !HasRows}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="3">
+        <StackPanel IsVisible="{Binding ShowEmptyState}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="3">
           <TextBlock Text="Aguardando combate" FontFamily="{StaticResource AfTitleFont}" FontSize="12" FontWeight="SemiBold"
                      LetterSpacing="1" Foreground="{StaticResource AfCreamDimBrush}" HorizontalAlignment="Center" />
-          <TextBlock Text="ataque algo para começar a medir" FontSize="11" Foreground="{StaticResource AfCreamFaintBrush}"
+          <TextBlock Text="ataque algo ou entre em uma sala" FontSize="11" Foreground="{StaticResource AfCreamFaintBrush}"
                      HorizontalAlignment="Center" />
         </StackPanel>
 
-        <ScrollViewer VerticalScrollBarVisibility="Hidden" IsVisible="{Binding HasRows}">
-          <ItemsControl ItemsSource="{Binding Rows}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <StackPanel Spacing="3" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:PlayerRowViewModel">
-                <Border Classes="row" Classes.local="{Binding IsLocalPlayer}" Height="25" CornerRadius="5" ClipToBounds="True"
-                        PointerPressed="OnRowPointerPressed" ToolTip.Tip="Clique para ver o detalhamento por skill"
-                        Background="{StaticResource AfRowPlateBrush}" BorderThickness="2,0,0,0" BorderBrush="Transparent">
-                  <Panel>
-                    <ProgressBar Classes="bar" Value="{Binding BarFraction}"
-                                 Foreground="{Binding Job, Converter={StaticResource ClassBar}}" />
-                    <!-- brilho sutil na metade de cima da placa -->
-                    <Border Height="12" VerticalAlignment="Top" CornerRadius="5,5,0,0" Background="#0AFFFFFF" />
+        <ScrollViewer VerticalScrollBarVisibility="Hidden" IsVisible="{Binding !ShowEmptyState}">
+          <StackPanel Spacing="6">
+            <!-- Painel automático da sala do Party Finder (GS / CP) -->
+            <Border IsVisible="{Binding ShowRoomPanel}" CornerRadius="6" Padding="7,6"
+                    Background="#18121A2A" BorderBrush="#66E9C46A" BorderThickness="1">
+              <StackPanel Spacing="4">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <Path Grid.Column="0" Data="M12,5.5A3.5,3.5 0 0,1 15.5,9A3.5,3.5 0 0,1 12,12.5A3.5,3.5 0 0,1 8.5,9A3.5,3.5 0 0,1 12,5.5M5,8C5.56,8 6.08,8.15 6.53,8.42C6.38,9.85 6.8,11.27 7.66,12.38C7.16,13.34 6.16,14 5,14A3,3 0 0,1 2,11A3,3 0 0,1 5,8M19,8A3,3 0 0,1 22,11A3,3 0 0,1 19,14C17.84,14 16.84,13.34 16.34,12.38C17.2,11.27 17.62,9.85 17.47,8.42C17.92,8.15 18.44,8 19,8M5.5,18.25C5.5,16.18 8.41,14.5 12,14.5C15.59,14.5 18.5,16.18 18.5,18.25V20H5.5V18.25Z"
+                        Width="12" Height="12" Stretch="Uniform" Fill="{StaticResource AfGoldBrightBrush}"
+                        VerticalAlignment="Center" Margin="0,0,5,0" />
+                  <TextBlock Grid.Column="1" Text="{Binding RoomTitle}" FontSize="11.5" FontWeight="SemiBold"
+                             Foreground="{StaticResource AfGoldBrightBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="2" Classes="num" Text="{Binding RoomAverageText}" FontSize="10.5" FontWeight="SemiBold"
+                             Foreground="{StaticResource AfCreamDimBrush}" Margin="6,0,0,0" />
+                </Grid>
 
-                    <Grid ColumnDefinitions="16,24,*,Auto,Auto,Auto" Margin="5,0,8,0">
-                      <TextBlock Grid.Column="0" Classes="num" Text="{Binding Rank}" FontSize="11" FontWeight="SemiBold"
-                                 Foreground="{StaticResource AfCreamFaintBrush}" TextAlignment="Center" />
-                      <Panel Grid.Column="1" Width="19" Height="19" VerticalAlignment="Center">
-                        <Ellipse Fill="#80000000" Stroke="{Binding Job, Converter={StaticResource ClassRing}}" StrokeThickness="1" />
-                        <Image Width="14" Height="14" Source="{Binding Job, Converter={StaticResource ClassIcon}}"
-                               RenderOptions.BitmapInterpolationMode="HighQuality" />
-                      </Panel>
-                      <TextBlock Grid.Column="2" Classes="name" Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold"
-                                 Foreground="{StaticResource AfCreamBrush}" Margin="5,0,6,0"
-                                 VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Grid.Column="3" Classes="num" Text="{Binding DpsText}" FontSize="14.5" FontWeight="Bold"
-                                 Foreground="White" MinWidth="44" />
-                      <TextBlock Grid.Column="4" Classes="num" Text="{Binding DamageText}" FontSize="12" FontWeight="SemiBold"
-                                 Foreground="{StaticResource AfCreamDimBrush}" MinWidth="46"
-                                 IsVisible="{Binding $parent[ItemsControl].((vm:OverlayViewModel)DataContext).ShowDamageColumn}" />
-                      <TextBlock Grid.Column="5" Classes="num" Text="{Binding ShareText}" FontSize="11.5" FontWeight="SemiBold"
-                                 Foreground="{StaticResource AfCreamFaintBrush}" MinWidth="38"
-                                 IsVisible="{Binding $parent[ItemsControl].((vm:OverlayViewModel)DataContext).ShowShareColumn}" />
-                    </Grid>
-                  </Panel>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+                <Grid ColumnDefinitions="*,46,54" Margin="22,0,2,0">
+                  <TextBlock Grid.Column="0" Text="MEMBRO" FontSize="9" LetterSpacing="0.8" Foreground="{StaticResource AfCreamFaintBrush}" />
+                  <TextBlock Grid.Column="1" Text="GS" FontSize="9" LetterSpacing="0.8" TextAlignment="Right" Foreground="{StaticResource AfCreamFaintBrush}" />
+                  <TextBlock Grid.Column="2" Text="CP" FontSize="9" LetterSpacing="0.8" TextAlignment="Right" Foreground="{StaticResource AfCreamFaintBrush}" />
+                </Grid>
+
+                <ItemsControl ItemsSource="{Binding RoomMembers}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Spacing="3" /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:RoomMemberRowViewModel">
+                      <Border CornerRadius="4" Padding="4,3" Background="#16FFFFFF" BorderThickness="2,0,0,0"
+                              Classes.local="{Binding IsLocalPlayer}" BorderBrush="Transparent">
+                        <Grid ColumnDefinitions="20,Auto,*,Auto,46,54">
+                          <Panel Grid.Column="0" Width="17" Height="17" VerticalAlignment="Center">
+                            <Ellipse Fill="#80000000" Stroke="{Binding Job, Converter={StaticResource ClassRing}}" StrokeThickness="1" />
+                            <Image Width="12" Height="12" Source="{Binding Job, Converter={StaticResource ClassIcon}}"
+                                   RenderOptions.BitmapInterpolationMode="HighQuality" />
+                          </Panel>
+                          <TextBlock Grid.Column="1" Text="★" FontSize="10" Foreground="{StaticResource AfGoldBrightBrush}"
+                                     IsVisible="{Binding IsLeader}" VerticalAlignment="Center" Margin="3,0,2,0" ToolTip.Tip="Líder da sala" />
+                          <TextBlock Grid.Column="2" Classes="name" Text="{Binding Name}" FontSize="12" FontWeight="SemiBold"
+                                     Foreground="{StaticResource AfCreamBrush}" Margin="4,0,4,0"
+                                     VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          <Ellipse Grid.Column="3" Width="6" Height="6" VerticalAlignment="Center" Margin="0,0,5,0"
+                                   Fill="#FF4EE38A" IsVisible="{Binding IsReady}" ToolTip.Tip="Pronto" />
+                          <TextBlock Grid.Column="4" Classes="num" Text="{Binding GearScoreText}" FontSize="11.5" FontWeight="SemiBold"
+                                     Foreground="{StaticResource AfCreamDimBrush}" />
+                          <TextBlock Grid.Column="5" Classes="num" Text="{Binding CombatPowerText}" FontSize="12" FontWeight="Bold"
+                                     Foreground="{StaticResource AfGoldBrightBrush}" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+
+            <!-- Linhas de combate (DPS / HPS) -->
+            <ItemsControl ItemsSource="{Binding Rows}" IsVisible="{Binding HasRows}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Spacing="3" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:PlayerRowViewModel">
+                  <Border Classes="row" Classes.local="{Binding IsLocalPlayer}" Height="25" CornerRadius="5" ClipToBounds="True"
+                          PointerPressed="OnRowPointerPressed" ToolTip.Tip="{Binding PowerTooltip}"
+                          Background="{StaticResource AfRowPlateBrush}" BorderThickness="2,0,0,0" BorderBrush="Transparent">
+                    <Panel>
+                      <ProgressBar Classes="bar" Value="{Binding BarFraction}"
+                                   Foreground="{Binding Job, Converter={StaticResource ClassBar}}" />
+                      <!-- brilho sutil na metade de cima da placa -->
+                      <Border Height="12" VerticalAlignment="Top" CornerRadius="5,5,0,0" Background="#0AFFFFFF" />
+
+                      <Grid ColumnDefinitions="16,24,*,Auto,Auto,Auto,Auto" Margin="5,0,8,0">
+                        <TextBlock Grid.Column="0" Classes="num" Text="{Binding Rank}" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{StaticResource AfCreamFaintBrush}" TextAlignment="Center" />
+                        <Panel Grid.Column="1" Width="19" Height="19" VerticalAlignment="Center">
+                          <Ellipse Fill="#80000000" Stroke="{Binding Job, Converter={StaticResource ClassRing}}" StrokeThickness="1" />
+                          <Image Width="14" Height="14" Source="{Binding Job, Converter={StaticResource ClassIcon}}"
+                                 RenderOptions.BitmapInterpolationMode="HighQuality" />
+                        </Panel>
+                        <TextBlock Grid.Column="2" Classes="name" Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold"
+                                   Foreground="{StaticResource AfCreamBrush}" Margin="5,0,4,0"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        <Border Grid.Column="3" CornerRadius="4" Padding="4,0" Margin="0,0,5,0" VerticalAlignment="Center"
+                                Background="#38090D16" BorderBrush="#44E9C46A" BorderThickness="1"
+                                IsVisible="{Binding HasPower}">
+                          <TextBlock Classes="num" Text="{Binding PowerText}" FontSize="10" FontWeight="SemiBold"
+                                     Foreground="{StaticResource AfGoldBrightBrush}" />
+                        </Border>
+                        <TextBlock Grid.Column="4" Classes="num" Text="{Binding DpsText}" FontSize="14.5" FontWeight="Bold"
+                                   Foreground="White" MinWidth="44" />
+                        <TextBlock Grid.Column="5" Classes="num" Text="{Binding DamageText}" FontSize="12" FontWeight="SemiBold"
+                                   Foreground="{StaticResource AfCreamDimBrush}" MinWidth="46"
+                                   IsVisible="{Binding $parent[ItemsControl].((vm:OverlayViewModel)DataContext).ShowDamageColumn}" />
+                        <TextBlock Grid.Column="6" Classes="num" Text="{Binding ShareText}" FontSize="11.5" FontWeight="SemiBold"
+                                   Foreground="{StaticResource AfCreamFaintBrush}" MinWidth="38"
+                                   IsVisible="{Binding $parent[ItemsControl].((vm:OverlayViewModel)DataContext).ShowShareColumn}" />
+                      </Grid>
+                    </Panel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
         </ScrollViewer>
       </Panel>
 

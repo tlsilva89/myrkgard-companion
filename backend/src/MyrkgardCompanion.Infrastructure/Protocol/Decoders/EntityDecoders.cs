@@ -68,7 +68,7 @@ public sealed class LocalPlayerRecordDecoder : IPacketRecordDecoder
             if (name is null) continue;
 
             // Passo preferencial: confirma a assinatura estrutural imediatamente após o nome
-            // ([uint16 serverId > 0][uint32 classInfo <= 255][1B facção 1..4][uint32 level 1..200]).
+            // ([uint16 serverId > 0][uint32 classInfo <= 255][1B facção 1..4][uint32 level 1..200][int32 equipItemLevel]).
             var after = i + 2 + nameLen;
             if (after + 11 <= body.Length)
             {
@@ -78,7 +78,11 @@ public sealed class LocalPlayerRecordDecoder : IPacketRecordDecoder
                 var level = BinaryPrimitives.ReadUInt32LittleEndian(body.Slice(after + 7, 4));
                 if (serverId > 0 && classInfo <= 255 && faction is >= 1 and <= 4 && level is >= 1 and <= 200)
                 {
-                    sink.EmitLocalPlayer(new LocalPlayerDiscoveredEvent(entityId, name));
+                    var gs = after + 15 <= body.Length
+                        ? BinaryPrimitives.ReadInt32LittleEndian(body.Slice(after + 11, 4))
+                        : 0;
+                    if (gs is < 0 or > 100_000) gs = 0;
+                    sink.EmitLocalPlayer(new LocalPlayerDiscoveredEvent(entityId, name, GearScore: gs));
                     return;
                 }
             }

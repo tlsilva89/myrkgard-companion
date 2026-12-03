@@ -15,6 +15,8 @@ public sealed class CombatDataStore : ICombatDataStore
 
     private readonly ConcurrentDictionary<int, (string Name, bool Confirmed)> _nicknames = new();
     private readonly ConcurrentDictionary<int, JobClass> _jobs = new();
+    private readonly ConcurrentDictionary<int, (int Gs, long Cp)> _powerByEntity = new();
+    private readonly ConcurrentDictionary<string, (int Gs, long Cp)> _powerByName = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<int, string> _mobNames = new();
     private readonly ConcurrentDictionary<int, int> _entityNpcIds = new();
     private readonly ConcurrentDictionary<int, int> _summons = new();
@@ -62,7 +64,17 @@ public sealed class CombatDataStore : ICombatDataStore
                 : (nickname, existing.Confirmed || isConfirmedPlayer));
 
         if (_localPlayerEntityId == playerId)
+        {
             _localPlayerName = nickname;
+        }
+        else if (isConfirmedPlayer
+                 && !string.IsNullOrWhiteSpace(_localPlayerName)
+                 && string.Equals(_localPlayerName, nickname, StringComparison.OrdinalIgnoreCase))
+        {
+            // Se o jogo recriou a entidade do próprio jogador (ex.: troca de mapa com MyCharAppear perdido)
+            // e recebemos o mesmo apelido confirmado em PartyInfo/CharAppear, atualizamos o EntityId automaticamente.
+            _localPlayerEntityId = playerId;
+        }
     }
 
     public string? GetNickname(int playerId) =>
@@ -98,6 +110,56 @@ public sealed class CombatDataStore : ICombatDataStore
 
     public JobClass GetJobClass(int playerId) =>
         _jobs.TryGetValue(playerId, out var job) ? job : JobClass.Unknown;
+
+    public void SetPlayerPower(int playerId, int gearScore, long combatPower, string? nickname = null)
+    {
+        if (gearScore <= 0 && combatPower <= 0) return;
+
+        if (playerId > 0)
+        {
+            _powerByEntity.AddOrUpdate(playerId,
+                _ => (Math.Max(0, gearScore), Math.Max(0L, combatPower)),
+                (_, prev) => (gearScore > 0 ? gearScore : prev.Gs, combatPower > 0 ? combatPower : prev.Cp));
+        }
+
+        var name = !string.IsNullOrWhiteSpace(nickname)
+            ? nickname
+            : (playerId > 0 ? GetNickname(playerId) : null);
+
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            _powerByName.AddOrUpdate(name,
+                _ => (Math.Max(0, gearScore), Math.Max(0L, combatPower)),
+                (_, prev) => (gearScore > 0 ? gearScore : prev.Gs, combatPower > 0 ? combatPower : prev.Cp));
+        }
+    }
+
+    public (int GearScore, long CombatPower) GetPlayerPower(int playerId, string? nickname = null)
+    {
+        var gs = 0;
+        long cp = 0;
+
+        if (playerId > 0 && _powerByEntity.TryGetValue(playerId, out var byId))
+        {
+            gs = byId.Gs;
+            cp = byId.Cp;
+        }
+
+        if (gs == 0 || cp == 0)
+        {
+            var name = !string.IsNullOrWhiteSpace(nickname)
+                ? nickname
+                : (playerId > 0 ? GetNickname(playerId) : null);
+
+            if (!string.IsNullOrWhiteSpace(name) && _powerByName.TryGetValue(name, out var byName))
+            {
+                if (gs == 0) gs = byName.Gs;
+                if (cp == 0) cp = byName.Cp;
+            }
+        }
+
+        return (gs, cp);
+    }
 
     public void SetMobName(int entityId, string name)
     {

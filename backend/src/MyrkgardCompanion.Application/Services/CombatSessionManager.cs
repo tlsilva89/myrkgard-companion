@@ -21,6 +21,7 @@ public sealed class CombatSessionManager
     private readonly ILogger<CombatSessionManager> _logger;
 
     private long _lastEventMs;
+    private long _lastMyEventMs;
     private long _pbBannerUntilMs;
     private PersonalBestRecord? _latestPb;
 
@@ -40,8 +41,12 @@ public sealed class CombatSessionManager
 
         ingestion.EventIngested += (_, e) =>
         {
-            if (!e.IsHeal && e.Damage > 0)
-                Interlocked.Exchange(ref _lastEventMs, e.Timestamp > 0 ? e.Timestamp : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            if (e.IsHeal || e.Damage <= 0) return;
+            var ts = e.Timestamp > 0 ? e.Timestamp : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            Interlocked.Exchange(ref _lastEventMs, ts);
+            var localId = _store.GetLocalPlayerEntityId();
+            if (localId is null || _store.ResolveOwner(e.ActorId) == localId.Value)
+                Interlocked.Exchange(ref _lastMyEventMs, ts);
         };
     }
 
@@ -64,16 +69,21 @@ public sealed class CombatSessionManager
     /// </summary>
     public FightRecord? TryAutoCommitOnIdle(long nowMs, bool isDemo, long idleThresholdMs = DefaultIdleEndMs)
     {
-        var last = Interlocked.Read(ref _lastEventMs);
-        if (last <= 0 || (nowMs - last) < idleThresholdMs) return null;
+        var lastMy = Interlocked.Read(ref _lastMyEventMs);
+        var lastAny = Interlocked.Read(ref _lastEventMs);
 
-        var saved = CommitCurrentFight(isDemo);
-        if (saved is not null)
-        {
-            Interlocked.Exchange(ref _lastEventMs, 0);
-            _store.FlushDamageData();
-            _calculator.Reset();
-        }
+        var myIdle = lastMy > 0 && (nowMs - lastMy) >= idleThresholdMs;
+        var anyIdle = lastMy == 0 && lastAny > 0 && (nowMs - lastAny) >= idleThresholdMs;
+        if (!myIdle && !anyIdle) return null;
+
+        var saved = myIdle ? CommitCurrentFight(isDemo) : null;
+        // Sempre limpa o buffer ao encerrar o período de ociosidade — mesmo quando não havia luta
+        // do jogador (ex.: apenas estranhos batendo perto na cidade), para que eventos antigos não
+        // se acumulem em memória nem contaminem lutas futuras no mesmo boneco/alvo.
+        Interlocked.Exchange(ref _lastMyEventMs, 0);
+        Interlocked.Exchange(ref _lastEventMs, 0);
+        _store.FlushDamageData();
+        _calculator.Reset();
         return saved;
     }
 

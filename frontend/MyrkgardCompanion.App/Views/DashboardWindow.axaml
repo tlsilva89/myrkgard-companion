@@ -308,6 +308,60 @@
                     </Border>
                   </Grid>
 
+                  <!-- Sala do Party Finder / Grupo ativo (GS e CP) -->
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Text="{Binding RosterTitle}" Classes="h" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" IsVisible="{Binding HasRoster}" VerticalAlignment="Center">
+                      <TextBlock FontSize="11.5" Foreground="{StaticResource AfCreamDimBrush}">
+                        <Run Text="Média GS: " /><Run Text="{Binding RosterAverageGs}" FontWeight="SemiBold" Foreground="{StaticResource AfCreamBrush}" />
+                      </TextBlock>
+                      <TextBlock FontSize="11.5" Foreground="{StaticResource AfCreamDimBrush}">
+                        <Run Text="Média CP: " /><Run Text="{Binding RosterAverageCp}" FontWeight="Bold" Foreground="{StaticResource AfGoldBrightBrush}" />
+                      </TextBlock>
+                    </StackPanel>
+                  </Grid>
+                  <Border Classes="card">
+                    <StackPanel Spacing="6">
+                      <TextBlock IsVisible="{Binding !HasRoster}" FontSize="12.5" Foreground="{StaticResource AfCreamFaintBrush}"
+                                 Text="Entre em uma sala do Party Finder ou forme um grupo no AION 2 para ver o GS e CP de cada membro." Margin="4,6" />
+                      <Grid IsVisible="{Binding HasRoster}" ColumnDefinitions="26,*,70,84,96,64" Margin="8,0,8,2">
+                        <TextBlock Grid.Column="1" Text="MEMBRO" FontSize="10" LetterSpacing="0.8" Foreground="{StaticResource AfCreamFaintBrush}" Margin="6,0" />
+                        <TextBlock Grid.Column="2" Text="NÍVEL" FontSize="10" LetterSpacing="0.8" TextAlignment="Right" Foreground="{StaticResource AfCreamFaintBrush}" />
+                        <TextBlock Grid.Column="3" Text="GS" FontSize="10" LetterSpacing="0.8" TextAlignment="Right" Foreground="{StaticResource AfCreamFaintBrush}" />
+                        <TextBlock Grid.Column="4" Text="CP" FontSize="10" LetterSpacing="0.8" TextAlignment="Right" Foreground="{StaticResource AfCreamFaintBrush}" />
+                        <TextBlock Grid.Column="5" Text="STATUS" FontSize="10" LetterSpacing="0.8" TextAlignment="Right" Foreground="{StaticResource AfCreamFaintBrush}" IsVisible="{Binding RosterIsRoom}" />
+                      </Grid>
+                      <ItemsControl ItemsSource="{Binding RosterMembers}" IsVisible="{Binding HasRoster}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:RoomMemberRowViewModel">
+                            <Border CornerRadius="5" Padding="8,6" Background="#0CFFFFFF" BorderBrush="#1AE9C46A" BorderThickness="1">
+                              <Grid ColumnDefinitions="26,*,70,84,96,64">
+                                <Panel Grid.Column="0" Width="22" Height="22" VerticalAlignment="Center">
+                                  <Ellipse Fill="#80000000" Stroke="{Binding Job, Converter={StaticResource ClassRing}}" StrokeThickness="1.2" />
+                                  <Image Width="16" Height="16" Source="{Binding Job, Converter={StaticResource ClassIcon}}" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                                </Panel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="8,0,6,0">
+                                  <TextBlock Text="★" FontSize="12" Foreground="{StaticResource AfGoldBrightBrush}" IsVisible="{Binding IsLeader}" VerticalAlignment="Center" ToolTip.Tip="Líder" />
+                                  <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource AfCreamBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                  <TextBlock Text="{Binding LegionText}" FontSize="11" Foreground="{StaticResource AfCreamFaintBrush}" VerticalAlignment="Center" IsVisible="{Binding HasLegion}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="{Binding LevelText}" Classes="num" FontSize="12" Foreground="{StaticResource AfCreamDimBrush}" />
+                                <TextBlock Grid.Column="3" Text="{Binding GearScoreText}" Classes="num" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource AfCreamBrush}" />
+                                <TextBlock Grid.Column="4" Text="{Binding CombatPowerText}" Classes="num" FontSize="14" FontWeight="Bold" Foreground="{StaticResource AfGoldBrightBrush}" />
+                                <StackPanel Grid.Column="5" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="5" IsVisible="{Binding ShowReady}">
+                                  <Ellipse Width="7" Height="7" Fill="#FF4EE38A" IsVisible="{Binding IsReady}" />
+                                  <TextBlock Text="Pronto" FontSize="11" FontWeight="SemiBold" Foreground="#FF6BFFA8" IsVisible="{Binding IsReady}" />
+                                  <TextBlock Text="…" FontSize="11" Foreground="{StaticResource AfCreamFaintBrush}" IsVisible="{Binding !IsReady}" />
+                                </StackPanel>
+                              </Grid>
+                            </Border>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </Border>
+
                   <!-- Tabela ao vivo espelhada na segunda tela -->
                   <TextBlock Text="COMBATE AO VIVO" Classes="h" />
                   <Border Classes="card">
@@ -318,21 +372,25 @@
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                           <DataTemplate x:DataType="vm:PlayerRowViewModel">
-                            <Border CornerRadius="5" Height="30" Background="#0CFFFFFF" ClipToBounds="True">
+                            <Border CornerRadius="5" Height="30" Background="#0CFFFFFF" ClipToBounds="True" ToolTip.Tip="{Binding PowerTooltip}">
                               <Grid>
                                 <ProgressBar Minimum="0" Maximum="1" Value="{Binding BarFraction}" MinWidth="0" MinHeight="0"
                                              Background="Transparent" BorderThickness="0" CornerRadius="4"
                                              Foreground="{Binding Job, Converter={StaticResource ClassBar}}" />
-                                <Grid ColumnDefinitions="24,26,*,90,90,64" Margin="8,0">
+                                <Grid ColumnDefinitions="24,26,*,Auto,90,90,64" Margin="8,0">
                                   <TextBlock Grid.Column="0" Text="{Binding Rank}" Classes="num" FontSize="12" Foreground="{StaticResource AfCreamFaintBrush}" />
                                   <Panel Grid.Column="1" Width="20" Height="20" VerticalAlignment="Center">
                                     <Ellipse Fill="#80000000" Stroke="{Binding Job, Converter={StaticResource ClassRing}}" StrokeThickness="1" />
                                     <Image Width="15" Height="15" Source="{Binding Job, Converter={StaticResource ClassIcon}}" RenderOptions.BitmapInterpolationMode="HighQuality" />
                                   </Panel>
                                   <TextBlock Grid.Column="2" Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource AfCreamBrush}" VerticalAlignment="Center" Margin="6,0" />
-                                  <TextBlock Grid.Column="3" Text="{Binding DpsText}" Classes="num" FontSize="14" FontWeight="Bold" Foreground="{StaticResource AfCreamBrush}" />
-                                  <TextBlock Grid.Column="4" Text="{Binding DamageText}" Classes="num" FontSize="12" Foreground="{StaticResource AfCreamDimBrush}" />
-                                  <TextBlock Grid.Column="5" Text="{Binding ShareText}" Classes="num" FontSize="12" Foreground="{StaticResource AfGoldBrightBrush}" />
+                                  <Border Grid.Column="3" CornerRadius="4" Padding="6,1" Margin="0,0,8,0" VerticalAlignment="Center"
+                                          Background="#44090D16" BorderBrush="#44E9C46A" BorderThickness="1" IsVisible="{Binding HasPower}">
+                                    <TextBlock Text="{Binding PowerText}" Classes="num" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AfGoldBrightBrush}" />
+                                  </Border>
+                                  <TextBlock Grid.Column="4" Text="{Binding DpsText}" Classes="num" FontSize="14" FontWeight="Bold" Foreground="{StaticResource AfCreamBrush}" />
+                                  <TextBlock Grid.Column="5" Text="{Binding DamageText}" Classes="num" FontSize="12" Foreground="{StaticResource AfCreamDimBrush}" />
+                                  <TextBlock Grid.Column="6" Text="{Binding ShareText}" Classes="num" FontSize="12" Foreground="{StaticResource AfGoldBrightBrush}" />
                                 </Grid>
                               </Grid>
                             </Border>
@@ -591,6 +649,14 @@
                       <CheckBox IsChecked="{Binding MeterMyFightsOnly}" Content="Medir só as lutas das quais eu participo"
                                 Foreground="{StaticResource AfCreamBrush}" FontSize="12.5"
                                 ToolTip.Tip="Ignora os combates de outras pessoas ao seu redor. Precisa que o jogo já tenha dito quem é você (login ou troca de mapa)" />
+                      <StackPanel Spacing="4">
+                        <TextBlock Classes="lbl" Text="Selo de GS / CP nas linhas do medidor" />
+                        <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding PowerDisplayOptions}" SelectedItem="{Binding SelectedPowerDisplay}">
+                          <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PowerDisplayOption"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                          </ComboBox.ItemTemplate>
+                        </ComboBox>
+                      </StackPanel>
                     </StackPanel>
                   </Border>
 
@@ -634,6 +700,10 @@
                         <TextBlock Grid.Column="2" Classes="val" TextAlignment="Right" FontSize="10.5"
                                    Text="{Binding OverlayMaxRowsText}" />
                       </Grid>
+
+                      <CheckBox IsChecked="{Binding ShowRoomInOverlay}" Content="Mostrar GS / CP no overlay ao entrar em uma sala"
+                                Foreground="{StaticResource AfCreamBrush}" FontSize="12.5"
+                                ToolTip.Tip="Exibe automaticamente o painel com Gear Score, Poder de Combate e status Pronto de cada membro ao entrar em uma sala do Party Finder" />
 
                       <CheckBox IsChecked="{Binding OverlayLocked}" Content="Travar o overlay (clique atravessa para o jogo)"
                                 Foreground="{StaticResource AfCreamBrush}" FontSize="12.5"

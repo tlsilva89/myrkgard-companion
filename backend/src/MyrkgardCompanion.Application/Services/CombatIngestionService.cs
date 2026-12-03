@@ -52,21 +52,35 @@ public sealed class CombatIngestionService : IDisposable
         _parser.LocalPlayerDiscovered += (_, d) => Guard("jogador local", () =>
         {
             _store.SetLocalPlayer(d.EntityId, d.Nickname);
-            _logger.LogInformation("Jogador local identificado (entidade {Id})", d.EntityId);
+            if (d.GearScore > 0 || d.CombatPower > 0)
+                _store.SetPlayerPower(d.EntityId, d.GearScore, d.CombatPower, d.Nickname);
+            _logger.LogInformation("Jogador local identificado (entidade {Id}, GS {Gs})", d.EntityId, d.GearScore);
         });
         // Trocar de mapa NÃO apaga a identidade: se o MyCharAppear_NT novo se perder, ficaríamos sem
         // saber quem é o jogador, os filtros afrouxariam e as linhas "#1234" voltariam. O id velho é
         // detectado por outro caminho, em DpsCalculatorService.MyTargets.
         _parser.MapEntered += (_, d) => Guard("troca de mapa", () =>
             _logger.LogInformation("Entrou no mapa {MapId}", d.MapId));
-        // Grupo: registrado no log porque esses pacotes só passam na formação da sala — é assim que dá
-        // para conferir depois se chegaram, sem ficar gravando a rede no momento certo.
+        // Grupo e sala: registrados no log porque só passam na formação da sala/party — facilita conferir
+        // depois no arquivo de log se chegaram, sem precisar gravar tráfego de rede no momento exato.
         _parser.PartyRosterReceived += (_, d) => Guard("grupo", () =>
         {
             foreach (var m in d.Members)
                 _logger.LogInformation("Grupo{Completo}: {Nome} (nv {Nivel}, GS {Gs}, CP {Cp}, entidade {Id})",
                     d.Complete ? " completo" : "", m.Nickname, m.Level, m.GearScore, m.CombatPower, m.EntityId);
         });
+        _parser.DungeonRoomUpdated += (_, r) => Guard("sala", () =>
+        {
+            _logger.LogInformation("Sala #{Id} '{Titulo}' ({Count} membro(s))", r.RoomId, r.Title, r.Members.Count);
+            foreach (var m in r.Members)
+                _logger.LogInformation("  Sala: {Nome} (nv {Nivel}, GS {Gs}, CP {Cp}, pronto={Pronto})",
+                    m.Nickname, m.Level, m.GearScore, m.CombatPower, m.IsReady);
+        });
+        _parser.DungeonRoomMemberJoined += (_, j) => Guard("entrada na sala", () =>
+            _logger.LogInformation("Entrou na sala: {Nome} (nv {Nivel}, GS {Gs}, CP {Cp})",
+                j.Member.Nickname, j.Member.Level, j.Member.GearScore, j.Member.CombatPower));
+        _parser.DungeonRoomLeft += (_, _) => Guard("saída da sala", () =>
+            _logger.LogInformation("Saiu da sala"));
         _parser.MobNameDiscovered += (_, d) => Guard("nome de mob", () => _store.SetMobName(d.TargetId, d.Name));
         _parser.NpcTemplateDiscovered += (_, d) => Guard("template de NPC", () => OnNpcTemplate(d.EntityId, d.TemplateCode));
         _parser.SummonDetected += (_, d) => Guard("invocação", () => _store.RegisterSummon(d.SummonId, d.SummonerId));

@@ -48,6 +48,12 @@ public sealed class OverlaySettings
 
     /// <summary>Teto de linhas do medidor; 0 = quantas couberem na altura da janela.</summary>
     public int OverlayMaxRows { get; set; }
+
+    /// <summary>Exibição de GS / CP nas linhas do medidor: cp, gs, both, off.</summary>
+    public string MeterPowerDisplay { get; set; } = "cp";
+
+    /// <summary>Mostra automaticamente o painel da sala (GS / CP) no overlay ao entrar em uma sala.</summary>
+    public bool ShowRoomInOverlay { get; set; } = true;
 }
 
 /// <summary>Lê/grava overlay.json na pasta de configuração do usuário (ver <see cref="ConfigPaths"/>).</summary>
@@ -72,6 +78,8 @@ public sealed class OverlaySettingsStore
         Current.Opacity = Math.Clamp(Current.Opacity, 0.3, 1.0);
         Current.OverlayHideDelaySeconds = Math.Clamp(Current.OverlayHideDelaySeconds, 3, 120);
         Current.OverlayMaxRows = Math.Clamp(Current.OverlayMaxRows, 0, 24);
+        if (Current.MeterPowerDisplay is not ("cp" or "gs" or "both" or "off"))
+            Current.MeterPowerDisplay = "cp";
 
         // Migração do formato antigo (um sim/não) para o modo de apresentação. Grava na hora: assim o
         // arquivo passa a mostrar o modo escolhido, em vez de só o sim/não que não existe mais na tela.

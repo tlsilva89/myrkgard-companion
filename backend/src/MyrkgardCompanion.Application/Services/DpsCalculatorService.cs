@@ -50,13 +50,14 @@ public sealed class DpsCalculatorService : IDpsCalculator
     public void SetConfirmedPlayersOnly(bool only) => ConfirmedPlayersOnly = only;
 
     /// <summary>
-    /// Alvos em que o jogador bateu, e se dá para confiar na identidade que temos. A identidade só é
-    /// confiável quando vemos o jogador <b>batendo</b>: o id muda a cada mapa e o pacote que traz o novo
-    /// se perde às vezes, e um id velho pode até aparecer como alvo de outra pessoa. Sem confiança,
-    /// nenhum dos dois filtros vale — medidor vazio no meio da luta é pior do que mostrar demais.
+    /// Alvos em que o jogador (ou uma invocação sua) causou dano.
+    /// Quando <see cref="MyFightsOnly"/> está ligado e sabemos quem é o jogador local, devolve SEMPRE o conjunto
+    /// (mesmo vazio!) para nunca exibir brigas de terceiros por perto enquanto o jogador não está lutando.
+    /// Só devolve <c>null</c> (sem filtro) quando o filtro está desligado ou a identidade ainda é desconhecida.
     /// </summary>
-    private (HashSet<int>? Mine, bool Trusted) Scope(IReadOnlyList<DamageEvent> events)
+    private (HashSet<int>? Mine, bool StrictScope) Scope(IReadOnlyList<DamageEvent> events)
     {
+        if (!MyFightsOnly) return (null, false);
         if (_store.GetLocalPlayerEntityId() is not { } me) return (null, false);
 
         var mine = new HashSet<int>();
@@ -67,9 +68,7 @@ public sealed class DpsCalculatorService : IDpsCalculator
             mine.Add(e.TargetId);
         }
 
-        // Confiança é só sobre o escopo: sem ver o jogador batendo, o id pode ser de outro mapa.
-        if (mine.Count == 0) return (null, false);
-        return (MyFightsOnly ? mine : null, true);
+        return (mine, true);
     }
 
     /// <summary>Há dano de alguém no registro? Usado para decidir se um medidor vazio é suspeito.</summary>
@@ -163,12 +162,17 @@ public sealed class DpsCalculatorService : IDpsCalculator
             }
         }
 
-        var exigente = BuildDamageSnapshot(events, targetFilter, targetName);
+        var (mine, strictScope) = Scope(events);
+        // Com escopo ativo ("só minhas lutas"), se o jogador ainda não bateu em nenhum alvo,
+        // retorna vazio imediatamente — nunca exibe combates alheios acontecendo por perto.
+        if (strictScope && mine is { Count: 0 }) return DpsSnapshot.Empty;
+
+        var exigente = BuildDamageSnapshot(events, targetFilter, targetName, mine);
         if (exigente.PlayerStats.Count > 0 || !HouveDano(events)) return exigente;
 
-        // Vazio com gente lutando: ou ninguém foi identificado ainda, ou o id que temos ficou para trás.
-        // Melhor mostrar de mais do que esconder a luta (e, no modo sob demanda, o overlay inteiro).
-        return BuildDamageSnapshot(events, targetFilter, targetName, exigente: false);
+        // Segunda passada relaxa apenas ConfirmedPlayersOnly (ex.: luta real onde nenhum jogador
+        // recebeu apelido ainda), mas PRESERVA o escopo `mine` para nunca vazar brigas de terceiros.
+        return BuildDamageSnapshot(events, targetFilter, targetName, mine, exigente: false);
     }
 
     public DpsSnapshot CalculateDpsForTarget(int targetId)
@@ -176,7 +180,7 @@ public sealed class DpsCalculatorService : IDpsCalculator
         var events = _store.GetDamageEvents();
         if (events.Count == 0) return DpsSnapshot.Empty;
         var name = _store.GetMobName(targetId) ?? $"Alvo #{targetId}";
-        return BuildDamageSnapshot(events, targetId, name);
+        return BuildDamageSnapshot(events, targetId, name, mine: null);
     }
 
     public DpsSnapshot CalculateHealing(HealingFightWindow window)
@@ -184,15 +188,51 @@ public sealed class DpsCalculatorService : IDpsCalculator
         var events = _store.GetHealEvents();
         if (events.Count == 0) return DpsSnapshot.Empty;
 
-        var exigente = BuildHealingSnapshot(events, window);
+        var participants = BuildHealingScope();
+        var exigente = BuildHealingSnapshot(events, window, participants);
         if (exigente.PlayerStats.Count > 0) return exigente;
 
-        // Mesma rede do medidor de dano: cura acontecendo e ninguém identificado não pode virar tela vazia.
-        return BuildHealingSnapshot(events, window, exigente: false);
+        // Se o escopo estrito de "minhas lutas" filtrou tudo (só estranhos se curando por perto),
+        // devolve vazio em vez de relaxar para curas alheias.
+        if (participants is not null && !HasAnyScopedHeal(events, window, participants))
+            return DpsSnapshot.Empty;
+
+        return BuildHealingSnapshot(events, window, participants, exigente: false);
+    }
+
+    private HashSet<int>? BuildHealingScope()
+    {
+        if (!MyFightsOnly || _store.GetLocalPlayerEntityId() is not { } me) return null;
+
+        var allowed = new HashSet<int> { me };
+        var damageEvents = _store.GetDamageEvents();
+        var (mine, _) = Scope(damageEvents);
+        if (mine is { Count: > 0 })
+        {
+            foreach (var e in damageEvents)
+            {
+                if (e.IsHeal || e.Damage <= 0 || !mine.Contains(e.TargetId)) continue;
+                var owner = _store.ResolveOwner(e.ActorId);
+                if (IsPlayerActor(owner, exigirIdentificado: false))
+                    allowed.Add(owner);
+            }
+        }
+        return allowed;
+    }
+
+    private bool HasAnyScopedHeal(IReadOnlyList<DamageEvent> events, HealingFightWindow window, HashSet<int> allowed)
+    {
+        foreach (var e in events)
+        {
+            if (e.Damage <= 0 || e.Timestamp < window.StartMs || e.Timestamp > window.EndMs) continue;
+            var owner = _store.ResolveOwner(e.ActorId);
+            if (allowed.Contains(owner) || allowed.Contains(e.TargetId)) return true;
+        }
+        return false;
     }
 
     private DpsSnapshot BuildHealingSnapshot(IReadOnlyList<DamageEvent> events, HealingFightWindow window,
-        bool exigente = true)
+        HashSet<int>? allowedParticipants, bool exigente = true)
     {
         var players = new Dictionary<int, PlayerStatistics>();
         var minTs = long.MaxValue;
@@ -205,6 +245,8 @@ public sealed class DpsCalculatorService : IDpsCalculator
             if (e.Timestamp < window.StartMs || e.Timestamp > window.EndMs) continue;
 
             var ownerId = _store.ResolveOwner(e.ActorId);
+            if (allowedParticipants is not null && !allowedParticipants.Contains(ownerId) && !allowedParticipants.Contains(e.TargetId))
+                continue;
             if (!IsPlayerActor(ownerId, exigente)) continue;
 
             if (e.Timestamp < minTs) minTs = e.Timestamp;
@@ -237,20 +279,19 @@ public sealed class DpsCalculatorService : IDpsCalculator
     }
 
     private DpsSnapshot BuildDamageSnapshot(IReadOnlyList<DamageEvent> events, int? targetFilter, string targetName,
-        bool exigente = true)
+        HashSet<int>? mine, bool exigente = true)
     {
         var players = new Dictionary<int, PlayerStatistics>();
         var minTs = long.MaxValue;
         var maxTs = long.MinValue;
         long totalGroupDamage = 0;
-        var (scopeMine, _) = Scope(events);
-        var mine = exigente && targetFilter is null ? scopeMine : null;
+        var activeMine = targetFilter is null ? mine : null;
 
         foreach (var e in events)
         {
             if (e.IsHeal || e.Damage <= 0) continue;
             if (targetFilter is { } tid && e.TargetId != tid) continue;
-            if (mine is not null && !mine.Contains(e.TargetId)) continue;
+            if (activeMine is not null && !activeMine.Contains(e.TargetId)) continue;
 
             var ownerId = _store.ResolveOwner(e.ActorId);
             if (!IsPlayerActor(ownerId, exigente)) continue;
@@ -303,11 +344,15 @@ public sealed class DpsCalculatorService : IDpsCalculator
                 if (job != JobClass.Unknown) _store.SetJobClass(playerId, job);
             }
 
+            var nickname = _store.GetNickname(playerId) ?? string.Empty;
+            var (gs, cp) = _store.GetPlayerPower(playerId, nickname);
             stat = new PlayerStatistics
             {
                 PlayerId = playerId,
-                Nickname = _store.GetNickname(playerId) ?? string.Empty,
+                Nickname = nickname,
                 Job = job,
+                GearScore = gs,
+                CombatPower = cp,
             };
             map[playerId] = stat;
         }

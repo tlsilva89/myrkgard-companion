@@ -121,7 +121,24 @@ public sealed class PositionDecoderTests
         public void EmitMapEntered(MapEnteredEvent e) => Maps.Add(e);
         public void EmitEntityPosition(EntityPositionEvent e) => Positions.Add(e);
         public List<PartyRosterEvent> Rosters { get; } = new();
+        public List<PartyMemberStatusEvent> PartyStatuses { get; } = new();
+        public List<PartyMemberRemovedEvent> PartyRemoved { get; } = new();
+        public List<PartyLeaderChangedEvent> PartyLeaders { get; } = new();
+        public int PartyLeftCount { get; private set; }
+        public List<DungeonRoomUpdatedEvent> Rooms { get; } = new();
+        public List<DungeonRoomMemberJoinedEvent> RoomJoins { get; } = new();
+        public List<DungeonRoomReadyEvent> RoomReadies { get; } = new();
+        public int RoomLeftCount { get; private set; }
+
         public void EmitPartyRoster(PartyRosterEvent e) => Rosters.Add(e);
+        public void EmitPartyMemberStatus(PartyMemberStatusEvent e) => PartyStatuses.Add(e);
+        public void EmitPartyMemberRemoved(PartyMemberRemovedEvent e) => PartyRemoved.Add(e);
+        public void EmitPartyLeaderChanged(PartyLeaderChangedEvent e) => PartyLeaders.Add(e);
+        public void EmitPartyLeft(PartyLeftEvent e) => PartyLeftCount++;
+        public void EmitDungeonRoomUpdated(DungeonRoomUpdatedEvent e) => Rooms.Add(e);
+        public void EmitDungeonRoomMemberJoined(DungeonRoomMemberJoinedEvent e) => RoomJoins.Add(e);
+        public void EmitDungeonRoomReady(DungeonRoomReadyEvent e) => RoomReadies.Add(e);
+        public void EmitDungeonRoomLeft(DungeonRoomLeftEvent e) => RoomLeftCount++;
 
         public void EmitDamage(MyrkgardCompanion.Domain.Entities.DamageEvent e) { }
         public void EmitNickname(NicknameDiscoveredEvent e) => Nicknames.Add(e);
@@ -194,38 +211,68 @@ public sealed class RiftWindowTests
 /// </summary>
 public sealed class PartyDecoderTests
 {
+    /// <summary>Auxiliar de escrita com o mesmo bit-packing de <c>bool()</c> do protocolo AION 2.</summary>
+    internal sealed class PacketWriter
+    {
+        private readonly List<byte> _buf = new();
+        private int _bitBytePos = -1;
+        private int _bitIndex;
+
+        public void U8(byte v) => _buf.Add(v);
+        public void U16(ushort v) => _buf.AddRange(BitConverter.GetBytes(v));
+        public void I32(int v) => _buf.AddRange(BitConverter.GetBytes(v));
+        public void I64(long v) => _buf.AddRange(BitConverter.GetBytes(v));
+        public void F32(float v) => _buf.AddRange(BitConverter.GetBytes(v));
+        public void Varint(long v) { while (v >= 0x80) { _buf.Add((byte)(v | 0x80)); v >>= 7; } _buf.Add((byte)v); }
+        public void Text(string s) { var raw = System.Text.Encoding.UTF8.GetBytes(s); Varint(raw.Length); _buf.AddRange(raw); }
+
+        public void Bool(bool v)
+        {
+            if (_bitBytePos < 0)
+            {
+                _bitBytePos = _buf.Count;
+                _buf.Add(0);
+                _bitIndex = 0;
+            }
+            if (v) _buf[_bitBytePos] |= (byte)(1 << _bitIndex);
+            _bitIndex++;
+            if (_bitIndex > 7) { _bitBytePos = -1; _bitIndex = 0; }
+        }
+
+        public byte[] ToArray() => _buf.ToArray();
+    }
+
+    private static void WritePartyMember(PacketWriter w, int key, long dbid, string nick, int pcId, int level, int gs, long cp)
+    {
+        w.U8(0x00);                        // flags: sem guilda, sem rebirth
+        w.U8(1);                           // number
+        w.I32(key);
+        w.U16(1);                          // bornServerId
+        w.U16(1);                          // currentServerId
+        w.Text("conta");
+        w.I64(dbid);
+        w.Text(nick);
+        w.I32(pcId);
+        w.Varint(28874); w.Varint(28874);  // hp, hpMax
+        for (var i = 0; i < 6; i++) w.I32(100);
+        w.I64(1110);                       // mapKey
+        w.I32(0);                          // subzoneId
+        w.F32(-88440); w.F32(-124451); w.F32(34146);
+        w.Bool(true);                      // live (bit 0)
+        w.I32(level);
+        w.I32(0);                          // conquerorLevel
+        w.I32(gs);
+        w.Bool(true);                      // canTakeDropItem (bit 1, mesmo byte!)
+        w.Bool(true);                      // login (bit 2, mesmo byte!)
+        w.I64(cp);
+        w.U8(0);                           // networkLatencyState
+    }
+
     private static byte[] Membro(int key, string nick, int level, int gs, long cp)
     {
-        var b = new List<byte>();
-        void Varint(long v) { while (v >= 0x80) { b.Add((byte)(v | 0x80)); v >>= 7; } b.Add((byte)v); }
-        void I32(int v) => b.AddRange(BitConverter.GetBytes(v));
-        void I64(long v) => b.AddRange(BitConverter.GetBytes(v));
-        void F32(float v) => b.AddRange(BitConverter.GetBytes(v));
-        void Texto(string s) { var raw = System.Text.Encoding.UTF8.GetBytes(s); Varint(raw.Length); b.AddRange(raw); }
-
-        b.Add(0x00);                       // flags: sem guilda, sem rebirth
-        b.Add(1);                          // number
-        I32(key);
-        b.AddRange(BitConverter.GetBytes((ushort)1));   // bornServerId
-        b.AddRange(BitConverter.GetBytes((ushort)1));   // currentServerId
-        Texto("conta");
-        I64(42);                           // dbid
-        Texto(nick);
-        I32(12);                           // pcId
-        Varint(28874); Varint(28874);      // hp, hpMax
-        for (var i = 0; i < 6; i++) I32(100);
-        I64(1110);                         // mapKey
-        I32(0);                            // subzoneId
-        F32(-88440); F32(-124451); F32(34146);
-        b.Add(1);                          // live
-        I32(level);
-        I32(0);                            // conquerorLevel
-        I32(gs);
-        b.Add(1);                          // canTakeDropItem
-        b.Add(1);                          // login
-        I64(cp);
-        b.Add(0);                          // networkLatencyState
-        return b.ToArray();
+        var w = new PacketWriter();
+        WritePartyMember(w, key, 42, nick, 12, level, gs, cp);
+        return w.ToArray();
     }
 
     [Fact]
@@ -245,22 +292,25 @@ public sealed class PartyDecoderTests
     [Fact]
     public void GrupoInteiro_TrazTodosOsMembros()
     {
-        var corpo = new List<byte> { 0x00 };                      // flags sem listas opcionais
-        corpo.AddRange(BitConverter.GetBytes(1L));                // key
-        corpo.AddRange(BitConverter.GetBytes(2L));                // leaderDbid
-        corpo.AddRange(BitConverter.GetBytes(5));                 // limitMember
-        corpo.AddRange(new byte[] { 0, 0, 0, 0 });                // tipos
-        corpo.Add(2);                                             // quantidade de membros
-        corpo.AddRange(Membro(1092, "Syanna", 45, 2500, 4_102_977));
-        corpo.AddRange(Membro(1354, "Azmissa", 45, 2100, 3_500_000));
+        var w = new PacketWriter();
+        w.U8(0x00);                        // flags sem listas opcionais
+        w.I64(1L);                         // key
+        w.I64(42L);                        // leaderDbid
+        w.I32(4);                          // limitMember
+        w.U8(0); w.U8(0); w.U8(0); w.U8(0);// tipos
+        w.Varint(2);                       // quantidade de membros
+        WritePartyMember(w, 1092, 42, "Syanna", 21, 45, 2500, 4_102_977);
+        WritePartyMember(w, 1354, 43, "Azmissa", 1, 45, 2100, 3_500_000);
 
         var sink = new PositionDecoderTests.CollectingSink();
-        new PartyInfoRecordDecoder().Decode(corpo.ToArray(), 0, sink);
+        new PartyInfoRecordDecoder().Decode(w.ToArray(), 0, sink);
 
         var roster = Assert.Single(sink.Rosters);
         Assert.True(roster.Complete);
+        Assert.Equal(42L, roster.LeaderCharacterId);
         Assert.Equal(new[] { "Syanna", "Azmissa" }, roster.Members.Select(m => m.Nickname).ToArray());
         Assert.Equal(2100, roster.Members[1].GearScore);
+        Assert.Equal(3_500_000, roster.Members[1].CombatPower);
     }
 
     [Fact]

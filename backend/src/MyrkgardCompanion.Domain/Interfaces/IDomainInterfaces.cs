@@ -23,6 +23,14 @@ public interface IPacketParser
     event EventHandler<MapEnteredEvent>? MapEntered;
     event EventHandler<EntityPositionEvent>? EntityPositionUpdated;
     event EventHandler<PartyRosterEvent>? PartyRosterReceived;
+    event EventHandler<PartyMemberStatusEvent>? PartyMemberStatusUpdated;
+    event EventHandler<PartyMemberRemovedEvent>? PartyMemberRemoved;
+    event EventHandler<PartyLeaderChangedEvent>? PartyLeaderChanged;
+    event EventHandler<PartyLeftEvent>? PartyLeft;
+    event EventHandler<DungeonRoomUpdatedEvent>? DungeonRoomUpdated;
+    event EventHandler<DungeonRoomMemberJoinedEvent>? DungeonRoomMemberJoined;
+    event EventHandler<DungeonRoomReadyEvent>? DungeonRoomReadyChanged;
+    event EventHandler<DungeonRoomLeftEvent>? DungeonRoomLeft;
     event EventHandler<MobNameDiscoveredEvent>? MobNameDiscovered;
     event EventHandler<NpcTemplateDiscoveredEvent>? NpcTemplateDiscovered;
     event EventHandler<SummonDetectedEvent>? SummonDetected;
@@ -59,6 +67,9 @@ public interface ICombatDataStore
 
     void SetJobClass(int playerId, JobClass job);
     JobClass GetJobClass(int playerId);
+
+    void SetPlayerPower(int playerId, int gearScore, long combatPower, string? nickname = null);
+    (int GearScore, long CombatPower) GetPlayerPower(int playerId, string? nickname = null);
 
     void SetMobName(int entityId, string name);
     string? GetMobName(int entityId);

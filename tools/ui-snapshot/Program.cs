@@ -55,6 +55,26 @@ var vm = sp.GetRequiredService<OverlayViewModel>();
 if (view == "healing") vm.IsHealingView = true;
 if (view == "boss") vm.IsBossOnly = true;
 vm.Start(demo: true);
+if (view == "room")
+{
+    sp.GetRequiredService<DemoCombatSource>().Stop();
+    sp.GetRequiredService<CombatIngestionService>().ResetCombat();
+    var parser = sp.GetRequiredService<MyrkgardCompanion.Infrastructure.Protocol.Aion2PacketParser>();
+    parser.EmitPartyLeft(new MyrkgardCompanion.Domain.Events.PartyLeftEvent());
+    parser.EmitDungeonRoomUpdated(new MyrkgardCompanion.Domain.Events.DungeonRoomUpdatedEvent(
+        RoomId: 404,
+        Title: "Templo do Fogo 2500+",
+        DungeonId: 3010,
+        DungeonLevel: 1,
+        LeaderCharacterId: 1001,
+        Members:
+        [
+            new(1001, "Ventania", 21, 45, 2640, 4_520_000, IsReady: true),
+            new(1002, "Lâmina", 1, 45, 2580, 4_210_000, IsReady: true),
+            new(1003, "Sombra", 13, 45, 2510, 3_980_000, IsReady: false),
+            new(1004, "Prece", 25, 45, 2490, 3_760_000, IsReady: true),
+        ]));
+}
 
 var overlay = new OverlayWindow(
     sp.GetRequiredService<OverlaySettingsStore>(),

@@ -4,6 +4,7 @@ using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MyrkgardCompanion.App.Core.Config;
+using MyrkgardCompanion.App.Core.Shared;
 using MyrkgardCompanion.Application.Services;
 using MyrkgardCompanion.Domain.Enums;
 using MyrkgardCompanion.Domain.Interfaces;
@@ -20,16 +21,20 @@ public sealed partial class DashboardViewModel : ObservableObject
 {
     private readonly OverlayViewModel _overlay;
     private readonly CombatIngestionService _ingestion;
+    private readonly PartyService _party;
     private readonly OverlaySettingsStore _settings;
     private readonly ILocalizationService _localization;
     private readonly ISkillRepository _skills;
+    private readonly IUiDispatcher _ui;
 
     public DashboardViewModel(
         OverlayViewModel overlay,
         CombatIngestionService ingestion,
+        PartyService party,
         OverlaySettingsStore settings,
         ILocalizationService localization,
         ISkillRepository skills,
+        IUiDispatcher ui,
         FightsViewModel fights,
         TrainingViewModel training,
         EventsViewModel eventsVm,
@@ -43,9 +48,11 @@ public sealed partial class DashboardViewModel : ObservableObject
         Pets = pets;
         _overlay = overlay;
         _ingestion = ingestion;
+        _party = party;
         _settings = settings;
         _localization = localization;
         _skills = skills;
+        _ui = ui;
 
         Regions = new ObservableCollection<RegionOption>(
             GameRegionExtensions.All.Select(r => new RegionOption(r, r.DisplayName())));
@@ -66,11 +73,17 @@ public sealed partial class DashboardViewModel : ObservableObject
         _overlayHideDelaySeconds = s.OverlayHideDelaySeconds;
         _overlayMaxRows = s.OverlayMaxRows;
         _overlayLocked = s.Locked;
+        _showRoomInOverlay = s.ShowRoomInOverlay;
+        _selectedPowerDisplay = PowerDisplayOptions.FirstOrDefault(p => p.Key == s.MeterPowerDisplay)
+                                ?? PowerDisplayOptions[0];
         _selectedAppearance = Appearances.FirstOrDefault(a => a.Value == OverlayAppearanceText.Parse(s.OverlayAppearance))
                               ?? Appearances[0];
         _riftAlertMinutes = s.RiftAlertMinutes;
         _opacityPercent = Math.Round(s.Opacity * 100);
         _localization.SetLanguage(_selectedLanguage.Language);
+
+        _party.Changed += (_, _) => _ui.Post(RefreshRoster);
+        RefreshRoster();
 
         Version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0";
         Platform = System.Runtime.InteropServices.RuntimeInformation.OSDescription.Split(' ')[0];
@@ -84,6 +97,15 @@ public sealed partial class DashboardViewModel : ObservableObject
     public OverlayViewModel Overlay => _overlay;
     public ObservableCollection<RegionOption> Regions { get; }
     public ObservableCollection<LanguageOption> Languages { get; }
+    public ObservableCollection<RoomMemberRowViewModel> RosterMembers { get; } = new();
+
+    public IReadOnlyList<PowerDisplayOption> PowerDisplayOptions { get; } =
+    [
+        new("cp", "Poder de Combate (CP)"),
+        new("gs", "Gear Score (GS)"),
+        new("both", "GS + CP"),
+        new("off", "Ocultar"),
+    ];
 
     public FightsViewModel Fights { get; }
     public TrainingViewModel Training { get; }
@@ -105,6 +127,11 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private string _modeText = "—";
     [ObservableProperty] private bool _isDemo;
     [ObservableProperty] private bool _isOverlayVisible = true;
+    [ObservableProperty] private bool _hasRoster;
+    [ObservableProperty] private bool _rosterIsRoom;
+    [ObservableProperty] private string _rosterTitle = "SALA & GRUPO (GS / CP)";
+    [ObservableProperty] private string _rosterAverageGs = "—";
+    [ObservableProperty] private string _rosterAverageCp = "—";
 
     public string OverlayToggleText => IsOverlayVisible ? "Esconder Overlay" : "Mostrar Overlay";
 
@@ -119,6 +146,8 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private int _overlayHideDelaySeconds;
     [ObservableProperty] private int _overlayMaxRows;
     [ObservableProperty] private bool _overlayLocked;
+    [ObservableProperty] private bool _showRoomInOverlay;
+    [ObservableProperty] private PowerDisplayOption _selectedPowerDisplay = null!;
     [ObservableProperty] private int _riftAlertMinutes;
     [ObservableProperty] private double _opacityPercent;
 
@@ -196,7 +225,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         SelectedAppearance?.Value is OverlayAppearance.Combat or OverlayAppearance.BossCombat
             or OverlayAppearance.CombatOrAlert;
 
-    partial void OnSelectedAppearanceChanged(OverlayAppearanceOption? value)
+    partial void OnSelectedAppearanceChanged(OverlayAppearanceOption value)
     {
         if (value is null) return;
         _settings.Current.OverlayAppearance = value.Value.ToKey();
@@ -229,6 +258,21 @@ public sealed partial class DashboardViewModel : ObservableObject
     }
 
     partial void OnOverlayLockedChanged(bool value) => _overlay.IsLocked = value;
+
+    partial void OnShowRoomInOverlayChanged(bool value)
+    {
+        _settings.Current.ShowRoomInOverlay = value;
+        _settings.Save();
+        _overlay.ApplyShowRoomInOverlay(value);
+    }
+
+    partial void OnSelectedPowerDisplayChanged(PowerDisplayOption value)
+    {
+        if (value is null) return;
+        _settings.Current.MeterPowerDisplay = value.Key;
+        _settings.Save();
+        _overlay.ApplyPowerDisplay(value.Key);
+    }
 
     /// <summary>Devolve o overlay ao tamanho e à posição padrão (útil se ele sumiu fora da tela).</summary>
     [RelayCommand]
@@ -272,11 +316,52 @@ public sealed partial class DashboardViewModel : ObservableObject
         EventsCount = _ingestion.EventCount.ToString("N0", CultureInfo.CurrentCulture);
         SkillCount = _skills.GetSkillCount().ToString("N0", CultureInfo.CurrentCulture);
         OpacityPercent = Math.Round(_overlay.OverlayOpacity * 100);
+        RefreshRoster();
         if (IsSchedule)
         {
             Schedule.RefreshAll();
             Events.Refresh();
         }
         if (IsTraining || Training.IsRunning) Training.Tick();
+    }
+
+    public void RefreshRoster()
+    {
+        var snap = _party.GetActiveRosterSnapshot();
+        HasRoster = snap.HasMembers;
+        RosterIsRoom = snap.IsRoom;
+        if (!snap.HasMembers)
+        {
+            RosterTitle = "SALA & GRUPO (GS / CP)";
+            RosterAverageGs = "—";
+            RosterAverageCp = "—";
+            if (RosterMembers.Count > 0) RosterMembers.Clear();
+            return;
+        }
+
+        RosterTitle = snap.IsRoom
+            ? $"SALA · {snap.Title} ({snap.Members.Count})"
+            : snap.Title.ToUpperInvariant();
+        RosterAverageGs = snap.AverageGearScore > 0 ? snap.AverageGearScore.ToString("N0", CultureInfo.CurrentCulture) : "—";
+        RosterAverageCp = snap.AverageCombatPower > 0 ? NumberFormat.Compact(snap.AverageCombatPower) : "—";
+
+        while (RosterMembers.Count < snap.Members.Count) RosterMembers.Add(new RoomMemberRowViewModel());
+        while (RosterMembers.Count > snap.Members.Count) RosterMembers.RemoveAt(RosterMembers.Count - 1);
+
+        for (var i = 0; i < snap.Members.Count; i++)
+        {
+            var m = snap.Members[i];
+            var row = RosterMembers[i];
+            row.Name = m.Nickname;
+            row.Job = m.Job.ToString();
+            row.LevelText = m.Level > 0 ? $"Nv. {m.Level}" : string.Empty;
+            row.GearScoreText = m.GearScore > 0 ? m.GearScore.ToString("N0", CultureInfo.CurrentCulture) : "—";
+            row.CombatPowerText = m.CombatPower > 0 ? NumberFormat.Compact(m.CombatPower) : "—";
+            row.LegionText = m.Legion ?? string.Empty;
+            row.IsLeader = m.IsLeader;
+            row.IsReady = m.IsReady;
+            row.ShowReady = snap.IsRoom;
+            row.IsLocalPlayer = m.IsLocalPlayer;
+        }
     }
 }

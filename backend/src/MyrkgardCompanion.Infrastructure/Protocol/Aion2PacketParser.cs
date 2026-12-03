@@ -19,6 +19,14 @@ public interface IPacketEventSink
     void EmitMapEntered(MapEnteredEvent e);
     void EmitEntityPosition(EntityPositionEvent e);
     void EmitPartyRoster(PartyRosterEvent e);
+    void EmitPartyMemberStatus(PartyMemberStatusEvent e);
+    void EmitPartyMemberRemoved(PartyMemberRemovedEvent e);
+    void EmitPartyLeaderChanged(PartyLeaderChangedEvent e);
+    void EmitPartyLeft(PartyLeftEvent e);
+    void EmitDungeonRoomUpdated(DungeonRoomUpdatedEvent e);
+    void EmitDungeonRoomMemberJoined(DungeonRoomMemberJoinedEvent e);
+    void EmitDungeonRoomReady(DungeonRoomReadyEvent e);
+    void EmitDungeonRoomLeft(DungeonRoomLeftEvent e);
     void EmitMobName(MobNameDiscoveredEvent e);
     void EmitNpcTemplate(NpcTemplateDiscoveredEvent e);
     void EmitSummonDetected(SummonDetectedEvent e);
@@ -91,6 +99,14 @@ public sealed class Aion2PacketParser : IPacketParser, IPacketEventSink
     public event EventHandler<MapEnteredEvent>? MapEntered;
     public event EventHandler<EntityPositionEvent>? EntityPositionUpdated;
     public event EventHandler<PartyRosterEvent>? PartyRosterReceived;
+    public event EventHandler<PartyMemberStatusEvent>? PartyMemberStatusUpdated;
+    public event EventHandler<PartyMemberRemovedEvent>? PartyMemberRemoved;
+    public event EventHandler<PartyLeaderChangedEvent>? PartyLeaderChanged;
+    public event EventHandler<PartyLeftEvent>? PartyLeft;
+    public event EventHandler<DungeonRoomUpdatedEvent>? DungeonRoomUpdated;
+    public event EventHandler<DungeonRoomMemberJoinedEvent>? DungeonRoomMemberJoined;
+    public event EventHandler<DungeonRoomReadyEvent>? DungeonRoomReadyChanged;
+    public event EventHandler<DungeonRoomLeftEvent>? DungeonRoomLeft;
     public event EventHandler<MobNameDiscoveredEvent>? MobNameDiscovered;
     public event EventHandler<NpcTemplateDiscoveredEvent>? NpcTemplateDiscovered;
     public event EventHandler<SummonDetectedEvent>? SummonDetected;
@@ -243,6 +259,14 @@ public sealed class Aion2PacketParser : IPacketParser, IPacketEventSink
     public void EmitMapEntered(MapEnteredEvent e) { _strongEventEmitted = true; MapEntered?.Invoke(this, e); }
     public void EmitEntityPosition(EntityPositionEvent e) => EntityPositionUpdated?.Invoke(this, e);
     public void EmitPartyRoster(PartyRosterEvent e) { _strongEventEmitted = true; PartyRosterReceived?.Invoke(this, e); }
+    public void EmitPartyMemberStatus(PartyMemberStatusEvent e) { _strongEventEmitted = true; PartyMemberStatusUpdated?.Invoke(this, e); }
+    public void EmitPartyMemberRemoved(PartyMemberRemovedEvent e) => PartyMemberRemoved?.Invoke(this, e);
+    public void EmitPartyLeaderChanged(PartyLeaderChangedEvent e) => PartyLeaderChanged?.Invoke(this, e);
+    public void EmitPartyLeft(PartyLeftEvent e) => PartyLeft?.Invoke(this, e);
+    public void EmitDungeonRoomUpdated(DungeonRoomUpdatedEvent e) { _strongEventEmitted = true; DungeonRoomUpdated?.Invoke(this, e); }
+    public void EmitDungeonRoomMemberJoined(DungeonRoomMemberJoinedEvent e) { _strongEventEmitted = true; DungeonRoomMemberJoined?.Invoke(this, e); }
+    public void EmitDungeonRoomReady(DungeonRoomReadyEvent e) => DungeonRoomReadyChanged?.Invoke(this, e);
+    public void EmitDungeonRoomLeft(DungeonRoomLeftEvent e) => DungeonRoomLeft?.Invoke(this, e);
     public void EmitMobName(MobNameDiscoveredEvent e) { _strongEventEmitted = true; MobNameDiscovered?.Invoke(this, e); }
     public void EmitNpcTemplate(NpcTemplateDiscoveredEvent e) { _strongEventEmitted = true; NpcTemplateDiscovered?.Invoke(this, e); }
     public void EmitSummonDetected(SummonDetectedEvent e) { _strongEventEmitted = true; SummonDetected?.Invoke(this, e); }

@@ -73,12 +73,14 @@ public sealed class OverlaySettingsStore
         Current.OverlayHideDelaySeconds = Math.Clamp(Current.OverlayHideDelaySeconds, 3, 120);
         Current.OverlayMaxRows = Math.Clamp(Current.OverlayMaxRows, 0, 24);
 
-        // Migração do formato antigo (um sim/não) para o modo de apresentação.
+        // Migração do formato antigo (um sim/não) para o modo de apresentação. Grava na hora: assim o
+        // arquivo passa a mostrar o modo escolhido, em vez de só o sim/não que não existe mais na tela.
         if (string.IsNullOrEmpty(Current.OverlayAppearance))
         {
             Current.OverlayAppearance = Current.OverlayOnlyWhenActive
                 ? Config.OverlayAppearance.CombatOrAlert.ToKey()
                 : Config.OverlayAppearance.Always.ToKey();
+            Save();
         }
 
         return Current;

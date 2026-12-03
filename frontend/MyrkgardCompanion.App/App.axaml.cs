@@ -13,6 +13,7 @@ using MyrkgardCompanion.Application.Common;
 using MyrkgardCompanion.Application.Services;
 using MyrkgardCompanion.Domain.Interfaces;
 using MyrkgardCompanion.Infrastructure;
+using MyrkgardCompanion.Infrastructure.Logging;
 
 namespace MyrkgardCompanion.App;
 
@@ -38,9 +39,14 @@ public partial class App : Avalonia.Application
     {
         var opts = AppOptions.Current;
         var services = new ServiceCollection();
+        // Console para quem abre pelo terminal, e arquivo para todo o resto: sem o arquivo não há como
+        // olhar depois o que o app viu durante o jogo (no Windows ele nem tem console).
+        var nivel = opts.Verbose ? LogLevel.Debug : LogLevel.Information;
+        var backendOptions = new CompanionOptions();
         services.AddLogging(b => b.ClearProviders()
-            .SetMinimumLevel(opts.Verbose ? LogLevel.Debug : LogLevel.Information)
-            .AddSimpleConsole(o => { o.SingleLine = true; o.TimestampFormat = "HH:mm:ss "; }));
+            .SetMinimumLevel(nivel)
+            .AddSimpleConsole(o => { o.SingleLine = true; o.TimestampFormat = "HH:mm:ss "; })
+            .AddMyrkgardFileLog(backendOptions.LogDirectory, nivel));
 
         services.AddMyrkgardBackend();
         services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();

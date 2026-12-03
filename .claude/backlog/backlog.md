@@ -17,7 +17,7 @@ Status: `TODO` · `DOING` · `DONE` · `BLOCKED` · `OBSOLETO`. Prioridade: P0 (
 | B-085 | P1 | Lembrar o modo Dano/Cura do overlay entre execuções (`HealingView`) | DONE 2026-12-02 |
 | B-082 | P0 | **Validar no Windows com o AION 2 real**: processo `AION2`, captura via Npcap no Wi-Fi, overlay sobre o jogo e identidade local (`0x3336`) corrigida e validada em replay real | DONE 2026-12-02 |
 | B-086 | P0 | Conferir o primeiro run do CI no GitHub (jobs Linux/Windows verdes, artefatos baixáveis) e criar a primeira tag de release (`v0.1.0` publicada; `v0.1.1` com fix `0x3336`) | DONE 2026-12-02 |
-| B-087 | P1 | Log em arquivo (`<LocalAppData>/myrkgard-companion/logs`): no Windows o app é `WinExe` e não tem console | TODO |
+| B-087 | P1 | Log em arquivo (`<LocalAppData>/myrkgard-companion/logs`): um arquivo por dia, retenção de 7 dias, mesmo nível do console (`--verbose` → Debug) | DONE 2026-12-03 |
 | B-088 | P2 | Linux pelo release: validar `setcap cap_net_raw,cap_net_admin+eip` direto no binário single-file self-contained (sem o launcher) | DONE 2026-12-02 (achados/08 T20) |
 | B-090 | P1 | `PermissionHint` cita `packaging/setup-caps.sh`, que não existe no pacote de release: separar a dica do repositório (launcher) da do release (`setcap … +eip` no executável) | TODO |
 | B-091 | P1 | Sem permissão de captura o app cai em demo só com um `warn` no log: avisar na interface que os números são simulados | TODO |

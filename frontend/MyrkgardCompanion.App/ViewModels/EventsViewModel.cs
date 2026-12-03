@@ -97,8 +97,9 @@ public sealed partial class EventsViewModel : ObservableObject
             ServerClockKnown = snap.ServerClockKnown;
             UnavailableReason = snap.UnavailableReason ?? "";
             ClockLabel = snap.ServerClockLabel ?? "";
-            items.AddRange(snap.Rifts.Where(r => !r.IsPast)
-                .Select(r => new Item("Fenda Espaço-Temporal", "Rift", "", r.LocalStart, r.IsActive, r.TimeUntilStart)));
+            // "AGORA" só enquanto dá para entrar: o evento dura 1 h, mas o portal fecha em 10 min.
+            items.AddRange(snap.Rifts.Where(r => DateTime.Now <= r.LocalEntryEnd)
+                .Select(r => new Item("Fenda Espaço-Temporal", "Rift", "", r.LocalStart, r.IsEntryOpen, r.TimeUntilStart)));
         }
         else
         {

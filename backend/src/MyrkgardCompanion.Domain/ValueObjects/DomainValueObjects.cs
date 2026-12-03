@@ -42,9 +42,28 @@ public sealed record EventOccurrence(
 }
 
 /// <summary>Ocorrência de uma Fenda Espaço-Temporal (Rift).</summary>
-public sealed record RiftOccurrence(DateTime LocalStart, DateTime LocalEnd)
+/// <summary>
+/// Uma ocorrência da Fenda Espaço-Temporal. O evento dura uma hora (<see cref="LocalEnd"/>), mas o
+/// <b>portal de entrada fecha bem antes</b> (<see cref="LocalEntryEnd"/>, 10 minutos): quem está de fora
+/// só se importa com esse prazo, e é ele que o aviso mostra.
+/// </summary>
+public sealed record RiftOccurrence(DateTime LocalStart, DateTime LocalEnd, DateTime LocalEntryEnd)
 {
     public bool IsActive => DateTime.Now >= LocalStart && DateTime.Now <= LocalEnd;
+
+    /// <summary>Ainda dá para entrar: o portal está aberto.</summary>
+    public bool IsEntryOpen => DateTime.Now >= LocalStart && DateTime.Now <= LocalEntryEnd;
+
     public bool IsPast => DateTime.Now > LocalEnd;
     public TimeSpan TimeUntilStart => LocalStart - DateTime.Now;
+
+    /// <summary>Quanto falta para o portal fechar (zero depois de fechado).</summary>
+    public TimeSpan TimeUntilEntryClose
+    {
+        get
+        {
+            var left = LocalEntryEnd - DateTime.Now;
+            return left < TimeSpan.Zero ? TimeSpan.Zero : left;
+        }
+    }
 }

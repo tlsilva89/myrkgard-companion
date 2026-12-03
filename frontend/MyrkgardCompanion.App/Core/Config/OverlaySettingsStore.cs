@@ -18,8 +18,8 @@ public sealed class OverlaySettings
     /// <summary>Região do jogo para a agenda de eventos (TW/KR/NA/EU/NAW/LA/AS). Padrão LA (Global · América do Sul).</summary>
     public string Region { get; set; } = "LA";
     public bool RiftAlertEnabled { get; set; } = true;
-    /// <summary>Minutos de antecedência do alerta de rift (1–60).</summary>
-    public int RiftAlertMinutes { get; set; } = 10;
+    /// <summary>Minutos de antecedência do alerta de rift (1–60). Padrão 5, como no QuestLog.</summary>
+    public int RiftAlertMinutes { get; set; } = 5;
     /// <summary>Idioma dos nomes de skills e classes: English, Korean, Chinese.</summary>
     public string Language { get; set; } = "English";
 

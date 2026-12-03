@@ -18,6 +18,8 @@ public sealed class JsonEventSchedulerService : IEventSchedulerService
     private readonly TimeSpan _riftFirst = TimeSpan.FromHours(2);
     private readonly int _riftEveryMinutes = 180;
     private readonly int _riftDurationMinutes = 60;
+    /// <summary>O portal de entrada fecha 10 minutos depois da abertura, mesmo com o evento rodando por 1 h.</summary>
+    private readonly int _riftEntryMinutes = 10;
 
     public JsonEventSchedulerService(GameDataPathResolver paths, ILogger<JsonEventSchedulerService> logger)
     {
@@ -74,7 +76,9 @@ public sealed class JsonEventSchedulerService : IEventSchedulerService
                 var endServer = startServer.AddMinutes(_riftDurationMinutes);
                 if (endServer < nowUtc) continue;
 
-                results.Add(new RiftOccurrence(startServer.LocalDateTime, endServer.LocalDateTime));
+                var entryEndServer = startServer.AddMinutes(_riftEntryMinutes);
+                results.Add(new RiftOccurrence(startServer.LocalDateTime, endServer.LocalDateTime,
+                    entryEndServer.LocalDateTime));
             }
         }
 

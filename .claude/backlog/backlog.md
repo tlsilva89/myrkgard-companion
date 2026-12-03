@@ -28,6 +28,7 @@ Status: `TODO` · `DOING` · `DONE` · `BLOCKED` · `OBSOLETO`. Prioridade: P0 (
 | B-097 | P1 | Overlay sob demanda: aparece ao começar o combate ou com aviso na tela e some 12 s depois (opção `OverlayOnlyWhenActive`) | DONE 2026-12-02 |
 | B-098 | P2 | Mostrar CP e GS da party ao entrar em fila de DG/transcendência/raid (`PartyInfo_NT` 37376 e `PartyAddMember_NT` 37389 trazem `equipItemLevel` e `combatPower`) | TODO |
 | B-099 | P3 | Linhas `#id` no medidor: entidades que entram em combate sem a identidade ter chegado (o pacote de identidade só vem quando elas aparecem para você). **O QuestLog tem o mesmo comportamento** — é limitação do protocolo, não defeito. Avaliar esconder/agrupar essas linhas | TODO |
+| B-100 | P1 | Fenda: o aviso contava a duração do evento (1 h) em vez do prazo do portal de entrada (10 min). Modelada a janela de entrada (`entryMinutes`), aviso agora é "FENDA FECHA EM mm:ss" e some quando o portal fecha; antecedência padrão 5 min | DONE 2026-12-02 |
 | B-096 | P2 | Renomear decodificadores conforme os nomes reais das mensagens (`0x048D` é `CharDie_NT`, `0x008D` é `CharPointUpdate_NT`, `0x0438` é `SkillEffect_NT`): hoje os nomes do código enganam | TODO |
 | B-089 | P2 | Instância única multiplataforma (mutex nomeado no Windows; lock em `$XDG_RUNTIME_DIR` no Linux). Substitui B-008 | TODO |
 | B-090 | P3 | Documentar a origem dos catálogos JSON (`pet_atlas`, `boss_guides`…) antes de distribuí-los junto do binário (regra 2) | TODO |

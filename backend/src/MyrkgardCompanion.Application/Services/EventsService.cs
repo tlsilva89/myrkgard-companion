@@ -65,12 +65,15 @@ public sealed class EventsService
         var next = _scheduler.GetNextRift(region);
         if (next is null) return default;
 
-        if (next.IsActive)
+        // Aberta: o que importa é o prazo para entrar, não a hora inteira que o evento dura.
+        if (next.IsEntryOpen)
         {
-            var left = next.LocalEnd - DateTime.Now;
-            if (left < TimeSpan.Zero) left = TimeSpan.Zero;
-            return new RiftAlert(true, true, "FENDA ABERTA", $"{(int)left.TotalMinutes:D2}:{left.Seconds:D2}");
+            var left = next.TimeUntilEntryClose;
+            return new RiftAlert(true, true, "FENDA FECHA EM", $"{(int)left.TotalMinutes:D2}:{left.Seconds:D2}");
         }
+
+        // Evento rodando mas portal fechado: não dá mais para entrar, some o aviso.
+        if (next.IsActive) return default;
 
         var until = next.TimeUntilStart;
         if (until.TotalMinutes <= minutesBefore && until.TotalSeconds > 0)

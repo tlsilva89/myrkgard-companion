@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using MyrkgardCompanion.Domain.Events;
+using MyrkgardCompanion.Domain.ValueObjects;
 using MyrkgardCompanion.Infrastructure.Protocol;
 using MyrkgardCompanion.Infrastructure.Protocol.Decoders;
 using Xunit;
@@ -137,5 +138,50 @@ public sealed class PositionDecoderTests
         public void EmitPetSoulsGained(PetSoulsGainedEvent e) { }
         public void EmitPetLeveledUp(PetLeveledUpEvent e) { }
         public void DispatchEmbeddedRecord(ReadOnlySpan<byte> rawRecord, long timestampMs) { }
+    }
+}
+
+/// <summary>
+/// Fenda Espaço-Temporal: o evento dura 1 h, mas o portal de entrada fecha em 10 min — o aviso tem de
+/// contar até o fechamento do portal, não até o fim do evento (dados conferidos com a agenda do QuestLog:
+/// `spacetime-rift: times a cada 180 min desde 02:00, durationMinutes 60, entryMinutes 10`).
+/// </summary>
+public sealed class RiftWindowTests
+{
+    private static RiftOccurrence Rift(double minutosDesdeAAbertura)
+    {
+        var start = DateTime.Now.AddMinutes(-minutosDesdeAAbertura);
+        return new RiftOccurrence(start, start.AddMinutes(60), start.AddMinutes(10));
+    }
+
+    [Fact]
+    public void PortalAberto_ContaAteOFechamentoDoPortal()
+    {
+        var rift = Rift(minutosDesdeAAbertura: 3);
+
+        Assert.True(rift.IsEntryOpen);
+        Assert.True(rift.IsActive);
+        Assert.InRange(rift.TimeUntilEntryClose.TotalMinutes, 6.5, 7.0);
+    }
+
+    [Fact]
+    public void PortalFechado_EventoAindaRodando_NaoDaMaisParaEntrar()
+    {
+        var rift = Rift(minutosDesdeAAbertura: 25);
+
+        Assert.False(rift.IsEntryOpen);
+        Assert.True(rift.IsActive);                       // o evento continua
+        Assert.Equal(TimeSpan.Zero, rift.TimeUntilEntryClose);
+    }
+
+    [Fact]
+    public void AntesDeAbrir_NadaDeJanelaDeEntrada()
+    {
+        var start = DateTime.Now.AddMinutes(4);
+        var rift = new RiftOccurrence(start, start.AddMinutes(60), start.AddMinutes(10));
+
+        Assert.False(rift.IsEntryOpen);
+        Assert.False(rift.IsActive);
+        Assert.InRange(rift.TimeUntilStart.TotalMinutes, 3.5, 4.0);
     }
 }

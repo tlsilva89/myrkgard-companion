@@ -162,3 +162,11 @@ membro (struct `co`):
 (37410, nosso `0x2292`) trazem **um** `co` direto, sem embrulho — é por onde começar.
 Nenhuma das três apareceu nas capturas feitas até agora: elas só vêm quando o grupo se forma ou muda,
 então validar exige gravar no momento de entrar na fila/grupo.
+
+
+### Agenda da Fenda (conferida com o QuestLog, sessão #14)
+`spacetime-rift: { times: a cada 180 min a partir de 02:00, durationMinutes: 60, entryMinutes: 10 }`.
+São **duas** janelas: o evento roda por 1 h, mas o **portal de entrada fecha em 10 min**. Nós só
+tínhamos a duração, e por isso o aviso contava até 1 h ("FENDA ABERTA 50:09"). Agora `RiftOccurrence`
+tem `LocalEntryEnd`/`IsEntryOpen`, o aviso conta até o portal fechar e some depois — e a lista de
+eventos só marca "AGORA" enquanto dá para entrar. Cadência e duração batem com o que já tínhamos.

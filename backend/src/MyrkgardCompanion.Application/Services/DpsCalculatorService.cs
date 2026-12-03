@@ -40,6 +40,15 @@ public sealed class DpsCalculatorService : IDpsCalculator
 
     public void SetMyFightsOnly(bool only) => MyFightsOnly = only;
 
+    /// <summary>
+    /// Só mostra como jogador quem o jogo confirmou ser um (apelido recebido em <c>CharAppear_NT</c> ou
+    /// <c>MyCharAppear_NT</c>), como faz o app oficial. É o que impede uma entidade qualquer de virar uma
+    /// linha "#1234" no medidor. O próprio jogador é sempre exceção.
+    /// </summary>
+    public bool ConfirmedPlayersOnly { get; set; } = true;
+
+    public void SetConfirmedPlayersOnly(bool only) => ConfirmedPlayersOnly = only;
+
     /// <summary>Alvos em que o jogador bateu; <c>null</c> quando não há como filtrar (sem filtro).</summary>
     private HashSet<int>? MyTargets(IReadOnlyList<DamageEvent> events)
     {
@@ -322,6 +331,13 @@ public sealed class DpsCalculatorService : IDpsCalculator
     private bool IsPlayerActor(int actorId)
     {
         if (_store.IsConfirmedPlayer(actorId)) return true;
+        if (_store.GetLocalPlayerEntityId() == actorId) return true;   // eu sempre entro
+
+        // Desconhecido: ou é jogador de quem nunca recebemos a identidade, ou é um NPC/invocação alheia.
+        // Com ConfirmedPlayersOnly tratamos como "não é linha de jogador" — é o que tira do medidor as
+        // linhas "#1234" de quem nem está no grupo. Desligado, volta a valer o palpite antigo.
+        if (ConfirmedPlayersOnly) return false;
+
         // Se foi explicitamente classificado como NPC/mob e não é jogador confirmado, filtra das linhas de DPS.
         return _store.GetEntityNpcId(actorId) is null && _store.GetMobName(actorId) is null;
     }

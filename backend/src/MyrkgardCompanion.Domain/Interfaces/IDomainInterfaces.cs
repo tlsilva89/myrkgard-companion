@@ -80,6 +80,9 @@ public interface IDpsCalculator
 
     /// <summary>Contar só as lutas das quais o jogador participa (ignora combates alheios por perto).</summary>
     void SetMyFightsOnly(bool only);
+
+    /// <summary>Só listar quem o jogo confirmou ser jogador (evita linhas "#1234" de entidades quaisquer).</summary>
+    void SetConfirmedPlayersOnly(bool only);
     void Reset();
     int? GetCurrentTargetId();
     IReadOnlyList<int> GetKnownTargetIds();

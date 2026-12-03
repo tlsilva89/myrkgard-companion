@@ -93,3 +93,108 @@ public sealed class MyFightsScopeTests
         Assert.Equal(9999, snap.PlayerStats[Estranho].TotalDamage);
     }
 }
+
+/// <summary>
+/// Identidade guardada entre execuções: sem ela, reabrir o app no meio da sessão deixa o medidor sem
+/// saber quem é o jogador (o jogo só conta isso no login e na troca de mapa).
+/// </summary>
+public sealed class LocalIdentityStoreTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "myrkgard-identity-" + Guid.NewGuid());
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_dir)) Directory.Delete(_dir, recursive: true);
+    }
+
+    [Fact]
+    public void GuardaERecupera()
+    {
+        new LocalIdentityStore(_dir).Save(1587, "Elaenora");
+
+        var lido = new LocalIdentityStore(_dir).Load();
+
+        Assert.NotNull(lido);
+        Assert.Equal(1587, lido!.EntityId);
+        Assert.Equal("Elaenora", lido.Nickname);
+    }
+
+    [Fact]
+    public void IdentidadeVelha_EDescartada()
+    {
+        Directory.CreateDirectory(_dir);
+        var antiga = DateTimeOffset.UtcNow - LocalIdentityStore.MaxAge - TimeSpan.FromMinutes(1);
+        File.WriteAllText(Path.Combine(_dir, "identity.json"),
+            $"{{\"EntityId\":1587,\"Nickname\":\"Elaenora\",\"SeenAt\":\"{antiga:O}\"}}");
+
+        Assert.Null(new LocalIdentityStore(_dir).Load());
+    }
+
+    [Fact]
+    public void ArquivoCorrompido_NaoDerruba()
+    {
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(Path.Combine(_dir, "identity.json"), "{ isso não é json");
+
+        Assert.Null(new LocalIdentityStore(_dir).Load());
+    }
+}
+
+/// <summary>
+/// Linhas "#1234": entidades que batem no mesmo alvo mas que o jogo nunca confirmou como jogador
+/// (invocação alheia, NPC aliado, jogador de quem a identidade não chegou). O app oficial não as mostra.
+/// </summary>
+public sealed class ConfirmedPlayersOnlyTests
+{
+    private static (CombatDataStore Store, DpsCalculatorService Calc) CreateSut()
+    {
+        var loc = new LocalizationService();
+        var paths = new GameDataPathResolver(new CompanionOptions { DataDirectory = Path.Combine(Path.GetTempPath(), "no-data-" + Guid.NewGuid()) });
+        var skills = new JsonSkillRepository(paths, loc, NullLogger<JsonSkillRepository>.Instance);
+        var mobs = new JsonMobRepository(paths, loc, NullLogger<JsonMobRepository>.Instance);
+        var store = new CombatDataStore();
+        return (store, new DpsCalculatorService(store, skills, mobs));
+    }
+
+    private static void Cenario(CombatDataStore store)
+    {
+        store.SetLocalPlayer(100, "Elaenora");
+        store.SetNickname(200, "Chanteler", isConfirmedPlayer: true);
+        store.AppendDamageEvent(new DamageEvent { Timestamp = 1000, ActorId = 100, TargetId = 500, Damage = 3000, SkillCode = 15010000 });
+        store.AppendDamageEvent(new DamageEvent { Timestamp = 1500, ActorId = 200, TargetId = 500, Damage = 2000, SkillCode = 15010000 });
+        // Entidade sem identidade nenhuma batendo no mesmo alvo: é o "#26746" dos prints.
+        store.AppendDamageEvent(new DamageEvent { Timestamp = 2000, ActorId = 26746, TargetId = 500, Damage = 719, SkillCode = 15010000 });
+    }
+
+    [Fact]
+    public void PorPadrao_DesconhecidoNaoViraLinha()
+    {
+        var (store, calc) = CreateSut();
+        Cenario(store);
+
+        var snap = calc.CalculateDps();
+
+        Assert.Equal(new[] { 100, 200 }, snap.PlayerStats.Keys.OrderBy(k => k).ToArray());
+        Assert.DoesNotContain(26746, snap.PlayerStats.Keys);
+    }
+
+    [Fact]
+    public void Desligado_VoltaAMostrarODesconhecido()
+    {
+        var (store, calc) = CreateSut();
+        Cenario(store);
+        calc.SetConfirmedPlayersOnly(false);
+
+        Assert.Contains(26746, calc.CalculateDps().PlayerStats.Keys);
+    }
+
+    [Fact]
+    public void OProprioJogador_EntraMesmoSemConfirmacao()
+    {
+        var (store, calc) = CreateSut();
+        store.SetLocalPlayer(100);   // sem apelido: identidade recuperada de uma execução anterior
+        store.AppendDamageEvent(new DamageEvent { Timestamp = 1000, ActorId = 100, TargetId = 500, Damage = 3000, SkillCode = 15010000 });
+
+        Assert.Contains(100, calc.CalculateDps().PlayerStats.Keys);
+    }
+}

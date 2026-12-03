@@ -24,6 +24,12 @@ public sealed class OverlaySettings
     public string Language { get; set; } = "English";
 
     /// <summary>
+    /// Só lista quem o jogo confirmou ser jogador. Desligado, qualquer entidade que bata no alvo vira uma
+    /// linha "#1234" no medidor (invocação alheia, NPC aliado, jogador de quem nunca veio a identidade).
+    /// </summary>
+    public bool MeterConfirmedPlayersOnly { get; set; } = true;
+
+    /// <summary>
     /// Conta só as lutas das quais o jogador participa. Desligado, o medidor soma qualquer combate que
     /// aconteça por perto (gente desconhecida com dano ínfimo enquanto você nem está lutando).
     /// </summary>

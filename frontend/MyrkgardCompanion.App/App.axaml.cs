@@ -96,6 +96,7 @@ public partial class App : Avalonia.Application
             desktop.MainWindow = _dashboard;
             desktop.ShutdownRequested += (_, _) => Shutdown();
 
+            if (!opts.Demo) RestoreLocalIdentity();
             BuildTray(desktop);
             overlayVm.Start(opts.Demo);
             // O overlay só aparece com o AION 2 em foco: o watcher decide já na primeira leitura.
@@ -104,6 +105,22 @@ public partial class App : Avalonia.Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>
+    /// Recupera quem é o jogador de uma execução anterior e passa a guardar cada identidade nova.
+    /// Sem isto, reabrir o app no meio da sessão deixa o medidor sem saber separar a luta do jogador
+    /// das brigas alheias, até a próxima troca de mapa (ver <see cref="LocalIdentityStore"/>).
+    /// </summary>
+    private void RestoreLocalIdentity()
+    {
+        if (_services is null) return;   // modo demo não entra aqui: a identidade de lá é fictícia
+        var store = _services.GetRequiredService<ICombatDataStore>();
+        var parser = _services.GetRequiredService<IPacketParser>();
+        var identity = new LocalIdentityStore(ConfigPaths.Directory);
+
+        if (identity.Load() is { } saved) store.SetLocalPlayer(saved.EntityId, saved.Nickname);
+        parser.LocalPlayerDiscovered += (_, e) => identity.Save(e.EntityId, e.Nickname);
     }
 
     private void ToggleOverlayVisibility()

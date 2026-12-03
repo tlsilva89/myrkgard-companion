@@ -84,6 +84,7 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
         _isBossOnly = s.BossOnly;
         _calculator.SetBossOnlyMode(s.BossOnly);
         _calculator.SetMyFightsOnly(s.MeterMyFightsOnly);
+        _calculator.SetConfirmedPlayersOnly(s.MeterConfirmedPlayersOnly);
         _isHealingView = _healingView = s.HealingView;
         _totalLabel = s.HealingView ? "HPS" : "DPS";
     }
@@ -211,6 +212,9 @@ public sealed partial class OverlayViewModel : ObservableObject, IDisposable
 
     /// <summary>Liga/desliga o escopo "só as minhas lutas" no medidor (opção do painel).</summary>
     public void ApplyMyFightsOnly(bool only) => _calculator.SetMyFightsOnly(only);
+
+    /// <summary>Liga/desliga "só jogadores confirmados" no medidor (opção do painel).</summary>
+    public void ApplyConfirmedPlayersOnly(bool only) => _calculator.SetConfirmedPlayersOnly(only);
 
     [RelayCommand]
     private void ToggleHealing() => IsHealingView = !IsHealingView;

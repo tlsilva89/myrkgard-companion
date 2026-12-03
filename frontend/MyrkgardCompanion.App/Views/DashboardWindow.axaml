@@ -593,6 +593,9 @@
                           </ComboBox.ItemTemplate>
                         </ComboBox>
                       </StackPanel>
+                      <CheckBox IsChecked="{Binding MeterConfirmedPlayersOnly}" Content="Listar só jogadores identificados pelo jogo"
+                                Foreground="{StaticResource AfCreamBrush}" FontSize="12.5"
+                                ToolTip.Tip="Tira as linhas &quot;#1234&quot;: invocações alheias, NPCs aliados e gente de quem o jogo nunca enviou a identidade" />
                       <CheckBox IsChecked="{Binding MeterMyFightsOnly}" Content="Medir só as lutas das quais eu participo"
                                 Foreground="{StaticResource AfCreamBrush}" FontSize="12.5"
                                 ToolTip.Tip="Ignora os combates de outras pessoas ao seu redor. Precisa que o jogo já tenha dito quem é você (login ou troca de mapa)" />

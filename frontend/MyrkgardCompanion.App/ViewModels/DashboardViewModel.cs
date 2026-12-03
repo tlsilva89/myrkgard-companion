@@ -62,6 +62,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         _riftAlertEnabled = s.RiftAlertEnabled;
         _overlayOnlyWhenActive = s.OverlayOnlyWhenActive;
         _meterMyFightsOnly = s.MeterMyFightsOnly;
+        _meterConfirmedPlayersOnly = s.MeterConfirmedPlayersOnly;
         _riftAlertMinutes = s.RiftAlertMinutes;
         _opacityPercent = Math.Round(s.Opacity * 100);
         _localization.SetLanguage(_selectedLanguage.Language);
@@ -108,6 +109,7 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private bool _riftAlertEnabled;
     [ObservableProperty] private bool _overlayOnlyWhenActive;
     [ObservableProperty] private bool _meterMyFightsOnly;
+    [ObservableProperty] private bool _meterConfirmedPlayersOnly;
     [ObservableProperty] private int _riftAlertMinutes;
     [ObservableProperty] private double _opacityPercent;
 
@@ -171,6 +173,13 @@ public sealed partial class DashboardViewModel : ObservableObject
         _settings.Current.MeterMyFightsOnly = value;
         _settings.Save();
         _overlay.ApplyMyFightsOnly(value);
+    }
+
+    partial void OnMeterConfirmedPlayersOnlyChanged(bool value)
+    {
+        _settings.Current.MeterConfirmedPlayersOnly = value;
+        _settings.Save();
+        _overlay.ApplyConfirmedPlayersOnly(value);
     }
 
     partial void OnOverlayOnlyWhenActiveChanged(bool value)

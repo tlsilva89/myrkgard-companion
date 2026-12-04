@@ -11,7 +11,7 @@ public sealed class FileLoggerTests : IDisposable
 
     public void Dispose()
     {
-        if (Directory.Exists(_dir)) Directory.Delete(_dir, recursive: true);
+        try { if (Directory.Exists(_dir)) Directory.Delete(_dir, recursive: true); } catch { }
     }
 
     [Fact]
@@ -75,19 +75,24 @@ public sealed class FileLoggerTests : IDisposable
     public void ViradaDeDia_AbreArquivoNovoEExpiraOsVelhos()
     {
         var agora = new DateTime(2026, 12, 3, 23, 59, 50);
-        using var provider = new FileLoggerProvider(_dir, TimeSpan.FromDays(7), clock: () => agora);
-        var log = provider.CreateLogger("x");
-
-        log.LogInformation("véspera");
-
-        // Passa da meia-noite: a próxima linha tem de ir para o arquivo do dia seguinte...
-        agora = new DateTime(2026, 12, 4, 0, 0, 10);
-        // ...e o arquivo de 8 dias atrás tem de sumir nessa virada.
         var velho = Path.Combine(_dir, "myrkgard-2026-11-26.log");
-        File.WriteAllText(velho, "antigo");
-        File.SetLastWriteTimeUtc(velho, agora.ToUniversalTime().AddDays(-8));
 
-        log.LogInformation("madrugada");
+        // No Windows, File.ReadAllText abre com FileShare.Read (rejeita writers abertos);
+        // encerrar o provider antes de ler o arquivo garante comportamento idêntico em Linux e Windows.
+        using (var provider = new FileLoggerProvider(_dir, TimeSpan.FromDays(7), clock: () => agora))
+        {
+            var log = provider.CreateLogger("x");
+
+            log.LogInformation("véspera");
+
+            // Passa da meia-noite: a próxima linha tem de ir para o arquivo do dia seguinte...
+            agora = new DateTime(2026, 12, 4, 0, 0, 10);
+            // ...e o arquivo de 8 dias atrás tem de sumir nessa virada.
+            File.WriteAllText(velho, "antigo");
+            File.SetLastWriteTimeUtc(velho, agora.ToUniversalTime().AddDays(-8));
+
+            log.LogInformation("madrugada");
+        }
 
         Assert.Contains("véspera", File.ReadAllText(Path.Combine(_dir, "myrkgard-2026-12-03.log")));
         Assert.Contains("madrugada", File.ReadAllText(Path.Combine(_dir, "myrkgard-2026-12-04.log")));

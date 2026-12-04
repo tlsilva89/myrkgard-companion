@@ -1,0 +1,22 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="MyrkgardCompanion.App.App"
+             RequestedThemeVariant="Dark">
+  <!--
+    Identidade visual própria do Myrkgard Companion.
+    Tokens em Styles/MyrkgardTheme.axaml; estilos de controle em Styles/MyrkgardControls.axaml.
+    As janelas usam essas chaves — nada de cor ou fonte solta nas views.
+  -->
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://MyrkgardCompanion/Styles/MyrkgardTheme.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://MyrkgardCompanion/Styles/MyrkgardControls.axaml" />
+  </Application.Styles>
+</Application>

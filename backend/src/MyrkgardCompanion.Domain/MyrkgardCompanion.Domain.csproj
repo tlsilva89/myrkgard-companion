@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Núcleo de domínio puro do Myrkgard Companion: zero dependências externas. -->
+</Project>

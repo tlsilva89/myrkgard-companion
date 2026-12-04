@@ -1,0 +1,159 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:MyrkgardCompanion.App.ViewModels"
+        xmlns:v="using:MyrkgardCompanion.App.Core.Shared"
+        x:Class="MyrkgardCompanion.App.Views.EventsWindow"
+        x:DataType="vm:EventsViewModel"
+        Title="Myrkgard — Eventos"
+        Icon="avares://MyrkgardCompanion/Assets/myrkgard.png"
+        Width="340" Height="440" MinWidth="300" MinHeight="240"
+        Topmost="True" ShowInTaskbar="False" ShowActivated="False" CanResize="True"
+        WindowDecorations="None" Background="Transparent" TransparencyLevelHint="Transparent"
+        WindowStartupLocation="Manual" FontFamily="{StaticResource AfUiFont}">
+  <!-- Porta das páginas "Events & Timers" / "On now" / "Coming up" do Dashboard original -->
+
+  <Window.Resources>
+    <v:EventKindBrushConverter x:Key="KindBrush" />
+    <StreamGeometry x:Key="IconClose">M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z</StreamGeometry>
+  </Window.Resources>
+
+  <Window.Styles>
+    <Style Selector="Button.close">
+      <Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="4" /><Setter Property="Width" Value="22" /><Setter Property="Height" Value="22" />
+      <Setter Property="CornerRadius" Value="4" /><Setter Property="Cursor" Value="Hand" /><Setter Property="Opacity" Value="0.6" />
+    </Style>
+    <Style Selector="Button.close:pointerover"><Setter Property="Opacity" Value="1" /></Style>
+    <Style Selector="Button.close PathIcon"><Setter Property="Width" Value="12" /><Setter Property="Height" Value="12" />
+      <Setter Property="Foreground" Value="{StaticResource AfGoldBrightBrush}" /></Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontFamily" Value="{StaticResource AfTitleFont}" /><Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" /><Setter Property="LetterSpacing" Value="1.5" />
+      <Setter Property="Foreground" Value="{StaticResource AfCreamFaintBrush}" />
+    </Style>
+    <Style Selector="ComboBox.region">
+      <Setter Property="MinHeight" Value="0" /><Setter Property="Padding" Value="8,3" /><Setter Property="FontSize" Value="12" />
+    </Style>
+  </Window.Styles>
+
+  <Border Margin="10" CornerRadius="10" Background="{StaticResource AfFrameBrush}"
+          BorderBrush="{StaticResource AfFrameBorderBrush}" BorderThickness="1" BoxShadow="0 6 22 0 #B0000000">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+      <Border Grid.Row="0" Height="1" Margin="24,0" VerticalAlignment="Top" Background="{StaticResource AfFiligreeBrush}" />
+
+      <!-- Cabeçalho (arrastar) -->
+      <Border Grid.Row="0" Background="Transparent" Padding="12,8,6,4" Cursor="SizeAll"
+              PointerPressed="OnHeaderPointerPressed" PointerMoved="OnPointerMovedDrag" PointerReleased="OnPointerReleasedDrag">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Path Grid.Column="0" Data="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20M12.5,7H11V13L16.2,16.2L17,14.9L12.5,12.2V7Z"
+                Width="15" Height="15" Stretch="Uniform" Fill="{StaticResource AfTitleBrush}" VerticalAlignment="Center" Margin="0,0,7,0" />
+          <TextBlock Grid.Column="1" Text="EVENTOS" FontFamily="{StaticResource AfTitleFont}" FontWeight="Bold" FontSize="13"
+                     LetterSpacing="2" Foreground="{StaticResource AfTitleBrush}" VerticalAlignment="Center" />
+          <Button Grid.Column="2" Classes="close" ToolTip.Tip="Fechar" Click="OnCloseClick" VerticalAlignment="Top">
+            <PathIcon Data="{StaticResource IconClose}" />
+          </Button>
+        </Grid>
+      </Border>
+
+      <!-- Região -->
+      <StackPanel Grid.Row="1" Margin="12,0,12,6" Spacing="3">
+        <TextBlock Text="DATACENTER" Classes="section" />
+        <ComboBox Classes="region" HorizontalAlignment="Stretch" ItemsSource="{Binding Regions}"
+                  SelectedItem="{Binding SelectedRegion}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:RegionOption">
+              <TextBlock Text="{Binding Name}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </StackPanel>
+
+      <Border Grid.Row="2" Height="1" Margin="10,2,10,6" Background="{StaticResource AfFiligreeBrush}" Opacity="0.55" />
+
+      <!-- Conteúdo -->
+      <ScrollViewer Grid.Row="3" Margin="10,0" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="6">
+          <!-- Aviso quando não há relógio do servidor -->
+          <Border IsVisible="{Binding !ServerClockKnown}" CornerRadius="6" Padding="10" Background="#1AE9A23B"
+                  BorderBrush="#55E9A23B" BorderThickness="1">
+            <TextBlock Text="{Binding UnavailableReason}" FontSize="11.5" TextWrapping="Wrap"
+                       Foreground="{StaticResource AfCreamBrush}" />
+          </Border>
+
+          <!-- Agenda pública fora do ar: mostra só o que dá para ler do próprio jogo -->
+          <Border IsVisible="{Binding AgendaOffline}" CornerRadius="6" Padding="10" Background="#14E9C46A"
+                  BorderBrush="#44E9C46A" BorderThickness="1">
+            <TextBlock FontSize="11.5" TextWrapping="Wrap" Foreground="{StaticResource AfCreamDimBrush}"
+                       Text="Agenda de eventos indisponível agora (sem rede ou região não coberta). Mostrando o que dá para ler do próprio jogo." />
+          </Border>
+
+          <!-- ACONTECENDO AGORA -->
+          <StackPanel IsVisible="{Binding HasOnNow}" Spacing="3">
+            <TextBlock Text="ACONTECENDO AGORA" Classes="section" Foreground="#FF6BFFA8" />
+            <ItemsControl ItemsSource="{Binding OnNow}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:EventRowViewModel">
+                  <Border CornerRadius="6" Padding="9,6" Background="#1A29FF6F" BorderBrush="#5529FF6F" BorderThickness="1">
+                    <Grid ColumnDefinitions="3,*,Auto">
+                      <Border Grid.Column="0" Width="3" CornerRadius="2" VerticalAlignment="Stretch"
+                              Background="{Binding Kind, Converter={StaticResource KindBrush}}" />
+                      <StackPanel Grid.Column="1" Margin="8,0">
+                        <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource AfCreamBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Location}" FontSize="10.5" Foreground="{StaticResource AfCreamFaintBrush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Location, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="2" Text="{Binding Countdown}" FontFamily="{StaticResource AfNumFont}" FontSize="12.5"
+                                 FontWeight="Bold" Foreground="#FF6BFFA8" VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+
+          <!-- A SEGUIR -->
+          <StackPanel IsVisible="{Binding HasUpcoming}" Spacing="3">
+            <TextBlock Text="A SEGUIR" Classes="section" />
+            <ItemsControl ItemsSource="{Binding Upcoming}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:EventRowViewModel">
+                  <Border CornerRadius="5" Padding="8,5" Background="#0CFFFFFF">
+                    <Grid ColumnDefinitions="3,*,Auto,Auto">
+                      <Border Grid.Column="0" Width="3" CornerRadius="2" VerticalAlignment="Stretch"
+                              Background="{Binding Kind, Converter={StaticResource KindBrush}}" />
+                      <StackPanel Grid.Column="1" Margin="8,0">
+                        <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AfCreamBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Location}" FontSize="10" Foreground="{StaticResource AfCreamFaintBrush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Location, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="2" Text="{Binding DayTime}" FontFamily="{StaticResource AfNumFont}" FontSize="11.5"
+                                 Foreground="{StaticResource AfCreamDimBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                      <TextBlock Grid.Column="3" Text="{Binding Countdown}" FontFamily="{StaticResource AfNumFont}" FontSize="11.5"
+                                 Foreground="{StaticResource AfGoldBrightBrush}" VerticalAlignment="Center" MinWidth="54" TextAlignment="Right" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+
+          <TextBlock IsVisible="{Binding !HasUpcoming}" Text="Nenhum evento na agenda desta região."
+                     FontSize="11.5" Foreground="{StaticResource AfCreamFaintBrush}" HorizontalAlignment="Center" Margin="0,16"
+                     IsEnabled="{Binding ServerClockKnown}" />
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Rodapé -->
+      <Grid Grid.Row="4" ColumnDefinitions="*,Auto" Margin="12,4,3,4" Height="14">
+        <TextBlock Text="{Binding ClockLabel, StringFormat='Fuso do servidor: {0}'}" FontSize="9.5"
+                   Foreground="{StaticResource AfCreamFaintBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                   IsVisible="{Binding ServerClockKnown}" />
+        <Border Grid.Column="1" Width="14" Height="14" Background="Transparent" Cursor="BottomRightCorner"
+                PointerPressed="OnResizePointerPressed" PointerMoved="OnPointerMovedDrag" PointerReleased="OnPointerReleasedDrag">
+          <Path Data="M10,0 L10,10 L0,10 Z" Width="7" Height="7" Stretch="Uniform" Fill="{StaticResource AfGoldDimBrush}"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,2,2" />
+        </Border>
+      </Grid>
+    </Grid>
+  </Border>
+</Window>

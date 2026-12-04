@@ -1,0 +1,815 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:MyrkgardCompanion.App.ViewModels"
+        xmlns:v="using:MyrkgardCompanion.App.Core.Shared"
+        xmlns:c="using:MyrkgardCompanion.App.Core.Components"
+        x:Class="MyrkgardCompanion.App.Views.DashboardWindow"
+        x:DataType="vm:DashboardViewModel"
+        Title="Myrkgard Companion" Icon="avares://MyrkgardCompanion/Assets/myrkgard.png"
+        Width="1220" Height="780" MinWidth="920" MinHeight="600"
+        CanResize="True" ShowInTaskbar="True"
+        WindowDecorations="None"
+        Background="#FF0B1019"
+        WindowStartupLocation="CenterScreen" FontFamily="{StaticResource AfUiFont}">
+
+  <Window.Resources>
+    <v:PathToBitmapConverter x:Key="PathBitmap" />
+    <v:ClassIconConverter x:Key="ClassIcon" />
+    <v:ClassBarBrushConverter x:Key="ClassBar" />
+    <v:ClassRingBrushConverter x:Key="ClassRing" />
+    <v:EventKindBrushConverter x:Key="KindBrush" />
+    <StreamGeometry x:Key="IconMin">M4,11H20V13H4V11Z</StreamGeometry>
+    <StreamGeometry x:Key="IconMax">M4,4H20V20H4V4M6,6V18H18V6H6Z</StreamGeometry>
+    <StreamGeometry x:Key="IconClose">M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z</StreamGeometry>
+  </Window.Resources>
+
+  <Window.Styles>
+    <Style Selector="Button.nav">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="3,0,0,0" />
+      <Setter Property="BorderBrush" Value="Transparent" /><Setter Property="CornerRadius" Value="0,6,6,0" />
+      <Setter Property="Padding" Value="14,9" /><Setter Property="FontSize" Value="13.5" /><Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Foreground" Value="{StaticResource AfCreamDimBrush}" />
+    </Style>
+    <Style Selector="Button.nav:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="#14E9C46A" /></Style>
+    <Style Selector="Button.nav.on">
+      <Setter Property="BorderBrush" Value="{StaticResource AfGoldBrush}" />
+      <Setter Property="Foreground" Value="{StaticResource AfGoldBrightBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.nav.on /template/ ContentPresenter"><Setter Property="Background" Value="#1CE9C46A" /></Style>
+
+    <Style Selector="Button.winbtn">
+      <Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Width" Value="34" /><Setter Property="Height" Value="28" /><Setter Property="Padding" Value="9,7" />
+      <Setter Property="CornerRadius" Value="4" /><Setter Property="Cursor" Value="Hand" /><Setter Property="Opacity" Value="0.72" />
+    </Style>
+    <Style Selector="Button.winbtn:pointerover"><Setter Property="Opacity" Value="1" /></Style>
+    <Style Selector="Button.winbtn:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="#1FFFFFFF" /></Style>
+    <Style Selector="Button.winbtn.close:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="#CCE23B4E" /></Style>
+    <Style Selector="Button.winbtn PathIcon"><Setter Property="Width" Value="12" /><Setter Property="Height" Value="12" />
+      <Setter Property="Foreground" Value="{StaticResource AfCreamBrush}" /></Style>
+
+    <Style Selector="Border.petrow">
+      <Setter Property="Background" Value="#0CFFFFFF" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="9,7" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Border.petrow:pointerover">
+      <Setter Property="Background" Value="#18E9C46A" />
+    </Style>
+    <Style Selector="Border.petrow.selected">
+      <Setter Property="Background" Value="#24E9C46A" />
+      <Setter Property="BorderBrush" Value="{StaticResource AfGoldBrush}" />
+    </Style>
+  </Window.Styles>
+
+  <Border Background="{StaticResource AfFrameBrush}" BorderBrush="{StaticResource AfFrameBorderBrush}" BorderThickness="1">
+    <Grid RowDefinitions="42,*">
+      <!-- Filete dourado superior -->
+      <Border Grid.Row="0" Height="1" Margin="40,0" VerticalAlignment="Top" Background="{StaticResource AfFiligreeBrush}" />
+
+      <!-- Barra de título desktop (arrastar / duplo clique maximizar / minimizar / maximizar / fechar) -->
+      <Border Grid.Row="0" Background="#40070A10" Padding="14,0,8,0"
+              PointerPressed="OnHeaderPointerPressed">
+        <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto">
+          <Image Grid.Column="0" Source="avares://MyrkgardCompanion/Assets/myrkgard.png"
+                 Width="20" Height="20" VerticalAlignment="Center" Margin="0,0,9,0" />
+          <TextBlock Grid.Column="1" Text="MYRKGARD COMPANION" FontFamily="{StaticResource AfTitleFont}" FontWeight="Bold"
+                     FontSize="13.5" LetterSpacing="2.2" Foreground="{StaticResource AfTitleBrush}" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="10,0,0,0">
+            <TextBlock Text="{Binding Version}" Classes="num" FontSize="11" FontWeight="SemiBold"
+                       Foreground="{StaticResource AfCreamFaintBrush}" VerticalAlignment="Center" />
+            <Border CornerRadius="8" Padding="7,2" VerticalAlignment="Center" BorderThickness="1"
+                    Background="{Binding IsDemo, Converter={x:Static v:BoolGlyph.ModePill}}"
+                    BorderBrush="{Binding IsDemo, Converter={x:Static v:BoolGlyph.ModeStroke}}">
+              <StackPanel Orientation="Horizontal" Spacing="5">
+                <Ellipse Width="6" Height="6" VerticalAlignment="Center" Fill="{Binding IsDemo, Converter={x:Static v:BoolGlyph.ModeDot}}" />
+                <TextBlock Text="{Binding ModeText}" FontSize="10" FontWeight="SemiBold" LetterSpacing="1"
+                           Foreground="{Binding IsDemo, Converter={x:Static v:BoolGlyph.ModeText}}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+          <TextBlock Grid.Column="3" Text="AION 2 · Segunda Tela &amp; Atlas" FontSize="11.5"
+                     HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0"
+                     Foreground="{StaticResource AfCreamFaintBrush}" />
+          <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+            <Button Classes="winbtn" ToolTip.Tip="Minimizar" Click="OnMinimizeClick">
+              <PathIcon Data="{StaticResource IconMin}" />
+            </Button>
+            <Button Classes="winbtn" ToolTip.Tip="Maximizar / Restaurar" Click="OnMaximizeClick">
+              <PathIcon Data="{StaticResource IconMax}" />
+            </Button>
+            <Button Classes="winbtn close" ToolTip.Tip="Minimizar para a bandeja" Click="OnCloseClick">
+              <PathIcon Data="{StaticResource IconClose}" />
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Corpo principal: Sidebar + Área de conteúdo -->
+      <Grid Grid.Row="1" ColumnDefinitions="215,*">
+        <!-- Sidebar esquerda -->
+        <Border Grid.Column="0" Background="#36080B12" BorderBrush="#22E9C46A" BorderThickness="0,1,1,0">
+          <Grid RowDefinitions="*,Auto">
+            <StackPanel Grid.Row="0" Margin="0,12,8,0" Spacing="3">
+              <TextBlock Text="COMBATE" Classes="h" Margin="14,0,0,4" />
+              <Button Classes="nav" Classes.on="{Binding IsStatus}" Content="Início &amp; Ao Vivo" Command="{Binding ShowCommand}" CommandParameter="status" />
+              <Button Classes="nav" Classes.on="{Binding IsFights}" Content="Histórico de Lutas" Command="{Binding ShowCommand}" CommandParameter="fights" />
+              <Button Classes="nav" Classes.on="{Binding IsTraining}" Content="Treino (A/B)" Command="{Binding ShowCommand}" CommandParameter="training" />
+
+              <TextBlock Text="COMPANION" Classes="h" Margin="14,14,0,4" />
+              <Button Classes="nav" Classes.on="{Binding IsPets}" Content="Pets &amp; Mapa" Command="{Binding ShowCommand}" CommandParameter="pets" />
+              <Button Classes="nav" Classes.on="{Binding IsSchedule}" Content="Eventos &amp; Agenda" Command="{Binding ShowCommand}" CommandParameter="schedule" />
+
+              <TextBlock Text="SISTEMA" Classes="h" Margin="14,14,0,4" />
+              <Button Classes="nav" Classes.on="{Binding IsSettings}" Content="Configurações" Command="{Binding ShowCommand}" CommandParameter="settings" />
+              <Button Classes="nav" Classes.on="{Binding IsAbout}" Content="Sobre" Command="{Binding ShowCommand}" CommandParameter="about" />
+            </StackPanel>
+
+            <!-- Controles rápidos do Overlay fixos no rodapé da sidebar -->
+            <Border Grid.Row="1" Margin="10,10,10,12" Padding="10" CornerRadius="8" Background="#0EFFFFFF" BorderBrush="#26E9C46A" BorderThickness="1">
+              <StackPanel Spacing="7">
+                <TextBlock Text="OVERLAY DO JOGO" Classes="h" FontSize="10" />
+                <Button Classes="chip" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        Content="{Binding OverlayToggleText}" Command="{Binding ToggleOverlayCommand}" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                  <Button Grid.Column="0" Classes="chip" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                          Content="Copiar" Command="{Binding CopySummaryCommand}" />
+                  <Button Grid.Column="1" Classes="chip" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                          Content="Zerar" Command="{Binding ResetMeterCommand}" />
+                </Grid>
+                <TextBlock FontSize="10.5" Foreground="{StaticResource AfCreamFaintBrush}" TextTrimming="CharacterEllipsis">
+                  <Run Text="{Binding CaptureState}" />
+                </TextBlock>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Border>
+
+        <!-- Área principal de conteúdo -->
+        <Border Grid.Column="1" BorderBrush="#22E9C46A" BorderThickness="0,1,0,0">
+          <Grid>
+            <!-- ==================== PETS & MAPA (Tela cheia split-screen sem scroll externo) ==================== -->
+            <Grid IsVisible="{Binding IsPets}" ColumnDefinitions="360,*" Margin="16">
+              <!-- Esquerda: lista de pets com busca e filtros -->
+              <Grid Grid.Column="0" RowDefinitions="Auto,Auto,Auto,*" Margin="0,0,14,0">
+                <TextBlock Grid.Row="0" Text="ATLAS DE PETS" Classes="h" Margin="0,0,0,6" />
+                <TextBox Grid.Row="1" Text="{Binding Pets.Search}" PlaceholderText="Buscar pet ou família…" FontSize="12.5" Margin="0,0,0,8" />
+                <StackPanel Grid.Row="2" Spacing="6" Margin="0,0,0,8">
+                  <WrapPanel>
+                    <Button Classes="chip" Classes.boss="{Binding Pets.IsAll}" Margin="0,0,5,5" Content="Todos"
+                            Command="{Binding Pets.SetFilterCommand}" CommandParameter="all" />
+                    <Button Classes="chip" Classes.boss="{Binding Pets.IsMine}" Margin="0,0,5,5" Content="Meus"
+                            Command="{Binding Pets.SetFilterCommand}" CommandParameter="mine" />
+                    <Button Classes="chip" Classes.boss="{Binding Pets.IsMissing}" Margin="0,0,5,5" Content="Faltando"
+                            Command="{Binding Pets.SetFilterCommand}" CommandParameter="missing" />
+                    <Button Classes="chip" Classes.boss="{Binding Pets.IsClose}" Margin="0,0,5,5" Content="Quase lá"
+                            Command="{Binding Pets.SetFilterCommand}" CommandParameter="close" />
+                  </WrapPanel>
+                  <TextBlock Text="{Binding Pets.Summary}" FontSize="11.5" TextWrapping="Wrap" Foreground="{StaticResource AfCreamDimBrush}" />
+                </StackPanel>
+
+                <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
+                  <StackPanel Spacing="5">
+                    <TextBlock IsVisible="{Binding Pets.IsEmpty}" FontSize="12" Foreground="{StaticResource AfCreamFaintBrush}"
+                               Text="Nenhum pet encontrado com esse filtro." Margin="0,8" />
+                    <ItemsControl ItemsSource="{Binding Pets.Rows}">
+                      <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PetRowViewModel">
+                          <Border Classes="petrow" Classes.selected="{Binding IsSelected}" PointerPressed="OnPetRowPressed">
+                            <Grid ColumnDefinitions="34,*,Auto">
+                              <Panel Grid.Column="0" Width="28" Height="28" VerticalAlignment="Center">
+                                <Ellipse Fill="#60000000" Stroke="#44E9C46A" StrokeThickness="1" />
+                                <Image Width="22" Height="22" RenderOptions.BitmapInterpolationMode="HighQuality"
+                                       Source="{Binding IconPath, Converter={StaticResource PathBitmap}}" />
+                              </Panel>
+                              <StackPanel Grid.Column="1" Margin="9,0,6,0" VerticalAlignment="Center" Spacing="1">
+                                <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                           Foreground="{StaticResource AfCreamBrush}" />
+                                <TextBlock Text="{Binding WhereText}" FontSize="10.5" TextTrimming="CharacterEllipsis"
+                                           Foreground="{StaticResource AfCreamFaintBrush}"
+                                           IsVisible="{Binding WhereText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <TextBlock Text="{Binding MapBadge}" FontSize="10" Foreground="{StaticResource AfGoldBrush}"
+                                           IsVisible="{Binding MapBadge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                              </StackPanel>
+                              <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="2">
+                                <TextBlock Text="{Binding LevelText}" Classes="num" FontSize="12" FontWeight="SemiBold"
+                                           Foreground="{StaticResource AfGoldBrightBrush}" />
+                                <TextBlock Text="{Binding SoulsText}" Classes="num" FontSize="10"
+                                           Foreground="{StaticResource AfCreamDimBrush}" />
+                                <ProgressBar Width="46" Height="3" Minimum="0" Maximum="1" Value="{Binding Progress}" CornerRadius="2"
+                                             IsVisible="{Binding Owned}" Foreground="{StaticResource AfGoldBrush}"
+                                             Background="#18FFFFFF" MinWidth="0" MinHeight="0" />
+                              </StackPanel>
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </ScrollViewer>
+              </Grid>
+
+              <!-- Direita: Mapa interativo com controles + barra de detalhes -->
+              <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto">
+                <!-- Barra de mapas + opções de visualização + zoom -->
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+                  <ItemsControl Grid.Column="0" ItemsSource="{Binding Pets.MapTabs}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:PetMapTabViewModel">
+                        <Button Classes="chip" Classes.boss="{Binding IsSelected}" Margin="0,0,6,4" Content="{Binding Name}"
+                                Command="{Binding $parent[ItemsControl].((vm:DashboardViewModel)DataContext).Pets.SelectMapCommand}"
+                                CommandParameter="{Binding}" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top">
+                    <CheckBox IsChecked="{Binding Pets.ShowKibelisks}" Content="Kibelisks" FontSize="11.5" />
+                    <CheckBox IsChecked="{Binding Pets.ShowAllSpawns}" Content="Todos" FontSize="11.5" />
+                    <Button Classes="chip" Content="−" Command="{Binding Pets.ZoomOutCommand}" ToolTip.Tip="Diminuir zoom" />
+                    <Button Classes="chip" Content="100%" Command="{Binding Pets.ResetZoomCommand}" ToolTip.Tip="Resetar zoom" />
+                    <Button Classes="chip" Content="+" Command="{Binding Pets.ZoomInCommand}" ToolTip.Tip="Aumentar zoom" />
+                    <Button Classes="chip" Content="Onde estou" Click="OnGoToPlayerClick"
+                            IsEnabled="{Binding Pets.HasPlayerMarker}"
+                            ToolTip.Tip="Centraliza o mapa na sua posição (atualiza quando você troca de mapa ou usa uma skill)" />
+                  </StackPanel>
+                </Grid>
+
+                <!-- Canvas do mapa interativo -->
+                <Border Grid.Row="1" CornerRadius="8" ClipToBounds="True" BorderBrush="#44E9C46A" BorderThickness="1" Background="#FF090D14">
+                  <c:PetAtlasMapControl x:Name="PetMap"
+                                        Map="{Binding Pets.SelectedMap}"
+                                        SelectedPetId="{Binding Pets.SelectedPetId}"
+                                        ShowKibelisks="{Binding Pets.ShowKibelisks}"
+                                        ShowAllSpawns="{Binding Pets.ShowAllSpawns}"
+                                        ShowPlayer="{Binding Pets.HasPlayerMarker}"
+                                        PlayerU="{Binding Pets.PlayerU}"
+                                        PlayerV="{Binding Pets.PlayerV}"
+                                        PlayerLabel="{Binding Pets.PlayerMarkerHint}"
+                                        Zoom="{Binding Pets.MapZoom, Mode=TwoWay}" />
+                </Border>
+
+                <!-- Rodapé do pet selecionado + teleporte mais próximo -->
+                <Border Grid.Row="2" Margin="0,10,0,0" Classes="card">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Panel Grid.Column="0" Width="34" Height="34" VerticalAlignment="Center" Margin="0,0,10,0">
+                      <Ellipse Fill="#60000000" Stroke="{StaticResource AfGoldBrush}" StrokeThickness="1.2" />
+                      <Image Width="26" Height="26" RenderOptions.BitmapInterpolationMode="HighQuality"
+                             Source="{Binding Pets.SelectedPetIconPath, Converter={StaticResource PathBitmap}}" />
+                    </Panel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                      <TextBlock Text="{Binding Pets.SelectedPetName}" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource AfGoldBrightBrush}" />
+                      <TextBlock Text="{Binding Pets.SelectedPetMeta}" FontSize="11.5" Foreground="{StaticResource AfCreamDimBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Border Grid.Column="2" VerticalAlignment="Center" CornerRadius="6" Padding="9,5" Background="#1C5CE1FF" BorderBrush="#555CE1FF" BorderThickness="1"
+                            IsVisible="{Binding Pets.SelectedPetNearestKibelisk, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                      <TextBlock Text="{Binding Pets.SelectedPetNearestKibelisk}" FontSize="11.5" FontWeight="SemiBold" Foreground="#FF8AEBFF" />
+                    </Border>
+                  </Grid>
+                </Border>
+              </Grid>
+            </Grid>
+
+            <!-- ==================== DEMAIS ABAS (ScrollViewer unificado) ==================== -->
+            <ScrollViewer IsVisible="{Binding !IsPets}" Margin="22,18,22,18" VerticalScrollBarVisibility="Auto">
+              <StackPanel Spacing="14" MaxWidth="980" HorizontalAlignment="Stretch">
+
+                <!-- INÍCIO & AO VIVO -->
+                <StackPanel IsVisible="{Binding IsStatus}" Spacing="14">
+                  <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                    <Border Grid.Column="0" Classes="card">
+                      <StackPanel Spacing="4">
+                        <TextBlock Text="ALVO ATUAL" Classes="h" FontSize="10.5" />
+                        <TextBlock Text="{Binding Overlay.TargetName}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource AfCreamBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Overlay.ElapsedText, StringFormat='Duração: {0}'}" FontSize="11.5" Foreground="{StaticResource AfCreamDimBrush}" />
+                      </StackPanel>
+                    </Border>
+                    <Border Grid.Column="1" Classes="card">
+                      <StackPanel Spacing="4">
+                        <TextBlock Text="TOTAL DO GRUPO" Classes="h" FontSize="10.5" />
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <TextBlock Text="{Binding Overlay.TotalText}" Classes="num" FontSize="22" FontWeight="Bold" Foreground="{StaticResource AfGoldBrightBrush}" />
+                          <TextBlock Text="{Binding Overlay.TotalLabel}" FontSize="12" VerticalAlignment="Bottom" Margin="0,0,0,3" Foreground="{StaticResource AfCreamDimBrush}" />
+                        </StackPanel>
+                      </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Classes="card">
+                      <StackPanel Spacing="4">
+                        <TextBlock Text="CAPTURA &amp; CATÁLOGO" Classes="h" FontSize="10.5" />
+                        <TextBlock Text="{Binding CaptureState}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource AfDpsBrush}" />
+                        <TextBlock FontSize="11" Foreground="{StaticResource AfCreamDimBrush}">
+                          <Run Text="{Binding Packets}" /><Run Text=" pacotes · " /><Run Text="{Binding EventsCount}" /><Run Text=" eventos · " /><Run Text="{Binding SkillCount}" /><Run Text=" skills" />
+                        </TextBlock>
+                      </StackPanel>
+                    </Border>
+                  </Grid>
+
+                  <!-- Sala do Party Finder / Grupo ativo (GS e CP) -->
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Text="{Binding RosterTitle}" Classes="h" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" IsVisible="{Binding HasRoster}" VerticalAlignment="Center">
+                      <TextBlock FontSize="11.5" Foreground="{StaticResource AfCreamDimBrush}">
+                        <Run Text="Média GS: " /><Run Text="{Binding RosterAverageGs}" FontWeight="SemiBold" Foreground="{StaticResource AfCreamBrush}" />
+                      </TextBlock>
+                      <TextBlock FontSize="11.5" Foreground="{StaticResource AfCreamDimBrush}">
+                        <Run Text="Média CP: " /><Run Text="{Binding RosterAverageCp}" FontWeight="Bold" Foreground="{StaticResource AfGoldBrightBrush}" />
+                      </TextBlock>
+                    </StackPanel>
+                  </Grid>
+                  <Border Classes="card">
+                    <StackPanel Spacing="6">
+                      <TextBlock IsVisible="{Binding !HasRoster}" FontSize="12.5" Foreground="{StaticResource AfCreamFaintBrush}"
+                                 Text="Entre em uma sala do Party Finder ou forme um grupo no AION 2 para ver o GS e CP de cada membro." Margin="4,6" />
+                      <Grid IsVisible="{Binding HasRoster}" ColumnDefinitions="26,*,70,84,96,64" Margin="8,0,8,2">
+                        <TextBlock Grid.Column="1" Text="MEMBRO" FontSize="10" LetterSpacing="0.8" Foreground="{StaticResource AfCreamFaintBrush}" Margin="6,0" />
+                        <TextBlock Grid.Column="2" Text="NÍVEL" FontSize="10" LetterSpacing="0.8" TextAlignment="Right" Foreground="{StaticResource AfCreamFaintBrush}" />
+                        <TextBlock Grid.Column="3" Text="GS" FontSize="10" LetterSpacing="0.8" TextAlignment="Right" Foreground="{StaticResource AfCreamFaintBrush}" />
+                        <TextBlock Grid.Column="4" Text="CP" FontSize="10" LetterSpacing="0.8" TextAlignment="Right" Foreground="{StaticResource AfCreamFaintBrush}" />
+                        <TextBlock Grid.Column="5" Text="STATUS" FontSize="10" LetterSpacing="0.8" TextAlignment="Right" Foreground="{StaticResource AfCreamFaintBrush}" IsVisible="{Binding RosterIsRoom}" />
+                      </Grid>
+                      <ItemsControl ItemsSource="{Binding RosterMembers}" IsVisible="{Binding HasRoster}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:RoomMemberRowViewModel">
+                            <Border CornerRadius="5" Padding="8,6" Background="#0CFFFFFF" BorderBrush="#1AE9C46A" BorderThickness="1">
+                              <Grid ColumnDefinitions="26,*,70,84,96,64">
+                                <Panel Grid.Column="0" Width="22" Height="22" VerticalAlignment="Center">
+                                  <Ellipse Fill="#80000000" Stroke="{Binding Job, Converter={StaticResource ClassRing}}" StrokeThickness="1.2" />
+                                  <Image Width="16" Height="16" Source="{Binding Job, Converter={StaticResource ClassIcon}}" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                                </Panel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="8,0,6,0">
+                                  <TextBlock Text="★" FontSize="12" Foreground="{StaticResource AfGoldBrightBrush}" IsVisible="{Binding IsLeader}" VerticalAlignment="Center" ToolTip.Tip="Líder" />
+                                  <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource AfCreamBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                  <TextBlock Text="{Binding LegionText}" FontSize="11" Foreground="{StaticResource AfCreamFaintBrush}" VerticalAlignment="Center" IsVisible="{Binding HasLegion}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="{Binding LevelText}" Classes="num" FontSize="12" Foreground="{StaticResource AfCreamDimBrush}" />
+                                <TextBlock Grid.Column="3" Text="{Binding GearScoreText}" Classes="num" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource AfCreamBrush}" />
+                                <TextBlock Grid.Column="4" Text="{Binding CombatPowerText}" Classes="num" FontSize="14" FontWeight="Bold" Foreground="{StaticResource AfGoldBrightBrush}" />
+                                <StackPanel Grid.Column="5" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="5" IsVisible="{Binding ShowReady}">
+                                  <Ellipse Width="7" Height="7" Fill="#FF4EE38A" IsVisible="{Binding IsReady}" />
+                                  <TextBlock Text="Pronto" FontSize="11" FontWeight="SemiBold" Foreground="#FF6BFFA8" IsVisible="{Binding IsReady}" />
+                                  <TextBlock Text="…" FontSize="11" Foreground="{StaticResource AfCreamFaintBrush}" IsVisible="{Binding !IsReady}" />
+                                </StackPanel>
+                              </Grid>
+                            </Border>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </Border>
+
+                  <!-- Tabela ao vivo espelhada na segunda tela -->
+                  <TextBlock Text="COMBATE AO VIVO" Classes="h" />
+                  <Border Classes="card">
+                    <StackPanel Spacing="6">
+                      <TextBlock IsVisible="{Binding !Overlay.HasRows}" FontSize="12.5" Foreground="{StaticResource AfCreamFaintBrush}"
+                                 Text="Aguardando eventos de combate…" Margin="4,8" />
+                      <ItemsControl ItemsSource="{Binding Overlay.Rows}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:PlayerRowViewModel">
+                            <Border CornerRadius="5" Height="30" Background="#0CFFFFFF" ClipToBounds="True" ToolTip.Tip="{Binding PowerTooltip}">
+                              <Grid>
+                                <ProgressBar Minimum="0" Maximum="1" Value="{Binding BarFraction}" MinWidth="0" MinHeight="0"
+                                             Background="Transparent" BorderThickness="0" CornerRadius="4"
+                                             Foreground="{Binding Job, Converter={StaticResource ClassBar}}" />
+                                <Grid ColumnDefinitions="24,26,*,Auto,90,90,64" Margin="8,0">
+                                  <TextBlock Grid.Column="0" Text="{Binding Rank}" Classes="num" FontSize="12" Foreground="{StaticResource AfCreamFaintBrush}" />
+                                  <Panel Grid.Column="1" Width="20" Height="20" VerticalAlignment="Center">
+                                    <Ellipse Fill="#80000000" Stroke="{Binding Job, Converter={StaticResource ClassRing}}" StrokeThickness="1" />
+                                    <Image Width="15" Height="15" Source="{Binding Job, Converter={StaticResource ClassIcon}}" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                                  </Panel>
+                                  <TextBlock Grid.Column="2" Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource AfCreamBrush}" VerticalAlignment="Center" Margin="6,0" />
+                                  <Border Grid.Column="3" CornerRadius="4" Padding="6,1" Margin="0,0,8,0" VerticalAlignment="Center"
+                                          Background="#44090D16" BorderBrush="#44E9C46A" BorderThickness="1" IsVisible="{Binding HasPower}">
+                                    <TextBlock Text="{Binding PowerText}" Classes="num" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AfGoldBrightBrush}" />
+                                  </Border>
+                                  <TextBlock Grid.Column="4" Text="{Binding DpsText}" Classes="num" FontSize="14" FontWeight="Bold" Foreground="{StaticResource AfCreamBrush}" />
+                                  <TextBlock Grid.Column="5" Text="{Binding DamageText}" Classes="num" FontSize="12" Foreground="{StaticResource AfCreamDimBrush}" />
+                                  <TextBlock Grid.Column="6" Text="{Binding ShareText}" Classes="num" FontSize="12" Foreground="{StaticResource AfGoldBrightBrush}" />
+                                </Grid>
+                              </Grid>
+                            </Border>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </Border>
+
+                  <TextBlock Text="INTERFACES DE REDE" Classes="h" />
+                  <Border Classes="card">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Classes="lbl" Text="Interfaces monitoradas (libpcap/Npcap)" />
+                      <TextBlock Grid.Column="1" Classes="val" Text="{Binding Devices}" />
+                    </Grid>
+                  </Border>
+                </StackPanel>
+
+                <!-- HISTÓRICO DE LUTAS -->
+                <StackPanel IsVisible="{Binding IsFights}" Spacing="12">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBox Grid.Column="0" Text="{Binding Fights.Search}" PlaceholderText="Filtrar por chefe ou jogador…" FontSize="12.5" Margin="0,0,10,0" />
+                    <Button Grid.Column="1" Classes="chip" Content="Salvar luta atual" Command="{Binding Fights.SaveCurrentCommand}" />
+                  </Grid>
+                  <TextBlock Text="{Binding Fights.Feedback}" FontSize="12" Foreground="{StaticResource AfGoldBrightBrush}"
+                             IsVisible="{Binding Fights.Feedback, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                  <StackPanel IsVisible="{Binding Fights.HasPersonalBests}" Spacing="6">
+                    <TextBlock Text="RECORDES PESSOAIS (PB)" Classes="h" />
+                    <ItemsControl ItemsSource="{Binding Fights.PersonalBests}">
+                      <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="5" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PersonalBestRowViewModel">
+                          <Border CornerRadius="6" Padding="12,8" Background="#16E9C46A" BorderBrush="#44E9C46A" BorderThickness="1">
+                            <Grid ColumnDefinitions="*,Auto,Auto">
+                              <StackPanel Grid.Column="0">
+                                <TextBlock Text="{Binding TargetName}" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource AfGoldBrightBrush}" />
+                                <TextBlock Text="{Binding Job}" FontSize="11" Foreground="{StaticResource AfCreamDimBrush}" />
+                              </StackPanel>
+                              <TextBlock Grid.Column="1" Text="{Binding DurationText}" Classes="num" FontSize="12"
+                                         Foreground="{StaticResource AfCreamDimBrush}" Margin="0,0,14,0" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="2" Text="{Binding BestDpsText, StringFormat='{}{0} DPS'}" Classes="num"
+                                         FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource AfDpsBrush}" VerticalAlignment="Center" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+
+                  <TextBlock Text="HISTÓRICO DE LUTAS" Classes="h" />
+                  <TextBlock IsVisible="{Binding !Fights.HasFights}" FontSize="12.5" Foreground="{StaticResource AfCreamFaintBrush}"
+                             Text="Nenhuma luta salva ainda. As lutas são gravadas automaticamente ao encerrar combate, ao zerar o medidor ou clicando em 'Salvar luta atual'."
+                             TextWrapping="Wrap" />
+
+                  <ItemsControl ItemsSource="{Binding Fights.Fights}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:FightRowViewModel">
+                        <Border Classes="card">
+                          <StackPanel Spacing="5">
+                            <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                              <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{Binding TargetName}" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource AfCreamBrush}" />
+                                <Border IsVisible="{Binding IsNewPersonalBest}" CornerRadius="4" Padding="6,1" Background="#33E9C46A">
+                                  <TextBlock Text="PB" FontSize="10" FontWeight="Bold" Foreground="{StaticResource AfGoldBrightBrush}" />
+                                </Border>
+                              </StackPanel>
+                              <TextBlock Grid.Column="1" Text="{Binding DateText}" FontSize="11" Foreground="{StaticResource AfCreamFaintBrush}"
+                                         VerticalAlignment="Center" Margin="0,0,10,0" />
+                              <Button Grid.Column="2" Classes="chip" Content="Copiar" Margin="0,0,6,0"
+                                      Command="{Binding $parent[ItemsControl].((vm:DashboardViewModel)DataContext).Fights.CopyFightCommand}"
+                                      CommandParameter="{Binding}" />
+                              <Button Grid.Column="3" Classes="chrome" ToolTip.Tip="Remover"
+                                      Command="{Binding $parent[ItemsControl].((vm:DashboardViewModel)DataContext).Fights.DeleteFightCommand}"
+                                      CommandParameter="{Binding}">
+                                <PathIcon Data="{StaticResource IconClose}" />
+                              </Button>
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto">
+                              <TextBlock Grid.Column="0" Text="{Binding PlayersSummary}" FontSize="11.5" Foreground="{StaticResource AfCreamDimBrush}"
+                                         TextTrimming="CharacterEllipsis" />
+                              <TextBlock Grid.Column="1" Classes="num" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AfGoldBrightBrush}">
+                                <Run Text="{Binding GroupDpsText}" /><Run Text=" DPS · " /><Run Text="{Binding DurationText}" />
+                              </TextBlock>
+                            </Grid>
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+
+                <!-- TREINO A/B -->
+                <StackPanel IsVisible="{Binding IsTraining}" Spacing="12">
+                  <TextBlock Text="SESSÃO DE TREINO (DUMMY)" Classes="h" />
+                  <Border Classes="card">
+                    <StackPanel Spacing="10">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBox Grid.Column="0" Text="{Binding Training.RunLabel}" PlaceholderText="Rótulo da build (ex.: Build Fogo + Stigma B)" FontSize="12.5" Margin="0,0,14,0" />
+                        <TextBlock Grid.Column="1" Text="{Binding Training.TimerText}" Classes="num" FontSize="24" FontWeight="Bold"
+                                   Foreground="{StaticResource AfGoldBrightBrush}" VerticalAlignment="Center" />
+                      </Grid>
+                      <WrapPanel>
+                        <Button Classes="chip" Classes.boss="{Binding Training.IsDur30}" Margin="0,0,6,6" Content="30s" Command="{Binding Training.SelectDurationCommand}" CommandParameter="30" />
+                        <Button Classes="chip" Classes.boss="{Binding Training.IsDur60}" Margin="0,0,6,6" Content="1m" Command="{Binding Training.SelectDurationCommand}" CommandParameter="60" />
+                        <Button Classes="chip" Classes.boss="{Binding Training.IsDur120}" Margin="0,0,6,6" Content="2m" Command="{Binding Training.SelectDurationCommand}" CommandParameter="120" />
+                        <Button Classes="chip" Classes.boss="{Binding Training.IsDur180}" Margin="0,0,6,6" Content="3m" Command="{Binding Training.SelectDurationCommand}" CommandParameter="180" />
+                        <Button Classes="chip" Classes.boss="{Binding Training.IsDur300}" Margin="0,0,6,6" Content="5m" Command="{Binding Training.SelectDurationCommand}" CommandParameter="300" />
+                        <Button Classes="chip" Classes.boss="{Binding Training.IsDurFree}" Margin="0,0,6,6" Content="∞ Livre" Command="{Binding Training.SelectDurationCommand}" CommandParameter="0" />
+                      </WrapPanel>
+                      <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Button Classes="chip" Content="Iniciar treino" IsVisible="{Binding !Training.IsRunning}" Command="{Binding Training.StartTrainingCommand}" />
+                        <Button Classes="chip" Classes.boss="True" Content="Parar e salvar" IsVisible="{Binding Training.IsRunning}" Command="{Binding Training.StopTrainingCommand}" />
+                        <TextBlock Text="{Binding Training.StatusText}" FontSize="12" Foreground="{StaticResource AfCreamDimBrush}" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+
+                  <TextBlock Text="COMPARAÇÃO A / B" Classes="h" />
+                  <Border Classes="card" IsVisible="{Binding Training.HasRuns}">
+                    <StackPanel Spacing="10">
+                      <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="4">
+                          <TextBlock Classes="lbl" Text="Sessão A (base)" />
+                          <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Training.Runs}" SelectedItem="{Binding Training.SelectedRunA}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="4">
+                          <TextBlock Classes="lbl" Text="Sessão B (teste)" />
+                          <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Training.Runs}" SelectedItem="{Binding Training.SelectedRunB}" />
+                        </StackPanel>
+                      </Grid>
+
+                      <StackPanel IsVisible="{Binding Training.HasComparison}" Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                          <TextBlock Grid.Column="0" Text="{Binding Training.ComparisonSummary}" FontSize="12" Foreground="{StaticResource AfCreamDimBrush}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" Text="{Binding Training.ComparisonDeltaText}" Classes="num" FontSize="16" FontWeight="Bold"
+                                     Foreground="{Binding Training.ComparisonPositive, Converter={x:Static v:BoolGlyph.DeltaBrush}}" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Training.SkillDeltas}">
+                          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:TrainingSkillDeltaRow">
+                              <Grid ColumnDefinitions="*,75,75,115">
+                                <TextBlock Grid.Column="0" Text="{Binding SkillName}" FontSize="12" Foreground="{StaticResource AfCreamBrush}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="1" Text="{Binding DpsAText}" Classes="num" FontSize="11.5" Foreground="{StaticResource AfCreamDimBrush}" />
+                                <TextBlock Grid.Column="2" Text="{Binding DpsBText}" Classes="num" FontSize="11.5" Foreground="{StaticResource AfCreamBrush}" />
+                                <TextBlock Grid.Column="3" Text="{Binding DeltaText}" Classes="num" FontSize="11.5" FontWeight="SemiBold"
+                                           Foreground="{Binding IsPositive, Converter={x:Static v:BoolGlyph.DeltaBrush}}" />
+                              </Grid>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+                  <TextBlock IsVisible="{Binding !Training.HasRuns}" FontSize="12.5" Foreground="{StaticResource AfCreamFaintBrush}"
+                             Text="Grave pelo menos duas sessões de treino para comparar o ganho de DPS por skill." TextWrapping="Wrap" />
+                </StackPanel>
+
+                <!-- EVENTOS & AGENDA (Timers ao vivo à esquerda + Agenda personalizada à direita) -->
+                <Grid IsVisible="{Binding IsSchedule}" ColumnDefinitions="*,*" ColumnSpacing="16">
+                  <StackPanel Grid.Column="0" Spacing="10">
+                    <TextBlock Text="TIMERS DO SERVIDOR (MYRKGARD-AION2)" Classes="h" />
+                    <Border Classes="card">
+                      <StackPanel Spacing="8">
+                        <TextBlock Text="{Binding Events.ClockLabel}" FontSize="11.5" Foreground="{StaticResource AfGoldBrush}"
+                                   IsVisible="{Binding Events.ClockLabel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <StackPanel IsVisible="{Binding Events.HasOnNow}" Spacing="4">
+                          <TextBlock Text="ACONTECENDO AGORA" FontSize="10.5" FontWeight="Bold" Foreground="#FF6BFFA8" />
+                          <ItemsControl ItemsSource="{Binding Events.OnNow}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="vm:EventRowViewModel">
+                                <Border CornerRadius="5" Padding="8,5" Background="#1A29FF6F" BorderBrush="#4429FF6F" BorderThickness="1">
+                                  <Grid ColumnDefinitions="3,*,Auto">
+                                    <Border Grid.Column="0" Width="3" CornerRadius="2" Background="{Binding Kind, Converter={StaticResource KindBrush}}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="8,0" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AfCreamBrush}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Countdown}" Classes="num" FontSize="12" FontWeight="Bold" Foreground="#FF6BFFA8" />
+                                  </Grid>
+                                </Border>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </StackPanel>
+                        <TextBlock Text="PRÓXIMOS EVENTOS" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource AfCreamFaintBrush}" Margin="0,4,0,0" />
+                        <ItemsControl ItemsSource="{Binding Events.Upcoming}">
+                          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:EventRowViewModel">
+                              <Border CornerRadius="5" Padding="8,5" Background="#0CFFFFFF">
+                                <Grid ColumnDefinitions="3,*,Auto,Auto">
+                                  <Border Grid.Column="0" Width="3" CornerRadius="2" Background="{Binding Kind, Converter={StaticResource KindBrush}}" />
+                                  <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="8,0" FontSize="12" Foreground="{StaticResource AfCreamBrush}" TextTrimming="CharacterEllipsis" />
+                                  <TextBlock Grid.Column="2" Text="{Binding DayTime}" Classes="num" FontSize="11" Foreground="{StaticResource AfCreamDimBrush}" Margin="0,0,8,0" />
+                                  <TextBlock Grid.Column="3" Text="{Binding Countdown}" Classes="num" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource AfGoldBrightBrush}" />
+                                </Grid>
+                              </Border>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
+
+                  <StackPanel Grid.Column="1" Spacing="10">
+                    <TextBlock Text="MINHA AGENDA PERSONALIZADA" Classes="h" />
+                    <WrapPanel>
+                      <Button Classes="chip" Margin="0,0,6,6" Content="+ Festival Shugo" Command="{Binding Schedule.AddCommand}" CommandParameter="shugo" />
+                      <Button Classes="chip" Margin="0,0,6,6" Content="+ Chefe do Abismo" Command="{Binding Schedule.AddCommand}" CommandParameter="abyss" />
+                      <Button Classes="chip" Margin="0,0,6,6" Content="+ Cubo oculto" Command="{Binding Schedule.AddCommand}" CommandParameter="cube" />
+                      <Button Classes="chip" Margin="0,0,6,6" Content="+ Cerco" Command="{Binding Schedule.AddCommand}" CommandParameter="siege" />
+                      <Button Classes="chip" Margin="0,0,6,6" Content="+ Outro" Command="{Binding Schedule.AddCommand}" CommandParameter="custom" />
+                    </WrapPanel>
+                    <TextBlock IsVisible="{Binding !Schedule.HasRows}" FontSize="12" TextWrapping="Wrap"
+                               Foreground="{StaticResource AfCreamDimBrush}"
+                               Text="Adicione alertas personalizados nos horários locais — o overlay avisa antes de cada evento." />
+                    <ItemsControl ItemsSource="{Binding Schedule.Rows}">
+                      <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ScheduleRowViewModel">
+                          <Border Classes="card">
+                            <StackPanel Spacing="7">
+                              <Grid ColumnDefinitions="Auto,*,Auto">
+                                <CheckBox IsChecked="{Binding Enabled}" VerticalAlignment="Center" />
+                                <TextBox Grid.Column="1" Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Margin="2,0,8,0" />
+                                <Button Grid.Column="2" Classes="chrome" ToolTip.Tip="Remover"
+                                        Command="{Binding $parent[ItemsControl].((vm:DashboardViewModel)DataContext).Schedule.RemoveCommand}"
+                                        CommandParameter="{Binding}">
+                                  <PathIcon Data="{StaticResource IconClose}" />
+                                </Button>
+                              </Grid>
+                              <Grid ColumnDefinitions="Auto,*,Auto,70">
+                                <TextBlock Classes="lbl" Text="Horários" VerticalAlignment="Center" />
+                                <TextBox Grid.Column="1" Text="{Binding Times}" Margin="8,0" FontSize="12.5" PlaceholderText="22:00, 02:00" />
+                                <TextBlock Grid.Column="2" Classes="lbl" Text="Avisar" VerticalAlignment="Center" />
+                                <NumericUpDown Grid.Column="3" Value="{Binding LeadMinutes}" Minimum="1" Maximum="180" Increment="5" FormatString="0" Margin="6,0,0,0" ShowButtonSpinner="False" />
+                              </Grid>
+                              <TextBlock Text="{Binding NextText}" FontSize="11" Foreground="{StaticResource AfGoldBrightBrush}" />
+                            </StackPanel>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Grid>
+
+                <!-- CONFIGURAÇÕES -->
+                <StackPanel IsVisible="{Binding IsSettings}" Spacing="12">
+                  <TextBlock Text="MEDIDOR" Classes="h" />
+                  <Border Classes="card">
+                    <StackPanel Spacing="10">
+                      <CheckBox IsChecked="{Binding MeterConfirmedPlayersOnly}" Content="Listar só jogadores identificados pelo jogo"
+                                Foreground="{StaticResource AfCreamBrush}" FontSize="12.5"
+                                ToolTip.Tip="Tira as linhas &quot;#1234&quot;: invocações alheias, NPCs aliados e gente de quem o jogo nunca enviou a identidade" />
+                      <CheckBox IsChecked="{Binding MeterMyFightsOnly}" Content="Medir só as lutas das quais eu participo"
+                                Foreground="{StaticResource AfCreamBrush}" FontSize="12.5"
+                                ToolTip.Tip="Ignora os combates de outras pessoas ao seu redor. Precisa que o jogo já tenha dito quem é você (login ou troca de mapa)" />
+                      <StackPanel Spacing="4">
+                        <TextBlock Classes="lbl" Text="Selo de GS / CP nas linhas do medidor" />
+                        <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding PowerDisplayOptions}" SelectedItem="{Binding SelectedPowerDisplay}">
+                          <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PowerDisplayOption"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                          </ComboBox.ItemTemplate>
+                        </ComboBox>
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+
+                  <TextBlock Text="OVERLAY DO JOGO" Classes="h" />
+                  <Border Classes="card">
+                    <StackPanel Spacing="12">
+                      <StackPanel Spacing="4">
+                        <TextBlock Classes="lbl" Text="Quando mostrar" />
+                        <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Appearances}" SelectedItem="{Binding SelectedAppearance}">
+                          <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:OverlayAppearanceOption"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                          </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Classes="lbl" Opacity="0.75" TextWrapping="Wrap" Text="{Binding AppearanceHint}" />
+                      </StackPanel>
+
+                      <Grid ColumnDefinitions="*,Auto,60" IsEnabled="{Binding HideDelayApplies}">
+                        <TextBlock Classes="lbl" Text="Sumir depois do combate"
+                                   ToolTip.Tip="Quanto tempo o overlay continua na tela depois do último dano" />
+                        <Slider Grid.Column="1" Width="180" Minimum="3" Maximum="120" TickFrequency="1" IsSnapToTickEnabled="True"
+                                Value="{Binding OverlayHideDelaySeconds}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Classes="val" TextAlignment="Right">
+                          <Run Text="{Binding OverlayHideDelaySeconds}" /><Run Text=" s" />
+                        </TextBlock>
+                      </Grid>
+
+                      <Grid ColumnDefinitions="*,Auto,60">
+                        <TextBlock Classes="lbl" Text="Transparência do overlay" />
+                        <Slider Grid.Column="1" Width="180" Minimum="30" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                                Value="{Binding OpacityPercent}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Classes="val" TextAlignment="Right">
+                          <Run Text="{Binding OpacityPercent}" /><Run Text="%" />
+                        </TextBlock>
+                      </Grid>
+
+                      <Grid ColumnDefinitions="*,Auto,60">
+                        <TextBlock Classes="lbl" Text="Limite de linhas"
+                                   ToolTip.Tip="0 deixa o overlay mostrar quantas linhas couberem na altura da janela" />
+                        <Slider Grid.Column="1" Width="180" Minimum="0" Maximum="24" TickFrequency="1" IsSnapToTickEnabled="True"
+                                Value="{Binding OverlayMaxRows}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Classes="val" TextAlignment="Right" FontSize="10.5"
+                                   Text="{Binding OverlayMaxRowsText}" />
+                      </Grid>
+
+                      <CheckBox IsChecked="{Binding ShowRoomInOverlay}" Content="Mostrar GS / CP no overlay ao entrar em uma sala"
+                                Foreground="{StaticResource AfCreamBrush}" FontSize="12.5"
+                                ToolTip.Tip="Exibe automaticamente o painel com Gear Score, Poder de Combate e status Pronto de cada membro ao entrar em uma sala do Party Finder" />
+
+                      <CheckBox IsChecked="{Binding OverlayLocked}" Content="Travar o overlay (clique atravessa para o jogo)"
+                                Foreground="{StaticResource AfCreamBrush}" FontSize="12.5"
+                                ToolTip.Tip="Travado, só o cadeado continua clicável; o resto do clique vai para o jogo" />
+
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="lbl" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   Text="Perdeu o overlay fora da tela? Volte ao tamanho e à posição padrão." />
+                        <Button Grid.Column="1" Classes="chip" Content="Reposicionar" Command="{Binding ResetOverlayBoundsCommand}" />
+                      </Grid>
+
+                      <TextBlock Classes="lbl" TextWrapping="Wrap" Opacity="0.75"
+                                 Text="Em qualquer modo o overlay só aparece com o AION 2 em foco e some no Alt+Tab. Esta janela continua visível (ex.: na segunda tela)." />
+                    </StackPanel>
+                  </Border>
+
+                  <TextBlock Text="EVENTOS" Classes="h" />
+                  <Border Classes="card">
+                    <StackPanel Spacing="10">
+                      <StackPanel Spacing="4">
+                        <TextBlock Classes="lbl" Text="Datacenter (define o fuso dos horários)" />
+                        <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Regions}" SelectedItem="{Binding SelectedRegion}">
+                          <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RegionOption"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                          </ComboBox.ItemTemplate>
+                        </ComboBox>
+                      </StackPanel>
+                      <CheckBox IsChecked="{Binding RiftAlertEnabled}" Content="Avisar antes da Fenda Espaço-Temporal"
+                                Foreground="{StaticResource AfCreamBrush}" FontSize="12.5" />
+                      <Grid ColumnDefinitions="*,Auto,60" IsEnabled="{Binding RiftAlertEnabled}">
+                        <TextBlock Classes="lbl" Text="Antecedência do aviso" />
+                        <Slider Grid.Column="1" Width="180" Minimum="1" Maximum="60" TickFrequency="1" IsSnapToTickEnabled="True"
+                                Value="{Binding RiftAlertMinutes}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Classes="val" TextAlignment="Right">
+                          <Run Text="{Binding RiftAlertMinutes}" /><Run Text=" min" />
+                        </TextBlock>
+                      </Grid>
+                    </StackPanel>
+                  </Border>
+
+                  <TextBlock Text="IDIOMA" Classes="h" />
+                  <Border Classes="card">
+                    <StackPanel Spacing="4">
+                      <TextBlock Classes="lbl" Text="Nomes de skills, monstros e pets" />
+                      <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}">
+                        <ComboBox.ItemTemplate>
+                          <DataTemplate x:DataType="vm:LanguageOption"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                        </ComboBox.ItemTemplate>
+                      </ComboBox>
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+
+                <!-- SOBRE -->
+                <StackPanel IsVisible="{Binding IsAbout}" Spacing="12">
+                  <TextBlock Text="SOBRE O MYRKGARD COMPANION" Classes="h" />
+                  <Border Classes="card">
+                    <StackPanel Spacing="8">
+                      <TextBlock FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{StaticResource AfCreamBrush}"
+                                 Text="Companion multiplataforma 100% próprio para AION 2." />
+                      <TextBlock FontSize="12.5" TextWrapping="Wrap" Foreground="{StaticResource AfCreamDimBrush}"
+                                 Text="Reúne medidor de DPS/cura em tempo real, histórico local em SQLite com Recordes Pessoais (PB), modo treino com comparação A/B, Atlas de Pets com mapa interativo de spawns e Kibelisks, guia de chefe com timer de enrage e agenda integrada ao Myrkgard-Aion2." />
+                      <TextBlock FontSize="12.5" TextWrapping="Wrap" Foreground="{StaticResource AfCreamDimBrush}"
+                                 Text="Opera exclusivamente por captura passiva de rede (libpcap no Linux, Npcap no Windows): não injeta código, não lê memória e não modifica arquivos do jogo." />
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="lbl" Text="Versão instalada" />
+                        <TextBlock Grid.Column="1" Classes="val" Text="{Binding Version}" />
+                      </Grid>
+                      <Grid ColumnDefinitions="*,Auto,Auto">
+                        <TextBlock Classes="lbl" Text="Release no GitHub" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Classes="val" Text="{Binding ReleaseStatusText}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <Button Grid.Column="2" Classes="chip" Classes.boss="{Binding HasUpdateAvailable}"
+                                Content="{Binding ReleaseActionText}" Click="OnOpenReleasesClick" />
+                      </Grid>
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="lbl" Text="Plataforma" />
+                        <TextBlock Grid.Column="1" Classes="val" Text="{Binding Platform}" />
+                      </Grid>
+                      <Border Height="1" Background="#22E9C46A" Margin="0,2" />
+                      <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource AfCreamFaintBrush}"
+                                 Text="Fontes Cinzel, Barlow Semi Condensed e Saira Condensed sob a licença SIL Open Font. Projeto independente, sem relação com a NCSoft." />
+                      <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,2,0,0">
+                        <TextBlock FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center"
+                                   Foreground="{StaticResource AfGoldBrightBrush}"
+                                   Text="Powered by Thiago Luciano" />
+                        <Button Click="OnAuthorGitHubClick" Cursor="Hand" Background="Transparent" BorderThickness="0"
+                                Padding="4" MinWidth="0" MinHeight="0" CornerRadius="4" VerticalAlignment="Center"
+                                ToolTip.Tip="https://github.com/tlsilva89">
+                          <Path Data="M12,2A10,10 0 0,0 2,12C2,16.42 4.87,20.17 8.84,21.5C9.34,21.58 9.5,21.27 9.5,21C9.5,20.77 9.5,20.14 9.5,19.31C6.73,19.91 6.14,17.97 6.14,17.97C5.68,16.81 5.03,16.5 5.03,16.5C4.12,15.88 5.1,15.9 5.1,15.9C6.1,15.97 6.63,16.93 6.63,16.93C7.5,18.45 8.97,18 9.54,17.76C9.63,17.11 9.89,16.67 10.17,16.42C7.95,16.17 5.62,15.31 5.62,11.5C5.62,10.39 6,9.5 6.65,8.79C6.55,8.54 6.2,7.5 6.75,6.15C6.75,6.15 7.59,5.88 9.5,7.17C10.29,6.95 11.15,6.84 12,6.84C12.85,6.84 13.71,6.95 14.5,7.17C16.41,5.88 17.25,6.15 17.25,6.15C17.8,7.5 17.45,8.54 17.35,8.79C18,9.5 18.38,10.39 18.38,11.5C18.38,15.32 16.04,16.16 13.81,16.41C14.17,16.72 14.5,17.33 14.5,18.26C14.5,19.6 14.5,20.68 14.5,21C14.5,21.27 14.66,21.59 15.17,21.5C19.14,20.16 22,16.42 22,12A10,10 0 0,0 12,2Z"
+                                Width="15" Height="15" Stretch="Uniform"
+                                Fill="{StaticResource AfGoldBrightBrush}" />
+                        </Button>
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+
+              </StackPanel>
+            </ScrollViewer>
+          </Grid>
+        </Border>
+      </Grid>
+    </Grid>
+  </Border>
+</Window>

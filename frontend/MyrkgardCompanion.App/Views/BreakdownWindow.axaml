@@ -1,0 +1,230 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:MyrkgardCompanion.App.ViewModels"
+        xmlns:v="using:MyrkgardCompanion.App.Core.Shared"
+        x:Class="MyrkgardCompanion.App.Views.BreakdownWindow"
+        x:DataType="vm:BreakdownViewModel"
+        Title="Myrkgard — Detalhamento"
+        Icon="avares://MyrkgardCompanion/Assets/myrkgard.png"
+        Width="390" Height="380" MinWidth="320" MinHeight="200"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        CanResize="True"
+        WindowDecorations="None"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        WindowStartupLocation="Manual"
+        FontFamily="{StaticResource AfUiFont}">
+  <!-- Porta do BreakdownWindow original (1680 linhas): núcleo — resumo do jogador + tabela de skills ao vivo -->
+
+  <Window.Resources>
+    <v:ClassIconConverter x:Key="ClassIcon" />
+    <v:ClassRingBrushConverter x:Key="ClassRing" />
+    <v:PathToBitmapConverter x:Key="PathBitmap" />
+    <StreamGeometry x:Key="IconClose">M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z</StreamGeometry>
+    <LinearGradientBrush x:Key="SkillBar" StartPoint="0%,0%" EndPoint="100%,0%">
+      <GradientStop Offset="0" Color="#66E9C46A" />
+      <GradientStop Offset="1" Color="#14E9C46A" />
+    </LinearGradientBrush>
+  </Window.Resources>
+
+  <Window.Styles>
+    <Style Selector="TextBlock.num">
+      <Setter Property="FontFamily" Value="{StaticResource AfNumFont}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextAlignment" Value="Right" />
+    </Style>
+    <Style Selector="TextBlock.head">
+      <Setter Property="FontSize" Value="9.5" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="1" />
+      <Setter Property="Foreground" Value="{StaticResource AfCreamFaintBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextAlignment" Value="Right" />
+    </Style>
+    <Style Selector="StackPanel.stat TextBlock.label">
+      <Setter Property="FontSize" Value="9" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="1" />
+      <Setter Property="Foreground" Value="{StaticResource AfCreamFaintBrush}" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.stat TextBlock.value">
+      <Setter Property="FontFamily" Value="{StaticResource AfNumFont}" />
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="{StaticResource AfCreamBrush}" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ProgressBar.bar">
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Height" Value="24" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Minimum" Value="0" />
+      <Setter Property="Maximum" Value="1" />
+      <Setter Property="Foreground" Value="{StaticResource SkillBar}" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Value" Duration="0:0:0.35" Easing="CubicEaseOut" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Button.close">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="4" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Width" Value="22" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Opacity" Value="0.6" />
+    </Style>
+    <Style Selector="Button.close:pointerover">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Button.close:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#26E9C46A" />
+    </Style>
+    <Style Selector="Button.close PathIcon">
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="12" />
+      <Setter Property="Foreground" Value="{StaticResource AfGoldBrightBrush}" />
+    </Style>
+    <Style Selector="Border.skill:pointerover">
+      <Setter Property="Background" Value="#14FFFFFF" />
+    </Style>
+  </Window.Styles>
+
+  <Border Margin="10" CornerRadius="10"
+          Background="{StaticResource AfFrameBrush}"
+          BorderBrush="{StaticResource AfFrameBorderBrush}" BorderThickness="1"
+          BoxShadow="0 6 22 0 #B0000000">
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto">
+      <Border Grid.Row="0" Height="1" Margin="24,0" VerticalAlignment="Top" Background="{StaticResource AfFiligreeBrush}" />
+
+      <!-- Cabeçalho: classe + nome (arrastar por aqui) -->
+      <Border Grid.Row="0" Background="Transparent" Padding="12,8,6,2" Cursor="SizeAll"
+              PointerPressed="OnHeaderPointerPressed" PointerMoved="OnPointerMovedDrag" PointerReleased="OnPointerReleasedDrag">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Panel Width="24" Height="24" VerticalAlignment="Center">
+            <Ellipse Fill="#80000000" Stroke="{Binding Job, Converter={StaticResource ClassRing}}" StrokeThickness="1.2" />
+            <Image Width="17" Height="17" Source="{Binding Job, Converter={StaticResource ClassIcon}}"
+                   RenderOptions.BitmapInterpolationMode="HighQuality" />
+          </Panel>
+          <StackPanel Grid.Column="1" Margin="8,0" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Name}" FontFamily="{StaticResource AfTitleFont}" FontWeight="Bold" FontSize="13.5"
+                       LetterSpacing="0.6" Foreground="{StaticResource AfTitleBrush}" TextTrimming="CharacterEllipsis" />
+            <TextBlock FontSize="10.5" Foreground="{StaticResource AfCreamFaintBrush}" TextTrimming="CharacterEllipsis">
+              <Run Text="{Binding TargetName}" />
+              <Run Text=" · " />
+              <Run Text="{Binding DurationText}" />
+            </TextBlock>
+          </StackPanel>
+          <Button Grid.Column="2" Classes="close" ToolTip.Tip="Fechar" Click="OnCloseClick" VerticalAlignment="Top">
+            <PathIcon Data="{StaticResource IconClose}" />
+          </Button>
+        </Grid>
+      </Border>
+
+      <!-- Resumo -->
+      <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*,*,*" Margin="10,6,10,6">
+        <StackPanel Grid.Column="0" Classes="stat">
+          <TextBlock Classes="value" Text="{Binding DpsText}" Foreground="{StaticResource AfGoldBrightBrush}" />
+          <TextBlock Classes="label" Text="DPS" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Classes="stat">
+          <TextBlock Classes="value" Text="{Binding DamageText}" />
+          <TextBlock Classes="label" Text="DANO" />
+        </StackPanel>
+        <StackPanel Grid.Column="2" Classes="stat">
+          <TextBlock Classes="value" Text="{Binding ShareText}" />
+          <TextBlock Classes="label" Text="PARTIC." />
+        </StackPanel>
+        <StackPanel Grid.Column="3" Classes="stat">
+          <TextBlock Classes="value" Text="{Binding HitsText}" />
+          <TextBlock Classes="label" Text="GOLPES" />
+        </StackPanel>
+        <StackPanel Grid.Column="4" Classes="stat">
+          <TextBlock Classes="value" Text="{Binding CritText}" />
+          <TextBlock Classes="label" Text="CRÍTICO" />
+        </StackPanel>
+        <StackPanel Grid.Column="5" Classes="stat">
+          <TextBlock Classes="value" Text="{Binding BackText}" />
+          <TextBlock Classes="label" Text="COSTAS" />
+        </StackPanel>
+      </Grid>
+
+      <Border Grid.Row="2" Height="1" Margin="10,0,10,4" Background="{StaticResource AfFiligreeBrush}" Opacity="0.55" />
+
+      <!-- Cabeçalho da tabela -->
+      <Grid Grid.Row="3" ColumnDefinitions="26,*,36,38,50,50,40" Margin="14,0,14,3">
+        <TextBlock Grid.Column="1" Classes="head" Text="SKILL" TextAlignment="Left" Margin="4,0,0,0" />
+        <TextBlock Grid.Column="2" Classes="head" Text="HITS" />
+        <TextBlock Grid.Column="3" Classes="head" Text="CRÍT" />
+        <TextBlock Grid.Column="4" Classes="head" Text="DPS" />
+        <TextBlock Grid.Column="5" Classes="head" Text="DANO" />
+        <TextBlock Grid.Column="6" Classes="head" Text="%" />
+      </Grid>
+
+      <!-- Skills -->
+      <Panel Grid.Row="4" Margin="8,0,8,4">
+        <TextBlock IsVisible="{Binding !HasData}" Text="Sem dano deste jogador no alvo atual."
+                   Foreground="{StaticResource AfCreamFaintBrush}" FontSize="11.5"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+        <ScrollViewer VerticalScrollBarVisibility="Auto" IsVisible="{Binding HasData}">
+          <ItemsControl ItemsSource="{Binding Skills}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="2" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SkillRowViewModel">
+                <Border Classes="skill" Height="24" CornerRadius="4" ClipToBounds="True" Background="#08FFFFFF"
+                        ToolTip.Tip="{Binding Tooltip}">
+                  <Panel>
+                    <ProgressBar Classes="bar" Value="{Binding BarFraction}" />
+                    <Grid ColumnDefinitions="26,*,36,38,50,50,40" Margin="6,0">
+                      <Image Grid.Column="0" Width="18" Height="18" HorizontalAlignment="Left"
+                             Source="{Binding IconPath, Converter={StaticResource PathBitmap}}"
+                             RenderOptions.BitmapInterpolationMode="HighQuality" />
+                      <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold"
+                                 Foreground="{StaticResource AfCreamBrush}" Margin="4,0" VerticalAlignment="Center"
+                                 TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="2" Classes="num" Text="{Binding HitsText}" FontSize="12"
+                                 Foreground="{StaticResource AfCreamDimBrush}" />
+                      <TextBlock Grid.Column="3" Classes="num" Text="{Binding CritText}" FontSize="12"
+                                 Foreground="{StaticResource AfCreamDimBrush}" />
+                      <TextBlock Grid.Column="4" Classes="num" Text="{Binding DpsText}" FontSize="13" FontWeight="Bold"
+                                 Foreground="White" />
+                      <TextBlock Grid.Column="5" Classes="num" Text="{Binding DamageText}" FontSize="12" FontWeight="SemiBold"
+                                 Foreground="{StaticResource AfCreamDimBrush}" />
+                      <TextBlock Grid.Column="6" Classes="num" Text="{Binding ShareText}" FontSize="11.5"
+                                 Foreground="{StaticResource AfCreamFaintBrush}" />
+                    </Grid>
+                  </Panel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Panel>
+
+      <!-- Rodapé com alça -->
+      <Grid Grid.Row="5" ColumnDefinitions="*,Auto" Margin="12,0,3,4" Height="14">
+        <TextBlock Text="passe o mouse numa skill para ver faixa, média e qualidade dos golpes" FontSize="9.5"
+                   Foreground="{StaticResource AfCreamFaintBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        <Border Grid.Column="1" Width="14" Height="14" Background="Transparent" Cursor="BottomRightCorner"
+                PointerPressed="OnResizePointerPressed" PointerMoved="OnPointerMovedDrag" PointerReleased="OnPointerReleasedDrag">
+          <Path Data="M10,0 L10,10 L0,10 Z" Width="7" Height="7" Stretch="Uniform" Fill="{StaticResource AfGoldDimBrush}"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,2,2" />
+        </Border>
+      </Grid>
+    </Grid>
+  </Border>
+</Window>

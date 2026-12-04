@@ -1,0 +1,71 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Tema do Myrkgard Companion — identidade visual própria.
+    Inspirado na linguagem visual "Elyos": dourado e creme sobre placas escuras.
+    Tokens de paleta, tipografia e gradientes do tema Myrkgard.
+
+    Este arquivo é a ÚNICA fonte dos tokens. As janelas usam as chaves daqui; nada de cor solta.
+  -->
+
+  <!-- ============ Tipografia (fontes OFL em Assets/Fonts) ============ -->
+  <FontFamily x:Key="AfTitleFont">avares://MyrkgardCompanion/Assets/Fonts#Cinzel</FontFamily>
+  <FontFamily x:Key="AfUiFont">avares://MyrkgardCompanion/Assets/Fonts#Barlow Semi Condensed</FontFamily>
+  <FontFamily x:Key="AfNumFont">avares://MyrkgardCompanion/Assets/Fonts#Saira Condensed</FontFamily>
+
+  <!-- ============ Acento: retinge os controles padrão (slider, checkbox, combo…) ============ -->
+  <Color x:Key="SystemAccentColor">#E9C46A</Color>
+  <Color x:Key="SystemAccentColorLight1">#F0D184</Color>
+  <Color x:Key="SystemAccentColorLight2">#F4DC96</Color>
+  <Color x:Key="SystemAccentColorLight3">#F8E7B5</Color>
+  <Color x:Key="SystemAccentColorDark1">#C9A452</Color>
+  <Color x:Key="SystemAccentColorDark2">#A8863C</Color>
+  <Color x:Key="SystemAccentColorDark3">#866A2B</Color>
+
+  <!-- ============ Ouro / creme ============ -->
+  <SolidColorBrush x:Key="AfGoldBrush" Color="#FFE9C46A" />
+  <SolidColorBrush x:Key="AfGoldBrightBrush" Color="#FFF4DC96" />
+  <SolidColorBrush x:Key="AfCreamBrush" Color="#FFFFF6DA" />
+  <SolidColorBrush x:Key="AfCreamDimBrush" Color="#B3E3C98C" />
+  <SolidColorBrush x:Key="AfCreamFaintBrush" Color="#66E3C98C" />
+  <SolidColorBrush x:Key="AfGoldDimBrush" Color="#88CBA135" />
+  <SolidColorBrush x:Key="AfGoldLineBrush" Color="#33CBA135" />
+
+  <!-- ============ Estado ============ -->
+  <SolidColorBrush x:Key="AfDpsBrush" Color="#FF29FF6F" />
+  <SolidColorBrush x:Key="AfGreenBrush" Color="#FF6BD4A4" />
+  <SolidColorBrush x:Key="AfRedBrush" Color="#FFE23B4E" />
+  <SolidColorBrush x:Key="AfBlueBrush" Color="#FF5B9BFF" />
+
+  <!-- ============ Superfícies ============ -->
+  <SolidColorBrush x:Key="AfBgBrush" Color="#E60A0D14" />
+  <SolidColorBrush x:Key="AfPanelBrush" Color="#FF0F1620" />
+  <SolidColorBrush x:Key="AfTextBrush" Color="#FFE6EDF3" />
+  <SolidColorBrush x:Key="AfMutedBrush" Color="#FF8B949E" />
+  <SolidColorBrush x:Key="AfCardBrush" Color="#0CFFFFFF" />
+  <SolidColorBrush x:Key="AfHoverBrush" Color="#14E9C46A" />
+
+  <LinearGradientBrush x:Key="AfFrameBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#F2141C29" />
+    <GradientStop Offset="0.45" Color="#F00D121B" />
+    <GradientStop Offset="1" Color="#F0080B11" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="AfFrameBorderBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#99E3C98C" />
+    <GradientStop Offset="0.5" Color="#33B38A3A" />
+    <GradientStop Offset="1" Color="#55B38A3A" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="AfFiligreeBrush" StartPoint="0%,0%" EndPoint="100%,0%">
+    <GradientStop Offset="0" Color="#00E9C46A" />
+    <GradientStop Offset="0.5" Color="#AAF4DC96" />
+    <GradientStop Offset="1" Color="#00E9C46A" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="AfTitleBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#FFFFF1C4" />
+    <GradientStop Offset="1" Color="#FFD9AE52" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="AfRowPlateBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#16FFFFFF" />
+    <GradientStop Offset="1" Color="#06FFFFFF" />
+  </LinearGradientBrush>
+</ResourceDictionary>

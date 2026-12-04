@@ -1,0 +1,32 @@
+# --- notas internas e ferramentas de agente ---
+.claude/
+.gemini/
+
+# --- builds e empacotamento ---
+build/
+dist/
+bin/
+out/
+TestResults/
+
+# --- dados locais, capturas e configuração portátil ---
+config/
+*.mcap
+*.pcap
+*.pcapng
+*.db
+*.sqlite
+*.sqlite3
+*.log
+.env
+.env.*
+
+# --- .NET ---
+obj/
+*.user
+.vs/
+*.swp
+
+# --- python ---
+__pycache__/
+*.pyc

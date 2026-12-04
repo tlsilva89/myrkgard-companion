@@ -1,0 +1,153 @@
+name: CI
+
+# Build + testes em Linux e Windows a cada push/PR, binário único (frontend + backend) por sistema
+# como artefato, e Release no GitHub ao enviar uma tag vX.Y.Z.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+jobs:
+  build-test:
+    name: build e testes (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restaurar
+        run: dotnet restore MyrkgardCompanion.slnx
+
+      - name: Compilar
+        run: dotnet build MyrkgardCompanion.slnx -c Release --no-restore
+
+      - name: Testes unitários
+        run: dotnet test MyrkgardCompanion.slnx -c Release --no-build --logger "trx;LogFileName=tests.trx" --results-directory TestResults
+
+      - name: Self-test do Probe
+        run: dotnet backend/src/MyrkgardCompanion.Probe/bin/Release/net10.0/MyrkgardCompanion.Probe.dll --self-test
+
+      - name: Compilar o launcher Linux
+        if: runner.os == 'Linux'
+        run: gcc -O2 -Wall -Wextra -Werror -o /tmp/myrkgard-companion launcher/myrkgard-companion.c
+
+      - name: Resultados dos testes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-${{ matrix.os }}
+          path: TestResults/*.trx
+          if-no-files-found: ignore
+
+  package:
+    name: pacote ${{ matrix.rid }}
+    needs: build-test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: windows-latest
+            rid: win-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Versão
+        id: ver
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            v="${GITHUB_REF_NAME#v}"
+          else
+            v="1.0.0-ci.${GITHUB_RUN_NUMBER}"
+          fi
+          numeric="${v%%-*}"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "numeric=$numeric" >> "$GITHUB_OUTPUT"
+          echo "name=MyrkgardCompanion-$v-${{ matrix.rid }}" >> "$GITHUB_OUTPUT"
+
+      # Um executável self-contained (não precisa de .NET instalado) com frontend + backend.
+      # As propriedades de single-file ficam no MyrkgardCompanion.App.csproj.
+      - name: Publicar binário único
+        shell: bash
+        run: |
+          dotnet publish frontend/MyrkgardCompanion.App -c Release -r ${{ matrix.rid }} --self-contained true \
+            -p:Version=${{ steps.ver.outputs.version }} \
+            -p:InformationalVersion=${{ steps.ver.outputs.version }} \
+            -p:AssemblyVersion=${{ steps.ver.outputs.numeric }} \
+            -p:FileVersion=${{ steps.ver.outputs.numeric }} \
+            -o "out/${{ steps.ver.outputs.name }}"
+          cp readme.md "out/${{ steps.ver.outputs.name }}/README.md"
+          ls -la "out/${{ steps.ver.outputs.name }}"
+
+      - name: Empacotar (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          chmod +x "out/${{ steps.ver.outputs.name }}/MyrkgardCompanion"
+          tar -C out -czf "${{ steps.ver.outputs.name }}.tar.gz" "${{ steps.ver.outputs.name }}"
+
+      - name: Empacotar (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path "out/${{ steps.ver.outputs.name }}" -DestinationPath "${{ steps.ver.outputs.name }}.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.ver.outputs.name }}
+          path: |
+            ${{ steps.ver.outputs.name }}.tar.gz
+            ${{ steps.ver.outputs.name }}.zip
+          if-no-files-found: error
+
+  release:
+    name: release no GitHub
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: MyrkgardCompanion-*
+          merge-multiple: true
+          path: dist
+
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: Criar release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          [[ "$GITHUB_REF_NAME" == *-* ]] && prerelease="--prerelease"
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
+            --title "Myrkgard Companion $GITHUB_REF_NAME" --generate-notes $prerelease

@@ -71,8 +71,13 @@ public sealed class JsonMobRepository : IMobRepository
 
         if (root.TryGetProperty("world", out var world) && world.ValueKind == JsonValueKind.Object)
         {
+            // Layout real do mobs.json: world.npcs = { "<npcId>": { en, ko, zh, role, level } }
+            if (world.TryGetProperty("npcs", out var rootWorldNpcs) && rootWorldNpcs.ValueKind == JsonValueKind.Object)
+                ReadNpcMap(rootWorldNpcs);
+
             foreach (var zone in world.EnumerateObject())
             {
+                if (zone.Name == "npcs") continue;
                 if (zone.Value.TryGetProperty("npcs", out var npcs) && npcs.ValueKind == JsonValueKind.Object)
                     ReadNpcMap(npcs);
                 else if (int.TryParse(zone.Name, out var directId) && zone.Value.ValueKind == JsonValueKind.Object)

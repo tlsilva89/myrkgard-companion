@@ -116,5 +116,17 @@ public sealed class DpsCalculatorTests
         Assert.Equal("Light of Regeneration", skills.GetSkillName(17090340));
         Assert.Equal("Debilitating Mark", skills.GetSkillName(17080230));
         Assert.Equal("Chain of Torment", skills.GetSkillName(17070240));
+
+        var mobs = new JsonMobRepository(paths, loc, NullLogger<JsonMobRepository>.Instance);
+        await mobs.ReloadAsync();
+        Assert.Equal("Watcher Kaira", mobs.GetMobName(2600089));
+        Assert.True(mobs.IsBoss(2600089));
+        Assert.Equal("Training Scarecrow", mobs.GetMobName(2400032));
+
+        var guides = new JsonBossGuideRepository(paths, NullLogger<JsonBossGuideRepository>.Instance);
+        var ludra = guides.GetGuide(2301014);
+        Assert.NotNull(ludra);
+        Assert.Equal("Eternal Ludra", ludra!.Name);
+        Assert.Contains(ludra.Mechanics, m => m.SkillCodes.Contains(1803200) && m.HpGatePercent == 90);
     }
 }

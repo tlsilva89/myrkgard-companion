@@ -190,10 +190,13 @@ public sealed class JsonSkillRepository : ISkillRepository
         try
         {
             using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
-            if (doc.RootElement.TryGetProperty("pureHeals", out var heals) && heals.ValueKind == JsonValueKind.Array)
+            foreach (var propName in new[] { "healSkills", "pureHeals" })
             {
-                foreach (var item in heals.EnumerateArray())
-                    if (item.TryGetInt32(out var code)) _directHeals.Add(code);
+                if (doc.RootElement.TryGetProperty(propName, out var heals) && heals.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var item in heals.EnumerateArray())
+                        if (item.TryGetInt32(out var code)) _directHeals.Add(code);
+                }
             }
         }
         catch (Exception ex)

@@ -77,12 +77,8 @@ public sealed class JsonSkillRepository : ISkillRepository
 
     public string GetSkillName(int skillCode)
     {
-        if (!_skills.TryGetValue(skillCode, out var names))
-        {
-            var baseCode = (skillCode / 100) * 100;
-            if (!_skills.TryGetValue(baseCode, out names))
-                return $"Skill {skillCode}";
-        }
+        if (!TryGetSkillNames(skillCode, out var names))
+            return $"Skill {skillCode}";
 
         return _localization.CurrentLanguage switch
         {
@@ -95,7 +91,24 @@ public sealed class JsonSkillRepository : ISkillRepository
     public int GetSkillCount() => _skills.Count;
 
     public bool IsDirectHealSkill(int skillCode) =>
-        _directHeals.Contains(skillCode) || _directHeals.Contains((skillCode / 100) * 100);
+        _directHeals.Contains(skillCode)
+        || _directHeals.Contains((skillCode / 100) * 100)
+        || _directHeals.Contains((skillCode / 10_000) * 10_000);
+
+    private bool TryGetSkillNames(int skillCode, out SkillNames names)
+    {
+        if (_skills.TryGetValue(skillCode, out names!)) return true;
+
+        var hundredBase = (skillCode / 100) * 100;
+        if (hundredBase != skillCode && _skills.TryGetValue(hundredBase, out names!)) return true;
+
+        // Pacotes de dano trazem sufixo de especialização/nível nos 4 últimos dígitos (ex.: 17090340 → 17090000).
+        var specBase = (skillCode / 10_000) * 10_000;
+        if (specBase != hundredBase && _skills.TryGetValue(specBase, out names!)) return true;
+
+        names = default!;
+        return false;
+    }
 
     public IReadOnlyDictionary<int, int[]> GetAttackSkillsByClassPrefix() => _attackSkillsByPrefix;
 

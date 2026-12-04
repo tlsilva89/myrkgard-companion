@@ -84,4 +84,37 @@ public sealed class DpsCalculatorTests
         Assert.Equal(10000, snap.PlayerStats[20].HealAmount);
         Assert.Equal(5000, snap.PlayerStats[20].Dps, precision: 2);
     }
+
+    [Fact]
+    public async Task SkillRepository_LoadsBundledCatalogAndResolvesSpecializationVariants()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        string? repoData = null;
+        while (dir is not null)
+        {
+            var candidate = Path.Combine(dir.FullName, "data");
+            if (File.Exists(Path.Combine(candidate, "skills.json")))
+            {
+                repoData = candidate;
+                break;
+            }
+            dir = dir.Parent;
+        }
+
+        Assert.NotNull(repoData);
+
+        var loc = new LocalizationService();
+        var paths = new GameDataPathResolver(new CompanionOptions { DataDirectory = repoData });
+        var skills = new JsonSkillRepository(paths, loc, NullLogger<JsonSkillRepository>.Instance);
+        await skills.ReloadAsync();
+
+        Assert.True(skills.GetSkillCount() > 5000);
+        Assert.Equal("Gale Arrow", skills.GetSkillName(14110000));
+        Assert.Equal("Tempest Shot", skills.GetSkillName(14340000));
+        Assert.Equal("Drill Dart", skills.GetSkillName(14050000));
+        Assert.Equal("Snipe", skills.GetSkillName(14020000));
+        Assert.Equal("Light of Regeneration", skills.GetSkillName(17090340));
+        Assert.Equal("Debilitating Mark", skills.GetSkillName(17080230));
+        Assert.Equal("Chain of Torment", skills.GetSkillName(17070240));
+    }
 }

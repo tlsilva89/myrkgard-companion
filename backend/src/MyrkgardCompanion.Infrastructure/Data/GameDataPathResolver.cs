@@ -11,10 +11,22 @@ public sealed class GameDataPathResolver
 {
     public GameDataPathResolver(CompanionOptions options)
     {
-        var candidates = new List<string?>
+        // Se CompanionOptions.DataDirectory ou MYRKGARD_DATA_DIR foi informado explicitamente, respeita mesmo que vazio (ex.: testes).
+        if (!string.IsNullOrWhiteSpace(options.DataDirectory))
         {
-            options.DataDirectory,
-            Environment.GetEnvironmentVariable("MYRKGARD_DATA_DIR"),
+            DataDirectory = options.DataDirectory;
+            return;
+        }
+
+        var envDir = Environment.GetEnvironmentVariable("MYRKGARD_DATA_DIR");
+        if (!string.IsNullOrWhiteSpace(envDir) && Directory.Exists(envDir))
+        {
+            DataDirectory = envDir;
+            return;
+        }
+
+        var candidates = new[]
+        {
             Path.Combine(AppContext.BaseDirectory, "data"),
             Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -22,8 +34,10 @@ public sealed class GameDataPathResolver
                 "data"),
         };
 
-        DataDirectory = candidates.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p) && Directory.Exists(p))
-                        ?? Path.Combine(AppContext.BaseDirectory, "data");
+        // Prefere um diretório que efetivamente contenha o catálogo (skills.json), evitando que uma pasta vazia ofusque a outra.
+        DataDirectory = candidates.FirstOrDefault(p => File.Exists(Path.Combine(p, "skills.json")))
+                        ?? candidates.FirstOrDefault(Directory.Exists)
+                        ?? candidates[0];
     }
 
     public string DataDirectory { get; }

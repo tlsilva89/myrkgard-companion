@@ -1,0 +1,117 @@
+{
+  "_comment": "Boss guides: what a boss is doing now and what comes next, from its own skill casts (09 38) and its HP. Every code, gate and offset is measured on dev captures; see docs/game-data/LUDRA_MECHANICS.md. Mechanic wording follows the community guide 'Ultimate Ludra Guide in Aion 2 Global! All Mechanics Explained.' (NoBS Game Guides). Read by Application/BossGuides/BossGuideRepository.",
+  "version": 1,
+  "bosses": [
+    {
+      "id": "eternal-ludra",
+      "name": "Eternal Ludra",
+      "npcIds": [2301014, 2301038],
+      "mechanics": [
+        { "id": "tail", "codes": [1803080], "title": "Tail", "action": "Tank: block the tail", "severity": "dodge", "bannerMs": 2000, "speak": false },
+        { "id": "breath", "codes": [1803120], "title": "Breath", "action": "Breath in front of the boss: get out of the cone", "severity": "dodge", "bannerMs": 5000, "voice": "Breath. Get out of the front." },
+        { "id": "sides", "codes": [1803140], "title": "Side AoE", "action": "AoE on both sides: move from left to right", "severity": "dodge", "bannerMs": 5000, "voice": "Side AoE. Move left to right." },
+        { "id": "double-hit", "codes": [1803090, 1803100], "title": "Double hit", "action": "Double hit: dodge or block", "severity": "dodge", "bannerMs": 4000, "voice": "Double hit. Dodge or block." },
+        { "id": "orbs", "codes": [1803200, 1803360], "title": "Orbs", "action": "Soak the orbs before they land: tank takes the RED one WITH BLOCK", "severity": "wipe", "bannerMs": 10000, "voice": "Orbs. Tank takes red with block." },
+        { "id": "eye", "codes": [1803210], "title": "Eye", "action": "Marked player: take the AoE away from the group", "severity": "dodge", "bannerMs": 5000, "voice": "Eye. Marked player, move away." },
+        { "id": "jump", "codes": [1803250], "title": "Jump", "action": "Boss jumps on a player: small AoE that stuns", "severity": "dodge", "bannerMs": 4000, "voice": "Jump on a player." },
+        { "id": "tornados", "codes": [1803170, 1803350], "title": "Tornados", "action": "Ranged: kite the tornados away. Melee: stay on Ludra", "severity": "dodge", "bannerMs": 8000, "voice": "Tornados. Ranged, kite them." },
+        { "id": "plus", "codes": [1803160], "title": "Plus AoE", "action": "Plus-shaped AoE: dodge it while you move", "severity": "dodge", "bannerMs": 5000, "voice": "Plus AoE. Dodge it." },
+        { "id": "shrink", "codes": [1803240], "title": "Arena shrinks", "action": "The outer arena is cut off: stay close to the boss", "severity": "dodge", "bannerMs": 5000, "voice": "Arena shrinks. Stay close." },
+        { "id": "run-out", "codes": [1803230], "title": "RUN OUT", "action": "The whole arena is hit: run all the way out", "severity": "wipe", "bannerMs": 6000, "voice": "Run out!" },
+        { "id": "bingo", "codes": [1803010], "title": "BINGO", "action": "Go to your numbers, soak the orbs, then hide in the safe tile", "severity": "wipe", "bannerMs": 20000, "voice": "Bingo! Go to your numbers." },
+        { "id": "zikel", "codes": [1803390], "title": "Zikel + lasers", "action": "Zikel's apparition; lasers come from south, west, east, then north", "severity": "wipe", "bannerMs": 16000, "voice": "Zikel. Lasers south, west, east, north." },
+        { "id": "pizza", "codes": [1803370], "title": "Pizza", "action": "Stand in the safe slice, then the opposite one (or block both)", "severity": "dodge", "bannerMs": 6000, "voice": "Pizza. Safe slice, then the opposite." },
+        { "id": "colors", "codes": [1803400], "title": "COLORS", "action": "Spread, check your color: RED goes RIGHT, BLUE goes LEFT. Stay on your side", "severity": "wipe", "bannerMs": 10000, "voice": "Colors. Red right, blue left." },
+        { "id": "line", "codes": [1803110], "title": "Line in front", "action": "Five hits in a long line in front of the boss (in Bingo: across the middle tiles): stay out of it", "severity": "dodge", "bannerMs": 5000, "voice": "Line in front. Stay out." },
+        { "id": "slam", "codes": [1803130], "title": "AoE around the boss", "action": "A 16 m AoE around the boss and small ones on players: get out, it stuns", "severity": "dodge", "bannerMs": 4000, "voice": "AoE around the boss. Get out." },
+        { "id": "leap", "codes": [1803220], "title": "Leap", "action": "The boss leaps onto a player: small AoE that stuns", "severity": "dodge", "bannerMs": 4000, "voice": "Leap on a player." },
+        { "id": "double-jump", "codes": [1803310], "title": "Double jump", "action": "Two rings come out from the boss: jump over both", "severity": "dodge", "bannerMs": 5000, "voice": "Double jump. Jump the rings." },
+        { "id": "sweep", "codes": [1803280, 1803290], "title": "BREATH ACROSS", "action": "The breath sweeps from one side to the other: run to the opposite side", "severity": "wipe", "bannerMs": 6000, "voice": "Breath across! Run to the other side." },
+        { "id": "feet", "codes": [1803380], "title": "AoEs under your feet", "action": "AoEs under every player, they hit twice: spread out and dodge both", "severity": "dodge", "bannerMs": 5000, "voice": "AoE under your feet. Dodge twice." }
+      ],
+      "hpGates": [
+        { "hpPercent": 90, "mechanic": "orbs" },
+        { "hpPercent": 85, "mechanic": "shrink" },
+        { "hpPercent": 60, "mechanic": "bingo" },
+        { "hpPercent": 45, "mechanic": "zikel" },
+        { "hpPercent": 33, "mechanic": "colors" }
+      ],
+      "chains": [
+        { "_comment": "Arena shrink: the next six casts are fixed, 141 of 141.", "trigger": [1803240],
+          "steps": [
+            { "mechanic": "eye", "offsetMs": 6900 },
+            { "mechanic": "breath", "offsetMs": 12500 },
+            { "mechanic": "jump", "offsetMs": 17900 },
+            { "mechanic": "eye", "offsetMs": 21750 },
+            { "mechanic": "breath", "offsetMs": 27350 },
+            { "mechanic": "run-out", "offsetMs": 32750 }
+          ] },
+        { "_comment": "Teleport to the centre above 60% HP: orbs, 195 of 196.", "trigger": [1803225], "minHpPercent": 60,
+          "steps": [ { "mechanic": "orbs", "offsetMs": 5450 } ] },
+        { "_comment": "Teleport to the centre at or below 60% HP: bingo, 46 of 50.", "trigger": [1803225], "maxHpPercent": 60,
+          "steps": [ { "mechanic": "bingo", "offsetMs": 5450 } ] },
+        { "_comment": "Zikel: orbs follow, 19 of 21.", "trigger": [1803390],
+          "steps": [ { "mechanic": "orbs", "offsetMs": 16450 } ] }
+      ]
+    },
+    {
+      "id": "isolation-specialist-rahu",
+      "name": "Isolation Specialist Rahu",
+      "_comment": "Group 1's boss of Abyssal Forge: Ludra (Normal). 11 pulls in 7 dev runs (2026-11-08..11-14); every code, gate and offset measured there, shapes from the 11-04 Global tables. See docs/game-data/LUDRA_MECHANICS.md, 'Rahu and Ketu'.",
+      "npcIds": [2301006, 2301030],
+      "mechanics": [
+        { "id": "fixed-gaze", "codes": [1802880], "title": "FIXED GAZE", "action": "A 350° sweep for 500% of max HP: get into the thin safe wedge behind Rahu", "severity": "wipe", "bannerMs": 7000, "voice": "Fixed gaze. Get in the safe wedge behind him." },
+        { "id": "wheel", "codes": [1802900], "title": "Wheel of Torment", "action": "15 s cast, then Rahu jumps back to the middle and casts Fixed Gaze: be ready for the safe wedge", "severity": "dodge", "bannerMs": 15000, "voice": "Wheel of torment. Fixed gaze follows." },
+        { "id": "cross", "codes": [1802860], "title": "CROSS LINES", "action": "Two 16 m wide lines cross the arena through Rahu, 500% of max HP: get out of both", "severity": "wipe", "bannerMs": 5000, "voice": "Cross lines. Get out of the lines." },
+        { "id": "feeding", "codes": [1802980, 1802981], "title": "FEEDING TIME", "action": "Four 40 m lines from Rahu, 5 s apart: the targeted player aims each one through the adds, everyone else stays out of it", "severity": "wipe", "bannerMs": 5000, "voice": "Feeding time. Aim the line through the adds." },
+        { "id": "star", "codes": [1802730], "title": "Star lines", "action": "Eight lines out from Rahu: stand between them", "severity": "dodge", "bannerMs": 3000, "voice": "Star lines. Stand between them." },
+        { "id": "leap", "codes": [1802800], "title": "Leap", "action": "Rahu leaps onto a player: 8 m AoE where he lands", "severity": "dodge", "bannerMs": 3000, "voice": "Leap on a player." },
+        { "id": "back", "codes": [1802805], "title": "Back to the middle", "action": "Rahu jumps back to the middle: 8 m AoE where he lands, his next big move starts 3 s later", "severity": "dodge", "bannerMs": 3000, "speak": false },
+        { "id": "cleave", "codes": [1802760, 1802770], "title": "Cleave in front", "action": "Half-circle hit in front of Rahu: stay behind him", "severity": "dodge", "bannerMs": 2000, "speak": false },
+        { "id": "tank-combo", "codes": [1802810], "title": "Tank combo", "action": "Two hits on his target, then a 9 m cleave in front: stay behind him", "severity": "dodge", "bannerMs": 3000, "speak": false }
+      ],
+      "hpGates": [
+        { "hpPercent": 90, "mechanic": "fixed-gaze" },
+        { "hpPercent": 65, "mechanic": "wheel" },
+        { "hpPercent": 50, "mechanic": "cross" },
+        { "hpPercent": 33, "mechanic": "feeding" }
+      ],
+      "chains": [
+        { "_comment": "Wheel of Torment: back to the middle 17.05 s later, 19 of 21 (twice on 2026-11-14 a 3 m circle 1802840 came first and the jump 7.1 s after it). Fixed Gaze is named by the jump's cue below.", "trigger": [1802900],
+          "steps": [ { "mechanic": "back", "offsetMs": 17050 } ] },
+        { "_comment": "Cross lines: a leap follows, 13 of 13.", "trigger": [1802860],
+          "steps": [ { "mechanic": "leap", "offsetMs": 8050 } ] },
+        { "_comment": "Feeding Time: three more lines, 7 of 7.", "trigger": [1802980],
+          "steps": [ { "mechanic": "feeding", "offsetMs": 7100 }, { "mechanic": "feeding", "offsetMs": 12400 }, { "mechanic": "feeding", "offsetMs": 17700 } ] }
+      ],
+      "cues": [
+        { "_comment": "The jump back to the middle comes 3.15-3.2 s before every big move, 118 of 118: the HP gate that is due (within 1 %), else Fixed Gaze (every 81-113 s after the first), 117 of 118.", "trigger": [1802805],
+          "offsetMs": 3150, "otherwise": "fixed-gaze" }
+      ]
+    },
+    {
+      "id": "abyssal-wings-ketu",
+      "name": "Abyssal Wings Ketu",
+      "_comment": "Group 2's boss of Abyssal Forge: Ludra (Normal). 39 pulls in 23 dev runs (2026-11-07..11-14); every code, gate and offset measured there, shapes from the 11-04 Global tables. See docs/game-data/LUDRA_MECHANICS.md, 'Rahu and Ketu'.",
+      "npcIds": [2301007, 2301031],
+      "mechanics": [
+        { "id": "gaze", "codes": [1801962, 1801969], "title": "ABYSSAL GAZE", "action": "Kill the spirits during the 20 s cast, then stack on Ketu in the middle: the heal there keeps you alive through 6 s of arena damage", "severity": "wipe", "bannerMs": 20000, "voice": "Abyssal gaze. Kill the spirits, then stack in the middle." },
+        { "id": "eruption", "codes": [1801970], "title": "ERUPTION OF POWER", "action": "Break a soul stone just before it hits for a few seconds of invulnerability; leave one for the healer", "severity": "wipe", "bannerMs": 9000, "voice": "Eruption. Break a soul stone before it hits." },
+        { "id": "safe-circle", "codes": [1801961], "title": "Safe circle", "action": "Everything but a 5 m circle in front of Ketu is hit and stunned: get in that circle", "severity": "dodge", "bannerMs": 6500, "voice": "Safe circle in front of Ketu." },
+        { "id": "line", "codes": [1801840, 1801843], "title": "Line in front", "action": "A 25 m line in front of Ketu, twice: stay out of it", "severity": "dodge", "bannerMs": 3000, "voice": "Line in front." },
+        { "id": "slam", "codes": [1801860, 1801870], "title": "Slam", "action": "Ketu leaps onto a player and slams a half-circle in front of him: get out, it bleeds", "severity": "dodge", "bannerMs": 3000, "voice": "Slam on a player." },
+        { "id": "shockwave", "codes": [1801820], "title": "Shockwave rings", "action": "Rings move out from Ketu in three steps up to 25 m and stun: jump over them", "severity": "dodge", "bannerMs": 4000, "voice": "Shockwave. Jump the rings." },
+        { "id": "missiles", "codes": [1801830], "title": "Missiles", "action": "Missiles on everyone farther than 10 m from Ketu: stay close to him", "severity": "dodge", "bannerMs": 4000, "voice": "Missiles. Stay close to Ketu." }
+      ],
+      "hpGates": [
+        { "hpPercent": 85, "mechanic": "gaze" },
+        { "hpPercent": 60, "mechanic": "gaze" },
+        { "hpPercent": 35, "mechanic": "eruption" }
+      ],
+      "chains": [
+        { "_comment": "The line comes twice, 303 of 318.", "trigger": [1801840],
+          "steps": [ { "mechanic": "line", "offsetMs": 5460 } ] }
+      ]
+    }
+  ]
+}

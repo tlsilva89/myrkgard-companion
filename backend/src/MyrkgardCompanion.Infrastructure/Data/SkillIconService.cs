@@ -34,10 +34,11 @@ public sealed class SkillIconService : ISkillIconService
 
     public string? GetIconPath(int skillCode)
     {
-        if (!_iconNames.TryGetValue(skillCode, out var file))
+        if (!_iconNames.TryGetValue(skillCode, out var file)
+            && !_iconNames.TryGetValue((skillCode / 100) * 100, out file)
+            && !_iconNames.TryGetValue((skillCode / 10_000) * 10_000, out file))
         {
-            if (!_iconNames.TryGetValue((skillCode / 100) * 100, out file))
-                return null;
+            return null;
         }
 
         var direct = _paths.Resolve("textures", file);

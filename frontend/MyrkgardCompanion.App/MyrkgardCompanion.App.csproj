@@ -37,6 +37,11 @@
     <None Include="Assets/Fonts/*-OFL.txt" Link="licenses/fonts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- Catálogo de skills, mobs, guias de chefe e atlas de pets incluído no pacote final (Windows e Linux). -->
+  <ItemGroup Condition="Exists('../../data')">
+    <None Include="../../data/**" Link="data/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="../../backend/src/MyrkgardCompanion.Domain/MyrkgardCompanion.Domain.csproj" />
     <ProjectReference Include="../../backend/src/MyrkgardCompanion.Application/MyrkgardCompanion.Application.csproj" />

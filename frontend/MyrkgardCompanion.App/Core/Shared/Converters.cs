@@ -29,6 +29,7 @@ public sealed class ClassIconConverter : IValueConverter
         ["Elementalist"] = "M12,2L14.8,9.2L22,12L14.8,14.8L12,22L9.2,14.8L2,12L9.2,9.2L12,2Z",
         ["Cleric"] = "M10,3H14V9H20V13H14V21H10V13H4V9H10V3Z",
         ["Chanter"] = "M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A9,9 0 0,0 21,12A9,9 0 0,0 12,3M12,6A6,6 0 0,1 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9Z",
+        ["Fighter"] = "M12,2L15,8H21L16.5,12L18.5,18.5L12,15L5.5,18.5L7.5,12L3,8H9L12,2Z",
     };
 
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)

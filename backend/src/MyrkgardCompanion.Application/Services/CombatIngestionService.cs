@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Threading.Channels;
 using Microsoft.Extensions.Logging;
 using MyrkgardCompanion.Domain.Entities;
+using MyrkgardCompanion.Domain.Enums;
 using MyrkgardCompanion.Domain.Interfaces;
 using MyrkgardCompanion.Domain.ValueObjects;
 
@@ -66,19 +67,21 @@ public sealed class CombatIngestionService : IDisposable
         _parser.PartyRosterReceived += (_, d) => Guard("grupo", () =>
         {
             foreach (var m in d.Members)
-                _logger.LogInformation("Grupo{Completo}: {Nome} (nv {Nivel}, GS {Gs}, CP {Cp}, entidade {Id})",
-                    d.Complete ? " completo" : "", m.Nickname, m.Level, m.GearScore, m.CombatPower, m.EntityId);
+                _logger.LogInformation("Grupo{Completo}: {Nome} (pcId {PcId}={Job}, nv {Nivel}, GS {Gs}, CP {Cp}, entidade {Id})",
+                    d.Complete ? " completo" : "", m.Nickname, m.ClassId, JobClassExtensions.FromPcId(m.ClassId),
+                    m.Level, m.GearScore, m.CombatPower, m.EntityId);
         });
         _parser.DungeonRoomUpdated += (_, r) => Guard("sala", () =>
         {
             _logger.LogInformation("Sala #{Id} '{Titulo}' ({Count} membro(s))", r.RoomId, r.Title, r.Members.Count);
             foreach (var m in r.Members)
-                _logger.LogInformation("  Sala: {Nome} (nv {Nivel}, GS {Gs}, CP {Cp}, pronto={Pronto})",
-                    m.Nickname, m.Level, m.GearScore, m.CombatPower, m.IsReady);
+                _logger.LogInformation("  Sala: {Nome} (pcId {PcId}={Job}, nv {Nivel}, GS {Gs}, CP {Cp}, pronto={Pronto})",
+                    m.Nickname, m.ClassId, JobClassExtensions.FromPcId(m.ClassId), m.Level, m.GearScore, m.CombatPower, m.IsReady);
         });
         _parser.DungeonRoomMemberJoined += (_, j) => Guard("entrada na sala", () =>
-            _logger.LogInformation("Entrou na sala: {Nome} (nv {Nivel}, GS {Gs}, CP {Cp})",
-                j.Member.Nickname, j.Member.Level, j.Member.GearScore, j.Member.CombatPower));
+            _logger.LogInformation("Entrou na sala: {Nome} (pcId {PcId}={Job}, nv {Nivel}, GS {Gs}, CP {Cp})",
+                j.Member.Nickname, j.Member.ClassId, JobClassExtensions.FromPcId(j.Member.ClassId),
+                j.Member.Level, j.Member.GearScore, j.Member.CombatPower));
         _parser.DungeonRoomLeft += (_, _) => Guard("saída da sala", () =>
             _logger.LogInformation("Saiu da sala"));
         _parser.MobNameDiscovered += (_, d) => Guard("nome de mob", () => _store.SetMobName(d.TargetId, d.Name));

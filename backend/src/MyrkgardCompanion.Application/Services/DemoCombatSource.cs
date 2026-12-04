@@ -16,10 +16,10 @@ public sealed class DemoCombatSource : IDisposable
 {
     private static readonly (string Name, JobClass Job, int Prefix, double Power, int PcId, int Gs, long Cp)[] Party =
     [
-        ("Ventania", JobClass.Sorcerer, 15, 1.30, 21, 2640, 4_520_000),
-        ("Lâmina", JobClass.Gladiator, 11, 1.10, 1, 2580, 4_210_000),
-        ("Sombra", JobClass.Assassin, 13, 1.20, 13, 2510, 3_980_000),
-        ("Prece", JobClass.Cleric, 17, 0.45, 25, 2490, 3_760_000),
+        ("Ventania", JobClass.Sorcerer, 15, 1.30, 25, 2640, 4_520_000),
+        ("Lâmina", JobClass.Gladiator, 11, 1.10, 5, 2580, 4_210_000),
+        ("Sombra", JobClass.Assassin, 13, 1.20, 17, 2510, 3_980_000),
+        ("Prece", JobClass.Cleric, 17, 0.45, 29, 2490, 3_760_000),
     ];
 
     private const int FirstActorId = 900001;

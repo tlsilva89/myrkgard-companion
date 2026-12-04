@@ -116,18 +116,19 @@ Exemplo em DungeonRoomInfo_NT (0x0297):
 | `0x0296`, `0x0A96`, `0x1B96`, `0x1D96`, `0x1E96`, `0x2296`, `0x0C96`, `0x1A96`, `0x2E96` | `Force*RecordDecoder` | Composição completa e atualizações de alianças/raids (8+ jogadores) |
 
 ### Mapeamento de Classe por `pcId`
-Nos pacotes de sala, grupo e aliança, a classe é codificada em blocos de 4 valores a partir de `1` (`(pcId - 1) / 4`):
+Nos pacotes de sala, grupo e aliança, os valores `1..4` são reservados e cada classe jogável ocupa um bloco de 4 valores (raça × gênero) a partir de `5` (`(pcId - 5) / 4`):
 
 | Faixa `pcId` | Classe (`JobClass`) |
 |---|---|
-| `1..4` | Gladiator |
-| `5..8` | Templar |
-| `9..12` | Ranger |
-| `13..16` | Assassin |
-| `17..20` | Spiritmaster |
-| `21..24` | Sorcerer |
-| `25..28` | Cleric |
-| `29..32` | Chanter |
+| `5..8` | Gladiator |
+| `9..12` | Templar |
+| `13..16` | Ranger |
+| `17..20` | Assassin |
+| `21..24` | Spiritmaster |
+| `25..28` | Sorcerer |
+| `29..32` | Cleric |
+| `33..36` | Chanter |
+| `37..40` | Fighter |
 
 ---
 

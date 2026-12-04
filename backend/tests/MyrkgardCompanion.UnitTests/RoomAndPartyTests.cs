@@ -93,10 +93,10 @@ public sealed class RoomAndPartyTests
         w.U8(0);                               // dungeonState
         w.Varint(5);                           // 4 membros + 1 slot vazio (9+ bools totais -> cruza limite de 8 bits!)
 
-        WriteRoomMember(w, 0, 1001, "Ninthara", 21, 45, 2680, 4_650_000, ready: true);
-        WriteRoomMember(w, 1, 1002, "Kaelen", 1, 45, 2540, 4_120_000, ready: false);
-        WriteRoomMember(w, 2, 1003, "Lyra", 25, 45, 2490, 3_810_000, ready: true);
-        WriteRoomMember(w, 3, 1004, "Vex", 13, 45, 2610, 4_400_000, ready: true);
+        WriteRoomMember(w, 0, 1001, "Ninthara", 25, 45, 2680, 4_650_000, ready: true);
+        WriteRoomMember(w, 1, 1002, "Kaelen", 5, 45, 2540, 4_120_000, ready: false);
+        WriteRoomMember(w, 2, 1003, "Lyra", 29, 45, 2490, 3_810_000, ready: true);
+        WriteRoomMember(w, 3, 1004, "Vex", 17, 45, 2610, 4_400_000, ready: true);
         WriteRoomMember(w, 4, 0, "", 0, 0, 0, 0, ready: false); // slot vazio (dbid == 0)
 
         w.Varint(0);                           // affixes
@@ -134,7 +134,7 @@ public sealed class RoomAndPartyTests
         var sink = new PositionDecoderTests.CollectingSink();
 
         var join = new PacketWriter();
-        WriteRoomMember(join, 2, 2005, "Soraia", 9, 45, 2595, 4_300_000, ready: false);
+        WriteRoomMember(join, 2, 2005, "Soraia", 13, 45, 2595, 4_300_000, ready: false);
         new DungeonRoomAddMemberRecordDecoder().Decode(join.ToArray(), 0, sink);
 
         var joined = Assert.Single(sink.RoomJoins).Member;
@@ -228,11 +228,11 @@ public sealed class RoomAndPartyTests
 
         // Sub-party 0
         w.I64(1L); w.U8(0); w.I32(4); w.Varint(1);
-        WriteForceMember(w, 6001, 9001, "Ragnar", 1, 45, 2650, 4_700_000, "Myrkgard");
+        WriteForceMember(w, 6001, 9001, "Ragnar", 5, 45, 2650, 4_700_000, "Myrkgard");
 
         // Sub-party 1
         w.I64(2L); w.U8(1); w.I32(4); w.Varint(1);
-        WriteForceMember(w, 6002, 9002, "Freya", 29, 45, 2580, 4_250_000, "Myrkgard");
+        WriteForceMember(w, 6002, 9002, "Freya", 33, 45, 2580, 4_250_000, "Myrkgard");
 
         var sink = new PositionDecoderTests.CollectingSink();
         new ForceInfoRecordDecoder().Decode(w.ToArray(), 0, sink);
@@ -262,8 +262,8 @@ public sealed class RoomAndPartyTests
             LeaderCharacterId: 1001,
             Members:
             [
-                new DungeonRoomMemberEvent(1001, "Ninthara", 21, 45, 2600, 4_500_000, IsReady: true),
-                new DungeonRoomMemberEvent(1002, "Kaelen", 1, 45, 2400, 3_900_000, IsReady: false),
+                new DungeonRoomMemberEvent(1001, "Ninthara", 25, 45, 2600, 4_500_000, IsReady: true),
+                new DungeonRoomMemberEvent(1002, "Kaelen", 5, 45, 2400, 3_900_000, IsReady: false),
             ]));
 
         var room = party.GetActiveRoomSnapshot();
@@ -280,8 +280,8 @@ public sealed class RoomAndPartyTests
         // 3. Grupo se forma e entra no mapa da dungeon -> sala fecha automaticamente e grupo fica ativo
         parser.EmitPartyRoster(new PartyRosterEvent(
             [
-                new PartyMemberEvent(101, "Ninthara", 21, 45, 2600, 4_500_000, CharacterId: 1001),
-                new PartyMemberEvent(102, "Kaelen", 1, 45, 2400, 3_900_000, CharacterId: 1002),
+                new PartyMemberEvent(101, "Ninthara", 25, 45, 2600, 4_500_000, CharacterId: 1001),
+                new PartyMemberEvent(102, "Kaelen", 5, 45, 2400, 3_900_000, CharacterId: 1002),
             ],
             Complete: true,
             LeaderCharacterId: 1001));
@@ -293,7 +293,7 @@ public sealed class RoomAndPartyTests
         Assert.Equal(2, active.Members.Count);
 
         // 4. Atualização de equipamento no meio da dungeon atualiza GS/CP no roster e no DPS
-        parser.EmitPartyMemberStatus(new PartyMemberStatusEvent(1002, 1, 45, 2550, 4_200_000, "Myrkgard"));
+        parser.EmitPartyMemberStatus(new PartyMemberStatusEvent(1002, 5, 45, 2550, 4_200_000, "Myrkgard"));
 
         // 5. DpsCalculatorService já traz GS e CP direto no PlayerStatistics!
         var loc = new LocalizationService();
@@ -314,5 +314,33 @@ public sealed class RoomAndPartyTests
         // 6. Sair do grupo limpa o roster
         parser.EmitPartyLeft(new PartyLeftEvent());
         Assert.False(party.GetActiveRosterSnapshot().HasMembers);
+    }
+
+    [Theory]
+    [InlineData(0, JobClass.Unknown)]
+    [InlineData(1, JobClass.Unknown)]
+    [InlineData(4, JobClass.Unknown)]
+    [InlineData(5, JobClass.Gladiator)]
+    [InlineData(8, JobClass.Gladiator)]
+    [InlineData(9, JobClass.Templar)]
+    [InlineData(12, JobClass.Templar)]
+    [InlineData(13, JobClass.Ranger)]
+    [InlineData(16, JobClass.Ranger)]
+    [InlineData(17, JobClass.Assassin)]
+    [InlineData(20, JobClass.Assassin)]
+    [InlineData(21, JobClass.Spiritmaster)]
+    [InlineData(24, JobClass.Spiritmaster)]
+    [InlineData(25, JobClass.Sorcerer)]
+    [InlineData(28, JobClass.Sorcerer)]
+    [InlineData(29, JobClass.Cleric)]
+    [InlineData(32, JobClass.Cleric)]
+    [InlineData(33, JobClass.Chanter)]
+    [InlineData(36, JobClass.Chanter)]
+    [InlineData(37, JobClass.Fighter)]
+    [InlineData(40, JobClass.Fighter)]
+    [InlineData(41, JobClass.Unknown)]
+    public void FromPcId_MapsAllNinePlayableClassesWithOffsetFive(int pcId, JobClass expected)
+    {
+        Assert.Equal(expected, JobClassExtensions.FromPcId(pcId));
     }
 }

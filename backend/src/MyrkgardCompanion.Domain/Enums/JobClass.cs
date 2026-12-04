@@ -13,6 +13,7 @@ public enum JobClass
     Cleric = 17,
     Chanter = 18,
     Elementalist = 19,
+    Fighter = 20,
 }
 
 public static class JobClassExtensions
@@ -27,14 +28,15 @@ public static class JobClassExtensions
 
     /// <summary>
     /// Converte o <c>pcId</c> enviado em pacotes de sala/grupo do AION 2 para <see cref="JobClass"/>.
-    /// Cada classe ocupa um bloco de 4 valores (raça × gênero) a partir de 1:
-    /// 1..4 Gladiator, 5..8 Templar, 9..12 Ranger, 13..16 Assassin, 17..20 Spiritmaster,
-    /// 21..24 Sorcerer, 25..28 Cleric, 29..32 Chanter.
+    /// Os valores 1..4 são reservados (base); cada classe jogável ocupa um bloco de 4 valores
+    /// (raça × gênero) a partir de 5:
+    /// 5..8 Gladiator, 9..12 Templar, 13..16 Ranger, 17..20 Assassin, 21..24 Spiritmaster,
+    /// 25..28 Sorcerer, 29..32 Cleric, 33..36 Chanter, 37..40 Fighter.
     /// </summary>
     public static JobClass FromPcId(int pcId)
     {
-        if (pcId < 1) return JobClass.Unknown;
-        return ((pcId - 1) / 4) switch
+        if (pcId < 5) return JobClass.Unknown;
+        return ((pcId - 5) / 4) switch
         {
             0 => JobClass.Gladiator,
             1 => JobClass.Templar,
@@ -44,6 +46,7 @@ public static class JobClassExtensions
             5 => JobClass.Sorcerer,
             6 => JobClass.Cleric,
             7 => JobClass.Chanter,
+            8 => JobClass.Fighter,
             _ => JobClass.Unknown,
         };
     }
